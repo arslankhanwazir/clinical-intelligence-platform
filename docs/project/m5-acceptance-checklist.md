@@ -1,6 +1,6 @@
 # M5 acceptance checklist — Patient context and interoperability
 
-**Status:** COMPLETE for the agreed synthetic-development engineering scope, pending PR #11 merge. This does not authorize PHI, live clinic integration or clinical use.
+**Status:** COMPLETE on main (PR #11 squash merge 1be320b). This does not authorize PHI, live clinic integration or clinical use.
 
 ## M5.1 — Contract and mapping
 
@@ -87,4 +87,4 @@
 - The importer's synthetic label is an assertion, not proof arbitrary submitted data is synthetic.
 - No claim of full FHIR profile/implementation-guide conformance, clinical validation, regulatory clearance, security certification or production readiness.
 
-**M5 exit decision:** the synthetic patient-context and interoperability foundation meets the engineering acceptance criteria for this constrained scope. PR #11 must be merged before the roadmap marks M5 closed. M1/M2 clinician, source-rights, regulatory and institutional gates remain open and continue to block PHI and clinical use.
+**M5 exit decision:** the synthetic patient-context and interoperability foundation meets the engineering acceptance criteria for this constrained scope. PR #11 merged to main as 1be320b; M5 is closed for this constrained synthetic-development scope. M1/M2 clinician, source-rights, regulatory and institutional gates remain open and continue to block PHI and clinical use.
