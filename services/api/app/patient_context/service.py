@@ -224,9 +224,10 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
                 payload["status"] = val("status")
             if val("effective_time") is not None:
                 payload["effectiveDateTime"] = val("effective_time")
-            if val("value") is not None:
+            value_text = val("value")
+            if value_text is not None:
                 try:
-                    number = float(val("value"))
+                    number = float(value_text)
                     if not math.isfinite(number):
                         raise ValueError
                     payload["valueQuantity"] = {
@@ -234,7 +235,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
                         **({"unit": val("unit")} if val("unit") else {}),
                     }
                 except ValueError:
-                    payload["valueString"] = val("value")
+                    payload["valueString"] = value_text
         elif resource_type == "Medication":
             if val("code") or val("code_system"):
                 payload["code"] = {
