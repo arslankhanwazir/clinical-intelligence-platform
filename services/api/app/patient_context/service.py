@@ -170,7 +170,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
                 if val(key) is not None:
                     payload[key] = val(key)
             if val("name") is not None:
-                payload["text"] = {"status": "generated", "div": val("name")}
+                payload["name"] = [{"text": val("name")}]
         elif resource_type == "Encounter":
             if val("status") is not None:
                 payload["status"] = val("status")
