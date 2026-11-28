@@ -198,12 +198,17 @@ Use Alembic migrations. Every tenant-owned table needs PostgreSQL RLS and server
 
 ## 11. M5 API surface proposal
 
-The first implementation may expose only:
+The initial implementation exposes:
 - POST /api/v1/patient-context/imports/json
 - POST /api/v1/patient-context/imports/csv/{resource_type}
 - POST /api/v1/patient-context/imports/fhir-r4
 - GET /api/v1/patient-context/patients/{patient_id}
 - GET /api/v1/patient-context/patients/{patient_id}/timeline
+- POST /api/v1/patient-context/patients/{patient_id}/access-grants (tenant admin; same-scope active clinician membership required)
+- DELETE /api/v1/patient-context/access-grants/{grant_id} (tenant admin)
+- PUT /api/v1/patient-context/policies/freshness (tenant admin; explicit source/resource age policy)
+
+All routes are synthetic-development only and disabled outside development/test. Imports require integration_service; reads require clinician plus active patient grant; grant and freshness policy management require tenant_admin and privileged MFA. Successful imports, grant/policy changes and patient/timeline read success/denial are audited. Failed import and pre-route authorization denials still need broader audit coverage.
 
 Imports are restricted to integration-service identity and synthetic payloads. Patient reads require clinician identity, explicit patient grant, matching tenant/site and synthetic_development purpose. These are proposals; route names may be finalized alongside API schema implementation.
 
