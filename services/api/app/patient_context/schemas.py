@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 ResourceType = Literal[
     "Patient",
     "Encounter",
+    "Medication",
     "Observation",
     "MedicationStatement",
     "AllergyIntolerance",
@@ -23,6 +24,7 @@ class ImportResource(BaseModel):
     source_recorded_at: str | None = Field(default=None, max_length=80)
     effective_time: Any | None = None
     payload: dict[str, Any]
+    source_payload: dict[str, Any] | None = None
 
     @field_validator("source_record_id")
     @classmethod
