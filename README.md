@@ -2,7 +2,7 @@
 
 Independent clinician-facing clinical decision-support software project. **NORTHSTAR** is the internal working codename; it is not a cleared public brand or registered trademark.
 
-**Current status:** M4 secure API foundation implemented for synthetic-only development. M4 quality-gate closeout is in progress on `chore/m4-quality-gates`. M5 has not started. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
+**Current status:** M4 secure API foundation and its four GitHub quality/security jobs are complete and merged to `main` (`c4f2da6`). M5 contract design is being prepared on `feat/m5-patient-context-contract`; patient-context code has not yet been implemented. Development remains synthetic-only. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
 
 ## Product boundary
 
@@ -18,7 +18,7 @@ The intended product direction is to organize clinician-entered patient context,
 - PostgreSQL transaction-local tenant context and row-level-security verification in GitHub Actions using a restricted application role.
 - Append-only audit controls and database-backed fixed-window API rate limiting.
 - SQLite local test path and PostgreSQL 16 integration/security CI; Gitleaks repository-history scanning.
-- Ruff formatting/lint, Mypy application type-checking and pip-audit dependency scanning are being added in the M4 closeout PR and must pass before M5 starts.
+- Ruff formatting/lint, Mypy application type-checking and pip-audit dependency scanning pass in GitHub Actions alongside SQLite, PostgreSQL restricted-role security tests and Gitleaks (PR #10).
 
 ## Not implemented / not authorized
 
