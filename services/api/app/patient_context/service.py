@@ -1006,6 +1006,7 @@ def read_patient_context(
         "synthetic": patient.synthetic,
         "resource_data": patient.resource_data,
         "provenance": {
+            "source_system": source.source_system if source else None,
             "source_record_id": source.id if source else None,
             "source_resource_type": source.source_resource_type if source else None,
             "source_record_id_external": source.source_record_id if source else None,
