@@ -1,9 +1,12 @@
 from uuid import uuid4
 
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from app.core.security import get_current_principal
 from app.db.models import UserMembership
 from app.main import app
-from app.patient_context.models import PatientAccessGrant, Patient
+from app.patient_context.models import ImportBatch, Patient, PatientAccessGrant, SourceRecord
 from conftest import admin_session, principal_for
 
 
@@ -244,3 +247,85 @@ def test_fhir_bundle_rejects_transaction_and_external_reference():
             },
             "test",
         )
+
+
+
+def test_source_record_snapshots_reject_update_and_delete(tenant_id):
+    db = admin_session()
+    try:
+        batch_id = str(uuid4())
+        source_id = str(uuid4())
+        db.add(
+            ImportBatch(
+                id=batch_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                actor_sub="synthetic-test",
+                source_system="synthetic-immutability",
+                import_format="json",
+                schema_version="1.0",
+                transform_version="m5-test",
+                idempotency_key="immutable-source-test",
+                payload_sha256="c" * 64,
+                status="completed",
+                accepted_count=1,
+                duplicate_count=0,
+                rejected_count=0,
+                correlation_id="immutability-test",
+            )
+        )
+        source = SourceRecord(
+            id=source_id,
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system="synthetic-immutability",
+            source_resource_type="Patient",
+            source_record_id="immutable-patient",
+            source_version_id="v1",
+            payload_sha256="d" * 64,
+            transform_version="m5-test",
+            original_payload={"resourceType": "Patient", "id": "immutable-patient"},
+        )
+        db.add(source)
+        db.commit()
+
+        source.original_payload = {"resourceType": "Patient", "id": "tampered"}
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+
+        source = db.get(SourceRecord, source_id)
+        assert source is not None
+        db.delete(source)
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+    finally:
+        db.close()
+
+
+def test_idempotency_key_cannot_be_reused_for_different_payload(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id, "Idempotency-Key": "batch-conflict"}
+    first = client.post("/api/v1/patient-context/imports/json", headers=headers, json=_envelope())
+    changed = _envelope()
+    changed["resources"][1]["payload"]["active"] = False
+    second = client.post("/api/v1/patient-context/imports/json", headers=headers, json=changed)
+    assert first.status_code == 200
+    assert second.status_code == 409
