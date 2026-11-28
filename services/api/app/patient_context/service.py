@@ -281,19 +281,27 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             if val("dosage") is not None:
                 payload["dosage"] = [{"text": val("dosage")}]
         elif resource_type == "AllergyIntolerance":
+            code_concept: dict[str, Any] = {}
             if val("code") or val("code_system"):
-                payload["code"] = {
-                    "coding": [
-                        {
-                            k: v
-                            for k, v in (("code", val("code")), ("system", val("code_system")))
-                            if v
-                        }
-                    ]
-                }
-            for key in ("category", "clinical_status", "verification_status", "criticality"):
-                if val(key) is not None:
-                    payload[key] = val(key)
+                code_concept["coding"] = [
+                    {
+                        k: v
+                        for k, v in (("code", val("code")), ("system", val("code_system")))
+                        if v
+                    }
+                ]
+            if val("substance") is not None:
+                code_concept["text"] = val("substance")
+            if code_concept:
+                payload["code"] = code_concept
+            if val("category") is not None:
+                payload["category"] = [val("category")]
+            if val("clinical_status") is not None:
+                payload["clinicalStatus"] = {"text": val("clinical_status")}
+            if val("verification_status") is not None:
+                payload["verificationStatus"] = {"text": val("verification_status")}
+            if val("criticality") is not None:
+                payload["criticality"] = val("criticality")
         elif resource_type == "Condition":
             if val("code") or val("code_system"):
                 payload["code"] = {
@@ -305,9 +313,12 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
                         }
                     ]
                 }
-            for key in ("category", "clinical_status", "verification_status"):
-                if val(key) is not None:
-                    payload[key] = val(key)
+            if val("category") is not None:
+                payload["category"] = [{"text": val("category")}]
+            if val("clinical_status") is not None:
+                payload["clinicalStatus"] = {"text": val("clinical_status")}
+            if val("verification_status") is not None:
+                payload["verificationStatus"] = {"text": val("verification_status")}
             if val("onset") is not None:
                 payload["onsetDateTime"] = val("onset")
             if val("abatement") is not None:

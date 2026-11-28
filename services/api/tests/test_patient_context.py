@@ -1569,3 +1569,103 @@ def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
         )
     finally:
         db.close()
+
+
+
+def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
+    from fastapi import HTTPException
+
+    from app.patient_context.service import csv_envelope
+
+    cases = {
+        "Patient": (
+            "source_record_id,birthDate,gender,name\n"
+            "csv-p1,2000-01-02,unknown,Synthetic Person\n"
+        ),
+        "Encounter": (
+            "source_record_id,patient_source_record_id,status,class_code,period_start\n"
+            "csv-e1,csv-p1,finished,AMB,2026-11-01T10:00:00+00:00\n"
+        ),
+        "Observation": (
+            "source_record_id,patient_source_record_id,code,code_system,value,unit,effective_time\n"
+            "csv-o1,csv-p1,bp,urn:test,120,mmHg,2026-11-01T10:00:00+00:00\n"
+        ),
+        "Medication": (
+            "source_record_id,code,code_system,form\n"
+            "csv-med1,product-1,urn:test,tablet\n"
+        ),
+        "MedicationStatement": (
+            "source_record_id,patient_source_record_id,status,medication,effective_start,dosage\n"
+            "csv-ms1,csv-p1,active,synthetic medicine,2026-11-01,once daily\n"
+        ),
+        "AllergyIntolerance": (
+            "source_record_id,patient_source_record_id,substance,category,clinical_status,verification_status,criticality\n"
+            "csv-a1,csv-p1,synthetic substance,medication,active,confirmed,high\n"
+        ),
+        "Condition": (
+            "source_record_id,patient_source_record_id,code,code_system,category,clinical_status,verification_status,onset\n"
+            "csv-c1,csv-p1,cond-1,urn:test,problem-list-item,active,confirmed,2026-01-01\n"
+        ),
+    }
+
+    expected_ids = {
+        "Patient": "csv-p1",
+        "Encounter": "csv-e1",
+        "Observation": "csv-o1",
+        "Medication": "csv-med1",
+        "MedicationStatement": "csv-ms1",
+        "AllergyIntolerance": "csv-a1",
+        "Condition": "csv-c1",
+    }
+    for resource_type, content in cases.items():
+        envelope = csv_envelope(content, resource_type, "synthetic-csv-contract")
+        assert len(envelope.resources) == 1
+        item = envelope.resources[0]
+        assert item.resource_type == resource_type
+        assert item.source_record_id == expected_ids[resource_type]
+        assert item.payload["resourceType"] == resource_type
+        assert item.payload["id"] == expected_ids[resource_type]
+        assert item.source_payload is not None
+
+    encounter = csv_envelope(
+        cases["Encounter"], "Encounter", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert encounter["class"] == {
+        "system": "urn:northstar:csv:encounter-class",
+        "code": "AMB",
+    }
+    observation = csv_envelope(
+        cases["Observation"], "Observation", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert observation["valueQuantity"] == {"value": 120.0, "unit": "mmHg"}
+    medication = csv_envelope(
+        cases["Medication"], "Medication", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert medication["form"] == {"text": "tablet"}
+    statement = csv_envelope(
+        cases["MedicationStatement"], "MedicationStatement", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert statement["subject"] == {"reference": "Patient/csv-p1"}
+    assert statement["medicationCodeableConcept"] == {"text": "synthetic medicine"}
+    assert statement["dosage"] == [{"text": "once daily"}]
+    allergy = csv_envelope(
+        cases["AllergyIntolerance"], "AllergyIntolerance", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert allergy["patient"] == {"reference": "Patient/csv-p1"}
+    assert allergy["code"] == {"text": "synthetic substance"}
+    assert allergy["category"] == ["medication"]
+    assert allergy["clinicalStatus"] == {"text": "active"}
+    assert allergy["verificationStatus"] == {"text": "confirmed"}
+    assert allergy["criticality"] == "high"
+    condition = csv_envelope(
+        cases["Condition"], "Condition", "synthetic-csv-contract"
+    ).resources[0].payload
+    assert condition["category"] == [{"text": "problem-list-item"}]
+    assert condition["clinicalStatus"] == {"text": "active"}
+    assert condition["verificationStatus"] == {"text": "confirmed"}
+    assert condition["onsetDateTime"] == "2026-01-01"
+
+    with pytest.raises(HTTPException):
+        csv_envelope("source_record_id,source_record_id\np-1,p-2\n", "Patient", "test")
+    with pytest.raises(HTTPException):
+        csv_envelope("source_record_id\np-1,extra\n", "Patient", "test")
