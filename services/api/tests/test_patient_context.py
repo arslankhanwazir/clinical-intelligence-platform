@@ -979,7 +979,6 @@ def test_failed_import_is_audited_without_payload_content(client, tenant_id):
         db.close()
 
 
-
 def test_wrong_m5_role_is_audited_without_importing_payload(client, tenant_id):
     app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
     response = client.post(
