@@ -1,6 +1,6 @@
 # M5 — Patient context and interoperability: canonical data contract
 
-**Status:** Initial engineering contract draft, 28 November 2026. This is a synthetic-development data specification; it is not a clinician-approved clinical data dictionary, FHIR implementation guide, production interface contract, or permission to process PHI.
+**Status:** Implemented engineering contract baseline, 29 November 2026. This is a synthetic-development data specification; it is not a clinician-approved clinical data dictionary, full FHIR profile/implementation guide, production interface contract or permission to process PHI.
 
 **Blueprint traceability:** M5 in the original Milestone Delivery Plan; canonical patient context, provenance, core entities and interoperability in the Engineering Work Structure.
 
@@ -21,6 +21,7 @@ The adapter target is **FHIR R4 4.0.1**. The first adapter is an offline/import 
 | Patient | Patient | One synthetic patient identity within a tenant and source-system namespace. Retain source identifiers as source identifiers; do not fuzzy-match people across sources. |
 | Encounter | Encounter | Must reference a Patient resolved within the same tenant/source map or the same Bundle. Preserve status, class coding and source period. |
 | Observation | Observation | Point-in-time measurement/assertion. Preserve coding, value type, source value, unit and effective/issued timestamps. Do not treat an Observation as a Condition. |
+| Medication product | Medication | Product definition only. It may be referenced by a MedicationStatement but does not establish patient use. |
 | Medication statement | MedicationStatement | Represents a record that a patient is taking, has taken or may take a medication. Link an optional Medication resource when supplied. |
 | Allergy / intolerance | AllergyIntolerance | Preserve source coding, status, category, criticality and recorded/onset fields as supplied; do not infer absence of allergy from a missing resource. |
 | Condition | Condition | Preserve a source-recorded condition/problem and its status/timing. Do not infer or create diagnoses from Observations. |
@@ -183,14 +184,14 @@ Before patient-context reads or imports are exposed:
 6. Audit successful and denied import/read attempts with actor, tenant, action, resource reference, correlation ID and outcome; do not put patient payloads, names, values or source documents into audit metadata.
 7. Deny cross-tenant, cross-site, unassigned-patient and non-synthetic access even when a caller knows a valid UUID.
 
-The existing M4 purpose-of-use claim is captured but is not yet enforced. M5 must not expose patient data until this narrow synthetic-development policy and patient assignment checks are implemented and tested.
+M5 now enforces the synthetic_development purpose and patient-specific grant on patient-context reads, with role and purpose denials audited after trusted tenant/site context is established. Import service failures, malformed FHIR/CSV parsing and grant/policy denials are also audited without payload values. Authentication/token failures, invalid tenant/site selection and JSON request-schema errors that fail before a trusted tenant context or route handler are not stored in tenant-scoped audit; platform/identity-provider security telemetry for these pre-route failures is a pre-PHI operational requirement.
 
 ## 10. Initial domain persistence boundary
 
 The proposed M5 schema is a modular monolith, not new services:
 - import_batches — actor, tenant/site, source namespace, format, schema/transform version, payload hash, counts, status, received time and correlation ID.
 - source_records — immutable source payload/version/provenance.
-- patients, encounters, observations, medication_statements, allergy_intolerances, conditions — normalized projections with tenant/site and source-record references.
+- patients, encounters, observations, medications, medication_statements, allergy_intolerances, conditions — source-linked projections with tenant/site and source-record references. Medication is a product definition; MedicationStatement records patient medication context.
 - patient_access_grants — explicit subject-to-patient/site assignment and active/revoked dates.
 - data_quality_flags — typed flags linked to patient and source record, with reason and policy/transform version.
 
@@ -208,9 +209,9 @@ The initial implementation exposes:
 - DELETE /api/v1/patient-context/access-grants/{grant_id} (tenant admin)
 - PUT /api/v1/patient-context/policies/freshness (tenant admin; explicit source/resource age policy)
 
-All routes are synthetic-development only and disabled outside development/test. Imports require integration_service; reads require clinician plus active patient grant; grant and freshness policy management require tenant_admin and privileged MFA. Successful imports, grant/policy changes and patient/timeline read success/denial are audited. Failed import and pre-route authorization denials still need broader audit coverage.
+All patient-context routes are synthetic-development only and disabled outside development/test. Imports require integration_service; reads require clinician plus active patient-specific grant; grant and freshness policy management require tenant_admin and privileged MFA. Freshness policy changes require tenant-level administration because the policy is tenant-wide. Successful/denied reads, successful imports, import failures, malformed FHIR/CSV parsing, role/purpose denials and grant/policy denials are audited without source payload or clinical values. Pre-authentication, invalid tenant/site and JSON schema validation failures that occur before trusted tenant context are not written into tenant-scoped audit records; platform security telemetry is required before PHI.
 
-Imports are restricted to integration-service identity and synthetic payloads. Patient reads require clinician identity, explicit patient grant, matching tenant/site and synthetic_development purpose. These are proposals; route names may be finalized alongside API schema implementation.
+These routes are implemented for synthetic fixtures only. Their presence is not permission to process real records or connect a live HIS/EHR.
 
 ## 12. Acceptance tests required before M5 exit
 
@@ -233,3 +234,15 @@ Imports are restricted to integration-service identity and synthetic payloads. P
 No clinical rules or thresholds (M6); no operational evidence/guideline ingestion (M7); no model gateway, clinical synthesis or verifier (M8); no production FHIR server connection or EHR write-back; no frontend clinical workspace (M9); no real patient information; no claims of clinical sufficiency, medical accuracy, clinical effectiveness, regulatory status or security certification.
 
 **M5 exit rule:** do not mark complete because tables or endpoints exist. The complete synthetic end-to-end round-trip, provenance, data-quality and access-control evidence must be reproducible in CI.
+
+
+## 13. Implemented scope and verification status — 29 November 2026
+
+The following constrained synthetic profile is implemented and tested:
+- Patient, Encounter, Observation, Medication, MedicationStatement, AllergyIntolerance and Condition through JSON, explicit CSV templates and offline FHIR R4 collection/searchset Bundles.
+- Source snapshots preserve original payloads, hashes, source identity/version, source timestamps, effective time/period, received time, import batch and transform version. Changed versions are retained without replacing the canonical projection when ordering is unknown.
+- Resource-specific CSV tests cover all seven supported resources, expected FHIR-shaped fields, original row retention, unknown-column flags and malformed CSV rejection. Unknown-column markers are not stored as custom keys in canonical FHIR-shaped resource data.
+- Patient/timeline provenance, explicit patient grants, tenant/site scope, cross-source identity separation, atomic failed import, payload-free audit and audit-store fail-closed behavior are tested.
+- PostgreSQL RLS is ENABLE + FORCE on all 12 M5 tables and is tested under the restricted application role with two tenants. The role is neither superuser nor BYPASSRLS.
+
+**Not claimed:** full FHIR R4 profile/implementation-guide conformance; source-approved terminology or UCUM conversion; clinical range checking; pre-tenant-context audit; live integration; PHI; clinical validation; regulatory clearance or production readiness. See the M5 implementation record for exact CI evidence and the residual pre-PHI telemetry gate.
