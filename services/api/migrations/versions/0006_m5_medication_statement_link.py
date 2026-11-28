@@ -1,12 +1,12 @@
 """Link MedicationStatement to Medication when a separate product resource exists.
 
-Revision ID: 0006_m5_medication_statement_link
+Revision ID: 0006_m5_med_stmt_link
 Revises: 0005_m5_medications
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0006_m5_medication_statement_link"
+revision = "0006_m5_med_stmt_link"
 down_revision = "0005_m5_medications"
 branch_labels = None
 depends_on = None
