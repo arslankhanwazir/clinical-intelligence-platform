@@ -104,6 +104,7 @@ def get_patient_timeline(
 ):
     _require_synthetic_purpose(principal)
     from sqlalchemy import select
+    from app.patient_context.models import Patient
     from app.patient_context.models import (
         Encounter, Observation, MedicationStatement, AllergyIntolerance, Condition, PatientAccessGrant
     )
@@ -119,6 +120,13 @@ def get_patient_timeline(
         PatientAccessGrant.site_id == tenant.site_id if tenant.site_id else PatientAccessGrant.site_id.is_(None),
     ))
     if grant is None:
+        raise HTTPException(status_code=404, detail="Patient context is unavailable")
+    patient = db.scalar(select(Patient).where(
+        Patient.id == str(patient_id), Patient.tenant_id == tenant.tenant_id,
+        Patient.synthetic.is_(True),
+        Patient.site_id == tenant.site_id if tenant.site_id else Patient.site_id.is_(None),
+    ))
+    if patient is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     result = []
     for model, kind, date_field in [
