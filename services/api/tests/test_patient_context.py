@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from app.core.security import get_current_principal
-from app.db.models import UserMembership
+from app.db.models import AuditEvent, UserMembership
 from app.main import app
 from app.patient_context.models import (
     DataQualityFlag,
@@ -809,5 +809,45 @@ def test_changed_source_version_is_preserved_without_overwriting_projection(clie
             DataQualityFlag.source_record_id != patient.source_record_id,
         ).count()
         assert flags == 1
+    finally:
+        db.close()
+
+
+
+def test_failed_import_is_audited_without_payload_content(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    invalid = _envelope()
+    invalid["resources"] = [invalid["resources"][0]]
+    response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "failed-import-audit"},
+        json=invalid,
+    )
+    assert response.status_code == 422
+    db = admin_session()
+    try:
+        event = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.import",
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert event.resource_id is None
+        assert event.metadata_json == {}
     finally:
         db.close()
