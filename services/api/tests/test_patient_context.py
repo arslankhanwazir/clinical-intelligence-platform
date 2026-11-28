@@ -1253,12 +1253,16 @@ def test_patient_identity_and_read_cannot_cross_site_scope(client, tenant_id):
     assert patient_id not in cross_site_read.text
     db = admin_session()
     try:
-        denied = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.read",
-            AuditEvent.resource_id == patient_id,
-            AuditEvent.outcome == "denied",
-        ).one()
+        denied = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.read",
+                AuditEvent.resource_id == patient_id,
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert denied.metadata_json == {}
     finally:
         db.close()
