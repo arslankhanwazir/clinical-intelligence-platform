@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.audit import append_audit_event
-from app.db.models import AuditEvent, Site
+from app.db.models import Site
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -31,15 +31,6 @@ SUPPORTED = {
     "Patient", "Encounter", "Observation", "MedicationStatement",
     "AllergyIntolerance", "Condition",
 }
-PROJECTION = {
-    "Encounter": Encounter,
-    "Observation": Observation,
-    "MedicationStatement": MedicationStatement,
-    "AllergyIntolerance": AllergyIntolerance,
-    "Condition": Condition,
-}
-
-
 def canonical_json(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -58,13 +49,6 @@ def _first_coding(value: Any) -> tuple[str | None, str | None]:
     if not isinstance(coding, dict):
         return None, None
     return coding.get("system"), coding.get("code")
-
-
-def _reference_id(resource: dict[str, Any], key: str) -> str | None:
-    ref = resource.get(key)
-    if isinstance(ref, dict) and isinstance(ref.get("reference"), str):
-        return ref["reference"].split("/")[-1]
-    return None
 
 
 def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
