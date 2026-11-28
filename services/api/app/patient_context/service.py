@@ -179,6 +179,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             raise HTTPException(
                 status_code=422, detail="CSV source_record_id must not be blank"
             )
+
         def val(key: str) -> str | None:
             value = row.get(key)
             return value.strip() if isinstance(value, str) and value.strip() else None
@@ -919,7 +920,9 @@ def import_envelope(
                             )
                         )
                         if medication_source is None:
-                            raise HTTPException(status_code=422, detail="Medication reference is unresolved")
+                            raise HTTPException(
+                                status_code=422, detail="Medication reference is unresolved"
+                            )
                         medication = db.scalar(
                             select(Medication).where(
                                 Medication.tenant_id == tenant_id,
@@ -928,7 +931,9 @@ def import_envelope(
                             )
                         )
                         if medication is None:
-                            raise HTTPException(status_code=422, detail="Medication reference is unresolved")
+                            raise HTTPException(
+                                status_code=422, detail="Medication reference is unresolved"
+                            )
                         medication_id = medication.id
                 medication_projection = db.scalar(
                     select(MedicationStatement).where(
