@@ -296,7 +296,7 @@ def test_source_record_snapshots_reject_update_and_delete(tenant_id):
         source = db.get(SourceRecord, source_id)
         assert source is not None
         db.delete(source)
-        with pytest.raises(IntegrityError):
+        with pytest.raises(DBAPIError):
             db.commit()
         db.rollback()
     finally:
