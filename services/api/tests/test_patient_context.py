@@ -337,7 +337,6 @@ def test_idempotency_key_cannot_be_reused_for_different_payload(client, tenant_i
     assert second.status_code == 409
 
 
-
 def test_conflicting_observations_are_flagged_without_selecting_a_winner(client, tenant_id):
     db = admin_session()
     try:
