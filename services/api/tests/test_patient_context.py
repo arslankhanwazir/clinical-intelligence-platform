@@ -153,9 +153,6 @@ def test_patient_read_requires_explicit_grant(client, tenant_id):
     db = admin_session()
     try:
         from app.patient_context.models import ImportBatch, SourceRecord
-        from app.patient_context.service import import_envelope
-        from app.patient_context.schemas import ImportEnvelope
-        from app.db.audit import append_audit_event
         import uuid
 
         batch_id = str(uuid.uuid4())
