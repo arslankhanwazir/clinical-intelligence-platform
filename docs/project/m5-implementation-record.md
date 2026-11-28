@@ -1,6 +1,6 @@
 # M5 implementation record — synthetic patient context
 
-**Status:** Engineering acceptance criteria met for the constrained synthetic-development scope. PR #11 is the release vehicle; no PHI or clinical use is authorized.
+**Status:** Engineering acceptance criteria met for the constrained synthetic-development scope. PR #11 merged to main as 1be320b. No PHI or clinical use is authorized.
 
 ## Implemented
 
@@ -46,4 +46,4 @@
 
 ## M5 exit decision
 
-**Engineering exit accepted for the synthetic-only M5 scope.** This is not a clinical, regulatory, privacy, PHI or production approval. PR #11 must be merged before marking M5 complete on main.
+**Engineering exit accepted for the synthetic-only M5 scope.** This is not a clinical, regulatory, privacy, PHI or production approval. PR #11 merged to main as 1be320b; M5 is complete on main for the synthetic-only engineering scope.

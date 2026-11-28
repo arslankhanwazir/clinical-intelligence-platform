@@ -1,6 +1,6 @@
 # Security Policy
 
-NORTHSTAR has an implemented **synthetic-only M4 secure API foundation and M5 patient-context/import/read foundation** (M5 is on the pending PR #11 branch), but the project is not approved for clinical use. No independent security certification, penetration test, regulatory clearance or clinical safety validation is claimed.
+NORTHSTAR has an implemented **synthetic-only M4 secure API foundation and M5 patient-context/import/read foundation** (M5 is merged to main as 1be320b), but the project is not approved for clinical use. No independent security certification, penetration test, regulatory clearance or clinical safety validation is claimed.
 
 ## Data handling
 
