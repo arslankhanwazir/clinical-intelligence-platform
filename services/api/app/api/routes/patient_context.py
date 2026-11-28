@@ -85,7 +85,7 @@ def import_json(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     _require_synthetic_purpose(principal)
-    return _execute_import(db,
+    return _execute_import(
         db,
         envelope=body,
         tenant_id=tenant.tenant_id,
@@ -109,7 +109,7 @@ def import_fhir(
 ):
     _require_synthetic_purpose(principal)
     envelope = fhir_envelope(body, source_system)
-    return _execute_import(db,
+    return _execute_import(
         db,
         envelope=envelope,
         tenant_id=tenant.tenant_id,
@@ -140,7 +140,7 @@ async def import_csv(
     except UnicodeDecodeError as exc:
         raise HTTPException(status_code=422, detail="CSV must be UTF-8 encoded") from exc
     envelope = csv_envelope(content, resource_type, source_system)
-    return _execute_import(db,
+    return _execute_import(
         db,
         envelope=envelope,
         tenant_id=tenant.tenant_id,
