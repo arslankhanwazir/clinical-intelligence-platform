@@ -1,10 +1,10 @@
 # Three-blueprint implementation audit — 29 November 2026
 
-**Audit basis:** the three original planning PDFs (Milestone Delivery Plan v1.0, Engineering Work Structure v1.0 and Frontend Visual Blueprint v1.0), M0-M4 merged repository records, current PR #11 branch and code, GitHub Actions logs for the latest code-tested head, and the owner's recorded approvals. This is a project-progress audit, not an independent clinical, legal, regulatory or security certification. This is a project-progress and repository-governance audit, not an independent clinical, legal, regulatory or security certification.
+**Audit basis:** the three original planning PDFs (Milestone Delivery Plan v1.0, Engineering Work Structure v1.0 and Frontend Visual Blueprint v1.0), merged M0-M5 repository records, implementation and acceptance documents, GitHub Actions results for the M5 code-tested head and merge commit, and the owner's recorded decisions. This is a project-progress and repository-governance audit, not an independent clinical, legal, regulatory or security certification.
 
 ## Executive conclusion
 
-The project has followed M0-M5 in the intended sequence. M0-M3 foundation/design records remain in place; M1/M2 still have external clinical, source-rights, regulatory and institutional gates; M3 is accepted as a design baseline for synthetic-only work; M4 is complete for its synthetic API foundation; and M5 engineering acceptance criteria are met for the constrained synthetic patient-context/import/read scope on `feat/m5-patient-context-contract`. The latest code-tested head `545b3fc` passed quality, SQLite and PostgreSQL restricted-role/RLS jobs, and Gitleaks. PR #11 was squash-merged to main as `1be320b`. M5 does not authorize PHI, live clinic integration or clinical use. The owner explicitly authorized temporary public visibility for connected-assistant inspection; this is not permanent publication or open-source approval.
+The project has followed M0-M5 in the intended sequence. M0-M3 foundation/design records remain in place; M1/M2 still have external clinical, source-rights, regulatory and institutional gates; M3 is accepted as a design baseline for synthetic-only work; M4 is complete for its synthetic API foundation; and M5 engineering acceptance criteria are met for the constrained synthetic patient-context/import/read scope on `main`. The latest code-tested head `545b3fc` passed quality, SQLite and PostgreSQL restricted-role/RLS jobs, and Gitleaks. PR #11 was squash-merged to `main` as `1be320b`; the merge-commit API CI and Gitleaks runs also passed. M5 does not authorize PHI, live clinic integration or clinical use. The owner explicitly authorized temporary public visibility for connected-assistant inspection; this is not permanent publication or open-source approval.
 
 ## Milestone-by-milestone status
 
@@ -51,13 +51,13 @@ This is not a blocker to M5. The original roadmap assigns the frontend workspace
 - Ollama model inference: the recorded workstation check returned no installed model. No Gemini/Grok model API is part of M4.
 - Claude Code, Antigravity or Grok as the primary writer/reviewer on the M4 changes is not evidenced by the execution record. The tooling document describes intended roles, not proof of actual use.
 
-These tools are not all required by M0-M5. Several belong to M9-M11 and are correctly not used yet. M4 closed the per-commit pipeline gap by adding Ruff format/lint, Mypy and pip-audit alongside SQLite/PostgreSQL tests and Gitleaks. M5 remains synthetic-only and is not yet accepted.
+These tools are not all required by M0-M5. Several belong to M9-M11 and are correctly not used yet. M4 closed the per-commit pipeline gap by adding Ruff format/lint, Mypy and pip-audit alongside SQLite/PostgreSQL tests and Gitleaks. M5 engineering acceptance is complete for the constrained synthetic scope; M1/M2 approvals and all PHI/clinical-use gates remain separate and open.
 
 ## Public GitHub audit — snapshot on 28 November 2026
 
 - Repository: `https://github.com/arslankhanwazir/clinical-intelligence-platform`; GitHub displayed it as **Public** during inspection.
 - The owner directed that the repository remain Public temporarily for connected-assistant inspection. `CONTRIBUTING.md` still contains a private-repository policy, so that wording should be treated as a temporary inspection exception—not permanent public release or open-source approval. No LICENSE file is present.
-- The root README has been reconciled on the M5 branch to reflect the M4 merge and synthetic M5 implementation; it must be merged with PR #11 to become the main-branch project status.
+- The root README is reconciled on `main` following PR #11. It describes M4/M5 engineering scope and preserves the synthetic-only, no-PHI and no-clinical-use restrictions.
 - `M3-README.md` still described all architecture choices as proposals/not implemented, without acknowledging that M4 implemented part of the security baseline.
 - PR #10 closed the M4 quality-gate gap. PR #11 merged the M5 code, M5 contract/checklist/implementation record, roadmap and README reconciliation; its M5 claims are restricted to the synthetic engineering scope and are supported by the latest green CI head.
 - No `LICENSE` file was visible at the repository root. GitHub documentation states that public repositories without an explicit licence are not formally open source; GitHub's Terms still allow other users to view and fork public repositories on GitHub. Decide the IP/licensing policy before leaving it public.
