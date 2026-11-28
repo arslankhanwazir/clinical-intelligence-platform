@@ -11,7 +11,7 @@ from app.core.identity import Principal
 from app.db.audit import append_audit_event
 from app.db.models import UserMembership
 from app.db.dependencies import get_tenant_db_session
-from app.patient_context.models import Patient, PatientAccessGrant, SourceFreshnessPolicy
+from app.patient_context.models import Patient, PatientAccessGrant, SourceFreshnessPolicy, SourceRecord
 from app.patient_context.schemas import (
     AccessGrantRequest,
     FreshnessPolicyRequest,
@@ -24,6 +24,24 @@ from app.patient_context.service import (
 )
 
 router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
+
+
+def _source_provenance(db: Session, source_record_id: str) -> dict[str, Any] | None:
+    source = db.get(SourceRecord, source_record_id)
+    if source is None:
+        return None
+    return {
+        "source_system": source.source_system,
+        "resource_type": source.source_resource_type,
+        "source_record_id": source.source_record_id,
+        "source_version_id": source.source_version_id,
+        "source_last_updated_at": source.source_last_updated_at,
+        "source_recorded_at": source.source_recorded_at,
+        "effective_time": source.effective_time,
+        "received_at": source.received_at.isoformat(),
+        "payload_sha256": source.payload_sha256,
+        "transform_version": source.transform_version,
+    }
 
 
 def _require_synthetic_purpose(principal: Principal) -> None:
@@ -253,6 +271,7 @@ def get_patient_timeline(
                     "resource_id": row.id,
                     "effective_time": getattr(row, date_field) if date_field else None,
                     "source_record_id": row.source_record_id,
+                    "provenance": _source_provenance(db, row.source_record_id),
                     "resource_data": row.resource_data,
                 }
             )
