@@ -22,7 +22,7 @@ The intended product direction is to organize clinician-entered patient context,
 
 ## Not implemented / not authorized
 
-- No patient-context/import workflow, FHIR connector, clinical rule engine, evidence library, AI clinical synthesis, or clinician workspace has been implemented yet.
+- M5 patient-context foundation is implemented on the feature branch: synthetic JSON/CSV/offline FHIR R4 ingestion, canonical Patient/Encounter/Observation/Medication/MedicationStatement/AllergyIntolerance/Condition persistence, immutable provenance, patient-grant-gated reads and initial data-quality flags. M5 is not yet accepted or merged.
 - No real patient information, production credentials, or customer data. No EHR write-back.
 - No autonomous diagnosis, prescribing, treatment selection, or final clinical decision.
 - No claim of clinical effectiveness, regulatory clearance, security certification, or production readiness.
