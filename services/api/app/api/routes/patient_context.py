@@ -118,6 +118,7 @@ async def import_csv(
 @router.get("/patients/{patient_id}")
 def get_patient(
     patient_id: UUID,
+    request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("clinician")),
     db: Session = Depends(get_tenant_db_session),
@@ -125,18 +126,45 @@ def get_patient(
     _require_synthetic_purpose(principal)
     from app.patient_context.service import read_patient_context
 
-    return read_patient_context(
+    try:
+        result = read_patient_context(
+            db,
+            tenant_id=tenant.tenant_id,
+            patient_id=str(patient_id),
+            subject=principal.subject,
+            site_id=tenant.site_id,
+        )
+    except HTTPException:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.read",
+            resource_type="Patient",
+            resource_id=str(patient_id),
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise
+    append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
-        patient_id=str(patient_id),
-        subject=principal.subject,
-        site_id=tenant.site_id,
+        actor_sub=principal.subject,
+        action="patient_context.read",
+        resource_type="Patient",
+        resource_id=str(patient_id),
+        outcome="success",
+        correlation_id=request.state.request_id,
     )
+    db.commit()
+    return result
 
 
 @router.get("/patients/{patient_id}/timeline")
 def get_patient_timeline(
     patient_id: UUID,
+    request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("clinician")),
     db: Session = Depends(get_tenant_db_session),
@@ -169,6 +197,17 @@ def get_patient_timeline(
         )
     )
     if grant is None:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.timeline.read",
+            resource_type="Patient",
+            resource_id=str(patient_id),
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     patient = db.scalar(
         select(Patient).where(
@@ -179,6 +218,17 @@ def get_patient_timeline(
         )
     )
     if patient is None:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.timeline.read",
+            resource_type="Patient",
+            resource_id=str(patient_id),
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     result = []
     models: list[tuple[Any, str, str | None]] = [
@@ -207,6 +257,17 @@ def get_patient_timeline(
                 }
             )
     result.sort(key=lambda row: row["effective_time"] or "", reverse=True)
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.timeline.read",
+        resource_type="Patient",
+        resource_id=str(patient_id),
+        outcome="success",
+        correlation_id=request.state.request_id,
+    )
+    db.commit()
     return {"patient_id": str(patient_id), "items": result}
 
 
