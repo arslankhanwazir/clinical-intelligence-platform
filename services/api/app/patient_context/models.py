@@ -388,7 +388,9 @@ class SourceFreshnessPolicy(Base):
     __tablename__ = "source_freshness_policies"
     __table_args__ = (
         UniqueConstraint(
-            "tenant_id", "source_system", "resource_type",
+            "tenant_id",
+            "source_system",
+            "resource_type",
             name="uq_source_freshness_policy_source_resource",
         ),
         Index("ix_source_freshness_policy_active", "tenant_id", "active"),
