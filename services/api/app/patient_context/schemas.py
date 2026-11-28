@@ -61,7 +61,6 @@ class PatientContextResponse(BaseModel):
     data_quality: list[dict[str, Any]] = Field(default_factory=list)
 
 
-
 class FreshnessPolicyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -70,7 +69,6 @@ class FreshnessPolicyRequest(BaseModel):
     max_age_seconds: int = Field(ge=1, le=31536000)
     policy_version: str = Field(min_length=1, max_length=80)
     active: bool = True
-
 
 
 class AccessGrantRequest(BaseModel):
