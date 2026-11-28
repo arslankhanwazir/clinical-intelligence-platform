@@ -1,8 +1,8 @@
 name: Temporary M5 branch formatter
 
 on:
-  push:
-    branches: [feat/m5-patient-context-contract]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
