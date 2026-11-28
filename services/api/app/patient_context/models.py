@@ -25,7 +25,9 @@ class ImportBatch(Base):
     __tablename__ = "import_batches"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_import_batches_tenant_id"),
-        UniqueConstraint("tenant_id", "idempotency_key", name="uq_import_batches_tenant_idempotency"),
+        UniqueConstraint(
+            "tenant_id", "idempotency_key", name="uq_import_batches_tenant_idempotency"
+        ),
         Index("ix_import_batches_tenant_received", "tenant_id", "received_at"),
     )
 
@@ -66,7 +68,13 @@ class SourceRecord(Base):
             "payload_sha256",
             name="uq_source_records_identity_version_hash",
         ),
-        Index("ix_source_records_lookup", "tenant_id", "source_system", "source_resource_type", "source_record_id"),
+        Index(
+            "ix_source_records_lookup",
+            "tenant_id",
+            "source_system",
+            "source_resource_type",
+            "source_record_id",
+        ),
         Index("ix_source_records_batch", "tenant_id", "import_batch_id"),
         ForeignKeyConstraint(
             ["tenant_id", "import_batch_id"],
@@ -132,7 +140,9 @@ class Encounter(Base):
     __tablename__ = "encounters"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_encounters_tenant_id"),
-        UniqueConstraint("tenant_id", "source_system", "source_record_id", name="uq_encounters_source"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_encounters_source"
+        ),
         ForeignKeyConstraint(
             ["tenant_id", "patient_id"], ["patients.tenant_id", "patients.id"], ondelete="RESTRICT"
         ),
@@ -156,19 +166,25 @@ class Encounter(Base):
     period_start: Mapped[str | None] = mapped_column(String(80), nullable=True)
     period_end: Mapped[str | None] = mapped_column(String(80), nullable=True)
     resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class Observation(Base):
     __tablename__ = "observations"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_observations_tenant_id"),
-        UniqueConstraint("tenant_id", "source_system", "source_record_id", name="uq_observations_source"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_observations_source"
+        ),
         ForeignKeyConstraint(
             ["tenant_id", "patient_id"], ["patients.tenant_id", "patients.id"], ondelete="RESTRICT"
         ),
         ForeignKeyConstraint(
-            ["tenant_id", "encounter_id"], ["encounters.tenant_id", "encounters.id"], ondelete="RESTRICT"
+            ["tenant_id", "encounter_id"],
+            ["encounters.tenant_id", "encounters.id"],
+            ondelete="RESTRICT",
         ),
         ForeignKeyConstraint(
             ["tenant_id", "source_record_id"],
@@ -196,19 +212,25 @@ class Observation(Base):
     normalized_value: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     normalized_unit: Mapped[str | None] = mapped_column(String(100), nullable=True)
     resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class MedicationStatement(Base):
     __tablename__ = "medication_statements"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_medication_statements_tenant_id"),
-        UniqueConstraint("tenant_id", "source_system", "source_record_id", name="uq_medication_statements_source"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_medication_statements_source"
+        ),
         ForeignKeyConstraint(
             ["tenant_id", "patient_id"], ["patients.tenant_id", "patients.id"], ondelete="RESTRICT"
         ),
         ForeignKeyConstraint(
-            ["tenant_id", "encounter_id"], ["encounters.tenant_id", "encounters.id"], ondelete="RESTRICT"
+            ["tenant_id", "encounter_id"],
+            ["encounters.tenant_id", "encounters.id"],
+            ondelete="RESTRICT",
         ),
         ForeignKeyConstraint(
             ["tenant_id", "source_record_id"],
@@ -231,14 +253,18 @@ class MedicationStatement(Base):
     effective_start: Mapped[str | None] = mapped_column(String(80), nullable=True)
     effective_end: Mapped[str | None] = mapped_column(String(80), nullable=True)
     resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class AllergyIntolerance(Base):
     __tablename__ = "allergy_intolerances"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_allergy_intolerances_tenant_id"),
-        UniqueConstraint("tenant_id", "source_system", "source_record_id", name="uq_allergy_intolerances_source"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_allergy_intolerances_source"
+        ),
         ForeignKeyConstraint(
             ["tenant_id", "patient_id"], ["patients.tenant_id", "patients.id"], ondelete="RESTRICT"
         ),
@@ -259,19 +285,25 @@ class AllergyIntolerance(Base):
     source_record_id: Mapped[str] = mapped_column(String(36), nullable=False)
     patient_id: Mapped[str] = mapped_column(String(36), nullable=False)
     resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class Condition(Base):
     __tablename__ = "conditions"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_conditions_tenant_id"),
-        UniqueConstraint("tenant_id", "source_system", "source_record_id", name="uq_conditions_source"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_conditions_source"
+        ),
         ForeignKeyConstraint(
             ["tenant_id", "patient_id"], ["patients.tenant_id", "patients.id"], ondelete="RESTRICT"
         ),
         ForeignKeyConstraint(
-            ["tenant_id", "encounter_id"], ["encounters.tenant_id", "encounters.id"], ondelete="RESTRICT"
+            ["tenant_id", "encounter_id"],
+            ["encounters.tenant_id", "encounters.id"],
+            ondelete="RESTRICT",
         ),
         ForeignKeyConstraint(
             ["tenant_id", "source_record_id"],
@@ -291,7 +323,9 @@ class Condition(Base):
     patient_id: Mapped[str] = mapped_column(String(36), nullable=False)
     encounter_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class PatientAccessGrant(Base):
@@ -314,7 +348,9 @@ class PatientAccessGrant(Base):
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 class DataQualityFlag(Base):
@@ -343,7 +379,9 @@ class DataQualityFlag(Base):
     reason: Mapped[str] = mapped_column(String(255), nullable=False)
     source_refs: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     policy_version: Mapped[str] = mapped_column(String(80), nullable=False)
-    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
 
 
 M5_TABLES = [

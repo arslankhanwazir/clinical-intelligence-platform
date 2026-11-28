@@ -7,14 +7,21 @@ from app.core.authorization import TenantContext, get_tenant_context, require_ro
 from app.core.identity import Principal
 from app.db.dependencies import get_tenant_db_session
 from app.patient_context.schemas import ImportEnvelope
-from app.patient_context.service import csv_envelope, fhir_envelope, import_envelope, read_patient_context
+from app.patient_context.service import (
+    csv_envelope,
+    fhir_envelope,
+    import_envelope,
+    read_patient_context,
+)
 
 router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
 
 
 def _require_synthetic_purpose(principal: Principal) -> None:
     if principal.purpose_of_use != "synthetic_development":
-        raise HTTPException(status_code=403, detail="M5 endpoints require synthetic_development purpose")
+        raise HTTPException(
+            status_code=403, detail="M5 endpoints require synthetic_development purpose"
+        )
 
 
 @router.post("/imports/json")
@@ -28,9 +35,14 @@ def import_json(
 ):
     _require_synthetic_purpose(principal)
     return import_envelope(
-        db, envelope=body, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
-        actor_sub=principal.subject, correlation_id=request.state.request_id,
-        idempotency_key=idempotency_key or "", import_format="json",
+        db,
+        envelope=body,
+        tenant_id=tenant.tenant_id,
+        site_id=tenant.site_id,
+        actor_sub=principal.subject,
+        correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "",
+        import_format="json",
     )
 
 
@@ -47,9 +59,14 @@ def import_fhir(
     _require_synthetic_purpose(principal)
     envelope = fhir_envelope(body, source_system)
     return import_envelope(
-        db, envelope=envelope, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
-        actor_sub=principal.subject, correlation_id=request.state.request_id,
-        idempotency_key=idempotency_key or "", import_format="fhir-r4",
+        db,
+        envelope=envelope,
+        tenant_id=tenant.tenant_id,
+        site_id=tenant.site_id,
+        actor_sub=principal.subject,
+        correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "",
+        import_format="fhir-r4",
     )
 
 
@@ -58,7 +75,6 @@ async def import_csv(
     resource_type: str,
     request: Request,
     source_system: str,
-
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("integration_service")),
     db: Session = Depends(get_tenant_db_session),
@@ -74,9 +90,14 @@ async def import_csv(
         raise HTTPException(status_code=422, detail="CSV must be UTF-8 encoded") from exc
     envelope = csv_envelope(content, resource_type, source_system)
     return import_envelope(
-        db, envelope=envelope, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
-        actor_sub=principal.subject, correlation_id=request.state.request_id,
-        idempotency_key=idempotency_key or "", import_format="csv",
+        db,
+        envelope=envelope,
+        tenant_id=tenant.tenant_id,
+        site_id=tenant.site_id,
+        actor_sub=principal.subject,
+        correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "",
+        import_format="csv",
     )
 
 
@@ -89,9 +110,13 @@ def get_patient(
 ):
     _require_synthetic_purpose(principal)
     from app.patient_context.service import read_patient_context
+
     return read_patient_context(
-        db, tenant_id=tenant.tenant_id, patient_id=str(patient_id),
-        subject=principal.subject, site_id=tenant.site_id,
+        db,
+        tenant_id=tenant.tenant_id,
+        patient_id=str(patient_id),
+        subject=principal.subject,
+        site_id=tenant.site_id,
     )
 
 
@@ -106,26 +131,39 @@ def get_patient_timeline(
     from sqlalchemy import select
     from app.patient_context.models import Patient
     from app.patient_context.models import (
-        Encounter, Observation, MedicationStatement, AllergyIntolerance, Condition, PatientAccessGrant
+        Encounter,
+        Observation,
+        MedicationStatement,
+        AllergyIntolerance,
+        Condition,
+        PatientAccessGrant,
     )
     from datetime import datetime, timezone
+
     now = datetime.now(timezone.utc)
-    grant = db.scalar(select(PatientAccessGrant).where(
-        PatientAccessGrant.tenant_id == tenant.tenant_id,
-        PatientAccessGrant.patient_id == str(patient_id),
-        PatientAccessGrant.subject == principal.subject,
-        PatientAccessGrant.status == "active",
-        (PatientAccessGrant.valid_from.is_(None) | (PatientAccessGrant.valid_from <= now)),
-        (PatientAccessGrant.valid_until.is_(None) | (PatientAccessGrant.valid_until > now)),
-        PatientAccessGrant.site_id == tenant.site_id if tenant.site_id else PatientAccessGrant.site_id.is_(None),
-    ))
+    grant = db.scalar(
+        select(PatientAccessGrant).where(
+            PatientAccessGrant.tenant_id == tenant.tenant_id,
+            PatientAccessGrant.patient_id == str(patient_id),
+            PatientAccessGrant.subject == principal.subject,
+            PatientAccessGrant.status == "active",
+            (PatientAccessGrant.valid_from.is_(None) | (PatientAccessGrant.valid_from <= now)),
+            (PatientAccessGrant.valid_until.is_(None) | (PatientAccessGrant.valid_until > now)),
+            PatientAccessGrant.site_id == tenant.site_id
+            if tenant.site_id
+            else PatientAccessGrant.site_id.is_(None),
+        )
+    )
     if grant is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
-    patient = db.scalar(select(Patient).where(
-        Patient.id == str(patient_id), Patient.tenant_id == tenant.tenant_id,
-        Patient.synthetic.is_(True),
-        Patient.site_id == tenant.site_id if tenant.site_id else Patient.site_id.is_(None),
-    ))
+    patient = db.scalar(
+        select(Patient).where(
+            Patient.id == str(patient_id),
+            Patient.tenant_id == tenant.tenant_id,
+            Patient.synthetic.is_(True),
+            Patient.site_id == tenant.site_id if tenant.site_id else Patient.site_id.is_(None),
+        )
+    )
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     result = []
@@ -136,16 +174,22 @@ def get_patient_timeline(
         (AllergyIntolerance, "AllergyIntolerance", None),
         (Condition, "Condition", None),
     ]:
-        rows = db.scalars(select(model).where(
-            model.tenant_id == tenant.tenant_id, model.patient_id == str(patient_id),
-            model.site_id == tenant.site_id if tenant.site_id else model.site_id.is_(None),
-        )).all()
+        rows = db.scalars(
+            select(model).where(
+                model.tenant_id == tenant.tenant_id,
+                model.patient_id == str(patient_id),
+                model.site_id == tenant.site_id if tenant.site_id else model.site_id.is_(None),
+            )
+        ).all()
         for row in rows:
-            result.append({
-                "resource_type": kind, "resource_id": row.id,
-                "effective_time": getattr(row, date_field) if date_field else None,
-                "source_record_id": row.source_record_id,
-                "resource_data": row.resource_data,
-            })
+            result.append(
+                {
+                    "resource_type": kind,
+                    "resource_id": row.id,
+                    "effective_time": getattr(row, date_field) if date_field else None,
+                    "source_record_id": row.source_record_id,
+                    "resource_data": row.resource_data,
+                }
+            )
     result.sort(key=lambda row: row["effective_time"] or "", reverse=True)
     return {"patient_id": str(patient_id), "items": result}

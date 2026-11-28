@@ -21,10 +21,16 @@ def _clinician(tenant_id, purpose="synthetic_development"):
 def _grant(tenant_id, patient_id):
     db = admin_session()
     try:
-        db.add(PatientAccessGrant(
-            id=str(uuid4()), tenant_id=tenant_id, patient_id=patient_id,
-            site_id=None, subject="test-user-001", status="active",
-        ))
+        db.add(
+            PatientAccessGrant(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                patient_id=patient_id,
+                site_id=None,
+                subject="test-user-001",
+                status="active",
+            )
+        )
         db.commit()
     finally:
         db.close()
@@ -37,16 +43,27 @@ def _envelope():
         "data_classification": "synthetic",
         "transform_version": "m5.1",
         "resources": [
-            {"resource_type": "Observation", "source_record_id": "obs-1", "payload": {
-                "resourceType": "Observation", "id": "obs-1",
-                "subject": {"reference": "Patient/p-1"},
-                "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
-                "valueQuantity": {"value": 120, "unit": "mmHg"},
-                "effectiveDateTime": "2026-01-01",
-            }},
-            {"resource_type": "Patient", "source_record_id": "p-1", "payload": {
-                "resourceType": "Patient", "id": "p-1", "active": True,
-            }},
+            {
+                "resource_type": "Observation",
+                "source_record_id": "obs-1",
+                "payload": {
+                    "resourceType": "Observation",
+                    "id": "obs-1",
+                    "subject": {"reference": "Patient/p-1"},
+                    "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
+                    "valueQuantity": {"value": 120, "unit": "mmHg"},
+                    "effectiveDateTime": "2026-01-01",
+                },
+            },
+            {
+                "resource_type": "Patient",
+                "source_record_id": "p-1",
+                "payload": {
+                    "resourceType": "Patient",
+                    "id": "p-1",
+                    "active": True,
+                },
+            },
         ],
     }
 
@@ -54,10 +71,16 @@ def _envelope():
 def test_import_json_patient_and_observation(client, tenant_id):
     db = admin_session()
     try:
-        db.add(UserMembership(
-            id=str(uuid4()), tenant_id=tenant_id, site_id=None,
-            subject="test-user-001", role="integration_service", status="active",
-        ))
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
         db.commit()
     finally:
         db.close()
@@ -76,10 +99,16 @@ def test_import_json_patient_and_observation(client, tenant_id):
 def test_import_requires_synthetic_purpose(client, tenant_id):
     db = admin_session()
     try:
-        db.add(UserMembership(
-            id=str(uuid4()), tenant_id=tenant_id, site_id=None,
-            subject="test-user-001", role="integration_service", status="active",
-        ))
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
         db.commit()
     finally:
         db.close()
@@ -97,10 +126,16 @@ def test_import_requires_synthetic_purpose(client, tenant_id):
 def test_import_idempotency_replay(client, tenant_id):
     db = admin_session()
     try:
-        db.add(UserMembership(
-            id=str(uuid4()), tenant_id=tenant_id, site_id=None,
-            subject="test-user-001", role="integration_service", status="active",
-        ))
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
         db.commit()
     finally:
         db.close()
@@ -122,32 +157,54 @@ def test_patient_read_requires_explicit_grant(client, tenant_id):
         from app.patient_context.schemas import ImportEnvelope
         from app.db.audit import append_audit_event
         import uuid
+
         batch_id = str(uuid.uuid4())
         batch = ImportBatch(
-            id=batch_id, tenant_id=tenant_id, site_id=None, actor_sub="integration",
-            source_system="synthetic-fixture", import_format="json", schema_version="1.0",
-            transform_version="m5.1", idempotency_key="fixture-read", payload_sha256="a"*64,
-            status="completed", accepted_count=0, duplicate_count=0, rejected_count=0,
+            id=batch_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            actor_sub="integration",
+            source_system="synthetic-fixture",
+            import_format="json",
+            schema_version="1.0",
+            transform_version="m5.1",
+            idempotency_key="fixture-read",
+            payload_sha256="a" * 64,
+            status="completed",
+            accepted_count=0,
+            duplicate_count=0,
+            rejected_count=0,
             correlation_id="test",
         )
         db.add(batch)
         db.flush()
         source = SourceRecord(
-            id=str(uuid.uuid4()), tenant_id=tenant_id, import_batch_id=batch_id,
-            source_system="synthetic-fixture", source_resource_type="Patient",
-            source_record_id="patient-read", source_version_id="v1",
-            payload_sha256="b"*64, transform_version="m5.1",
-            original_payload={"resourceType":"Patient","id":"patient-read"},
+            id=str(uuid.uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system="synthetic-fixture",
+            source_resource_type="Patient",
+            source_record_id="patient-read",
+            source_version_id="v1",
+            payload_sha256="b" * 64,
+            transform_version="m5.1",
+            original_payload={"resourceType": "Patient", "id": "patient-read"},
         )
         db.add(source)
         db.flush()
         patient_id = str(uuid.uuid4())
-        db.add(Patient(
-            id=patient_id, tenant_id=tenant_id, site_id=None,
-            source_system="synthetic-fixture", source_patient_id="patient-read",
-            source_record_id=source.id, synthetic=True,
-            resource_data={"resourceType":"Patient","id":"patient-read"},
-        ))
+        db.add(
+            Patient(
+                id=patient_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-fixture",
+                source_patient_id="patient-read",
+                source_record_id=source.id,
+                synthetic=True,
+                resource_data={"resourceType": "Patient", "id": "patient-read"},
+            )
+        )
         db.commit()
     finally:
         db.close()
@@ -170,13 +227,23 @@ def test_fhir_bundle_rejects_transaction_and_external_reference():
     from app.patient_context.service import fhir_envelope
     from fastapi import HTTPException
     import pytest
+
     with pytest.raises(HTTPException):
         fhir_envelope({"resourceType": "Bundle", "type": "transaction", "entry": []}, "test")
     with pytest.raises(HTTPException):
-        fhir_envelope({
-            "resourceType": "Bundle", "type": "collection",
-            "entry": [{"resource": {
-                "resourceType": "Observation", "id": "o-1",
-                "subject": {"reference": "https://outside.example/Patient/p-1"},
-            }}],
-        }, "test")
+        fhir_envelope(
+            {
+                "resourceType": "Bundle",
+                "type": "collection",
+                "entry": [
+                    {
+                        "resource": {
+                            "resourceType": "Observation",
+                            "id": "o-1",
+                            "subject": {"reference": "https://outside.example/Patient/p-1"},
+                        }
+                    }
+                ],
+            },
+            "test",
+        )

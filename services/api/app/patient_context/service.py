@@ -28,11 +28,19 @@ from app.patient_context.schemas import ImportEnvelope, ImportResource
 
 TRANSFORM_VERSION = "m5.1"
 SUPPORTED = {
-    "Patient", "Encounter", "Observation", "MedicationStatement",
-    "AllergyIntolerance", "Condition",
+    "Patient",
+    "Encounter",
+    "Observation",
+    "MedicationStatement",
+    "AllergyIntolerance",
+    "Condition",
 }
+
+
 def canonical_json(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
 
 
 def digest(value: Any) -> str:
@@ -52,8 +60,13 @@ def _first_coding(value: Any) -> tuple[str | None, str | None]:
 
 
 def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
-    if bundle.get("resourceType") != "Bundle" or bundle.get("type") not in {"collection", "searchset"}:
-        raise HTTPException(status_code=422, detail="Only FHIR R4 collection/searchset Bundles are supported")
+    if bundle.get("resourceType") != "Bundle" or bundle.get("type") not in {
+        "collection",
+        "searchset",
+    }:
+        raise HTTPException(
+            status_code=422, detail="Only FHIR R4 collection/searchset Bundles are supported"
+        )
     entries = bundle.get("entry")
     if not isinstance(entries, list) or not entries:
         raise HTTPException(status_code=422, detail="FHIR Bundle must contain entries")
@@ -73,22 +86,28 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
             if not isinstance(reference, str) or not reference:
                 raise HTTPException(status_code=422, detail=f"{kind} requires a patient reference")
             if reference.startswith(("http://", "https://", "//")):
-                raise HTTPException(status_code=422, detail="External FHIR references are not fetched")
+                raise HTTPException(
+                    status_code=422, detail="External FHIR references are not fetched"
+                )
             parts = reference.split("/")
             if len(parts) != 2 or parts[0] != "Patient":
-                raise HTTPException(status_code=422, detail="FHIR patient reference must be Patient/id")
+                raise HTTPException(
+                    status_code=422, detail="FHIR patient reference must be Patient/id"
+                )
         meta = resource.get("meta") if isinstance(resource.get("meta"), dict) else {}
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
         recorded = resource.get("recordedDate") or resource.get("dateAsserted")
-        resources.append({
-            "resource_type": kind,
-            "source_record_id": resource["id"],
-            "source_version_id": meta.get("versionId"),
-            "source_last_updated_at": meta.get("lastUpdated"),
-            "source_recorded_at": recorded,
-            "effective_time": effective,
-            "payload": resource,
-        })
+        resources.append(
+            {
+                "resource_type": kind,
+                "source_record_id": resource["id"],
+                "source_version_id": meta.get("versionId"),
+                "source_last_updated_at": meta.get("lastUpdated"),
+                "source_recorded_at": recorded,
+                "effective_time": effective,
+                "payload": resource,
+            }
+        )
     return ImportEnvelope(
         source_system=source_system,
         data_classification="synthetic",
@@ -105,7 +124,9 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
     if resource_type == "Patient":
         required = {"source_record_id"}
     if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
-        raise HTTPException(status_code=422, detail="CSV template is missing required technical columns")
+        raise HTTPException(
+            status_code=422, detail="CSV template is missing required technical columns"
+        )
     resources = []
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
@@ -113,21 +134,29 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             raise HTTPException(status_code=422, detail="CSV source_record_id must not be blank")
         payload: dict[str, Any] = {}
         for key, value in row.items():
-            if key in {"source_record_id", "source_version_id", "source_last_updated_at", "source_recorded_at", "effective_time"}:
+            if key in {
+                "source_record_id",
+                "source_version_id",
+                "source_last_updated_at",
+                "source_recorded_at",
+                "effective_time",
+            }:
                 continue
             if value not in (None, ""):
                 payload[key] = value
         if resource_type != "Patient":
             payload["patient_source_record_id"] = row.get("patient_source_record_id")
-        resources.append({
-            "resource_type": resource_type,
-            "source_record_id": source_id,
-            "source_version_id": row.get("source_version_id") or None,
-            "source_last_updated_at": row.get("source_last_updated_at") or None,
-            "source_recorded_at": row.get("source_recorded_at") or None,
-            "effective_time": row.get("effective_time") or None,
-            "payload": payload,
-        })
+        resources.append(
+            {
+                "resource_type": resource_type,
+                "source_record_id": source_id,
+                "source_version_id": row.get("source_version_id") or None,
+                "source_last_updated_at": row.get("source_last_updated_at") or None,
+                "source_recorded_at": row.get("source_recorded_at") or None,
+                "effective_time": row.get("effective_time") or None,
+                "payload": payload,
+            }
+        )
     return ImportEnvelope(
         source_system=source_system,
         data_classification="synthetic",
@@ -145,40 +174,61 @@ def _patient_source_id(item: ImportResource) -> str:
     subject = payload.get("subject") or payload.get("patient")
     reference = subject.get("reference") if isinstance(subject, dict) else None
     if not isinstance(reference, str) or not reference:
-        raise HTTPException(status_code=422, detail=f"{item.resource_type} requires a patient reference")
+        raise HTTPException(
+            status_code=422, detail=f"{item.resource_type} requires a patient reference"
+        )
     if reference.startswith(("http://", "https://", "//")):
         raise HTTPException(status_code=422, detail="External FHIR references are not fetched")
     parts = reference.split("/")
     if len(parts) == 2 and parts[0] == "Patient":
         return parts[1]
-    raise HTTPException(status_code=422, detail="Patient reference must be a local Patient/id reference")
+    raise HTTPException(
+        status_code=422, detail="Patient reference must be a local Patient/id reference"
+    )
 
 
 def _extract_patient_id(db: Session, tenant_id: str, source_system: str, source_id: str) -> str:
-    row = db.scalar(select(Patient).where(
-        Patient.tenant_id == tenant_id,
-        Patient.source_system == source_system,
-        Patient.source_patient_id == source_id,
-    ))
+    row = db.scalar(
+        select(Patient).where(
+            Patient.tenant_id == tenant_id,
+            Patient.source_system == source_system,
+            Patient.source_patient_id == source_id,
+        )
+    )
     if row is None:
-        raise HTTPException(status_code=422, detail="Referenced Patient is not imported for this source")
+        raise HTTPException(
+            status_code=422, detail="Referenced Patient is not imported for this source"
+        )
     return row.id
 
 
-def _quality_flags(item: ImportResource, source_id: str, patient_id: str | None, tenant_id: str, source_record_id: str) -> list[DataQualityFlag]:
+def _quality_flags(
+    item: ImportResource,
+    source_id: str,
+    patient_id: str | None,
+    tenant_id: str,
+    source_record_id: str,
+) -> list[DataQualityFlag]:
     flags: list[DataQualityFlag] = []
     if item.resource_type == "Observation":
         value = item.payload.get("valueQuantity")
         if isinstance(value, dict):
             number = value.get("value")
             if isinstance(number, float) and (number != number or abs(number) == float("inf")):
-                flags.append(DataQualityFlag(
-                    id=str(uuid4()), tenant_id=tenant_id, patient_id=patient_id,
-                    source_record_id=source_record_id, resource_type=item.resource_type,
-                    flag_code="implausible", field_path="valueQuantity.value",
-                    reason="Non-finite numeric value", source_refs=[source_id],
-                    policy_version=TRANSFORM_VERSION,
-                ))
+                flags.append(
+                    DataQualityFlag(
+                        id=str(uuid4()),
+                        tenant_id=tenant_id,
+                        patient_id=patient_id,
+                        source_record_id=source_record_id,
+                        resource_type=item.resource_type,
+                        flag_code="implausible",
+                        field_path="valueQuantity.value",
+                        reason="Non-finite numeric value",
+                        source_refs=[source_id],
+                        policy_version=TRANSFORM_VERSION,
+                    )
+                )
     return flags
 
 
@@ -198,32 +248,54 @@ def import_envelope(
     if not envelope.resources:
         raise HTTPException(status_code=422, detail="Import must contain at least one resource")
     if site_id:
-        site = db.scalar(select(Site).where(Site.id == site_id, Site.tenant_id == tenant_id, Site.status == "active"))
+        site = db.scalar(
+            select(Site).where(
+                Site.id == site_id, Site.tenant_id == tenant_id, Site.status == "active"
+            )
+        )
         if site is None:
-            raise HTTPException(status_code=403, detail="Selected site is unavailable for this tenant")
+            raise HTTPException(
+                status_code=403, detail="Selected site is unavailable for this tenant"
+            )
 
     payload_hash = digest(envelope.model_dump(mode="json"))
-    existing_batch = db.scalar(select(ImportBatch).where(
-        ImportBatch.tenant_id == tenant_id,
-        ImportBatch.idempotency_key == idempotency_key,
-    ))
+    existing_batch = db.scalar(
+        select(ImportBatch).where(
+            ImportBatch.tenant_id == tenant_id,
+            ImportBatch.idempotency_key == idempotency_key,
+        )
+    )
     if existing_batch:
         if existing_batch.payload_sha256 != payload_hash:
-            raise HTTPException(status_code=409, detail="Idempotency key was already used for a different payload")
+            raise HTTPException(
+                status_code=409, detail="Idempotency key was already used for a different payload"
+            )
         return {
-            "batch_id": existing_batch.id, "status": existing_batch.status,
+            "batch_id": existing_batch.id,
+            "status": existing_batch.status,
             "accepted_count": existing_batch.accepted_count,
             "duplicate_count": existing_batch.duplicate_count,
-            "rejected_count": existing_batch.rejected_count, "replayed": True,
+            "rejected_count": existing_batch.rejected_count,
+            "replayed": True,
         }
 
     batch_id = str(uuid4())
     batch = ImportBatch(
-        id=batch_id, tenant_id=tenant_id, site_id=site_id, actor_sub=actor_sub,
-        source_system=envelope.source_system, import_format=import_format,
-        schema_version=envelope.schema_version, transform_version=envelope.transform_version,
-        idempotency_key=idempotency_key, payload_sha256=payload_hash, status="completed",
-        accepted_count=0, duplicate_count=0, rejected_count=0, correlation_id=correlation_id,
+        id=batch_id,
+        tenant_id=tenant_id,
+        site_id=site_id,
+        actor_sub=actor_sub,
+        source_system=envelope.source_system,
+        import_format=import_format,
+        schema_version=envelope.schema_version,
+        transform_version=envelope.transform_version,
+        idempotency_key=idempotency_key,
+        payload_sha256=payload_hash,
+        status="completed",
+        accepted_count=0,
+        duplicate_count=0,
+        rejected_count=0,
+        correlation_id=correlation_id,
     )
     db.add(batch)
     db.flush()
@@ -238,56 +310,89 @@ def import_envelope(
         source_id = item.source_record_id
         raw_hash = digest(raw)
         source_version = item.source_version_id or raw_hash
-        source = db.scalar(select(SourceRecord).where(
-            SourceRecord.tenant_id == tenant_id,
-            SourceRecord.source_system == envelope.source_system,
-            SourceRecord.source_resource_type == item.resource_type,
-            SourceRecord.source_record_id == source_id,
-            SourceRecord.source_version_id == source_version,
-            SourceRecord.payload_sha256 == raw_hash,
-        ))
+        source = db.scalar(
+            select(SourceRecord).where(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_system == envelope.source_system,
+                SourceRecord.source_resource_type == item.resource_type,
+                SourceRecord.source_record_id == source_id,
+                SourceRecord.source_version_id == source_version,
+                SourceRecord.payload_sha256 == raw_hash,
+            )
+        )
         if source:
             source_ids[f"{item.resource_type}/{source_id}"] = source.id
             duplicates += 1
             continue
         source_record_id = str(uuid4())
         source = SourceRecord(
-            id=source_record_id, tenant_id=tenant_id, import_batch_id=batch_id,
-            source_system=envelope.source_system, source_resource_type=item.resource_type,
-            source_record_id=source_id, source_version_id=source_version,
+            id=source_record_id,
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system=envelope.source_system,
+            source_resource_type=item.resource_type,
+            source_record_id=source_id,
+            source_version_id=source_version,
             source_last_updated_at=item.source_last_updated_at,
             source_recorded_at=item.source_recorded_at,
             effective_time=str(item.effective_time) if item.effective_time is not None else None,
-            payload_sha256=raw_hash, transform_version=envelope.transform_version,
+            payload_sha256=raw_hash,
+            transform_version=envelope.transform_version,
             original_payload=raw,
         )
         db.add(source)
         db.flush()
         source_ids[f"{item.resource_type}/{source_id}"] = source_record_id
         if item.resource_type == "Patient":
-            patient = db.scalar(select(Patient).where(
-                Patient.tenant_id == tenant_id, Patient.source_system == envelope.source_system,
-                Patient.source_patient_id == source_id,
-            ))
+            patient = db.scalar(
+                select(Patient).where(
+                    Patient.tenant_id == tenant_id,
+                    Patient.source_system == envelope.source_system,
+                    Patient.source_patient_id == source_id,
+                )
+            )
             if patient:
                 patient.source_record_id = source_record_id
                 patient.resource_data = raw
                 patient.updated_at = datetime.now(timezone.utc)
             else:
                 patient = Patient(
-                    id=str(uuid4()), tenant_id=tenant_id, site_id=site_id,
-                    source_system=envelope.source_system, source_patient_id=source_id,
-                    source_record_id=source_record_id, synthetic=True, resource_data=raw,
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_patient_id=source_id,
+                    source_record_id=source_record_id,
+                    synthetic=True,
+                    resource_data=raw,
                 )
                 db.add(patient)
             db.flush()
             patient_id = patient.id
         else:
             patient_source_id = _patient_source_id(item)
-            patient_id = _extract_patient_id(db, tenant_id, envelope.source_system, patient_source_id)
+            patient_id = _extract_patient_id(
+                db, tenant_id, envelope.source_system, patient_source_id
+            )
             if item.resource_type == "Encounter":
-                row = db.scalar(select(Encounter).where(Encounter.tenant_id == tenant_id, Encounter.source_system == envelope.source_system, Encounter.source_record_id == source_id))
-                values = dict(tenant_id=tenant_id, site_id=site_id, source_system=envelope.source_system, source_record_id=source_record_id, patient_id=patient_id, status=raw.get("status"), period_start=(raw.get("period") or {}).get("start"), period_end=(raw.get("period") or {}).get("end"), resource_data=raw)
+                row = db.scalar(
+                    select(Encounter).where(
+                        Encounter.tenant_id == tenant_id,
+                        Encounter.source_system == envelope.source_system,
+                        Encounter.source_record_id == source_id,
+                    )
+                )
+                values = dict(
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_record_id=source_record_id,
+                    patient_id=patient_id,
+                    status=raw.get("status"),
+                    period_start=(raw.get("period") or {}).get("start"),
+                    period_end=(raw.get("period") or {}).get("end"),
+                    resource_data=raw,
+                )
                 if row:
                     for key, value in values.items():
                         setattr(row, key, value)
@@ -295,34 +400,122 @@ def import_envelope(
                     db.add(Encounter(id=str(uuid4()), **values))
             elif item.resource_type == "Observation":
                 code_system, code = _first_coding(raw.get("code"))
-                quantity = raw.get("valueQuantity") if isinstance(raw.get("valueQuantity"), dict) else {}
-                effective = raw.get("effectiveDateTime") or raw.get("effectivePeriod") or item.effective_time
-                row = db.scalar(select(Observation).where(Observation.tenant_id == tenant_id, Observation.source_system == envelope.source_system, Observation.source_record_id == source_id))
-                values = dict(tenant_id=tenant_id, site_id=site_id, source_system=envelope.source_system, source_record_id=source_record_id, patient_id=patient_id, encounter_id=None, code_system=code_system, code=code, effective_at=str(effective) if effective is not None else None, value_data=raw.get("valueQuantity") or raw.get("valueString") or raw.get("valueCodeableConcept") or raw.get("valueBoolean"), original_unit=quantity.get("unit"), normalized_value=None, normalized_unit=None, resource_data=raw)
+                quantity = (
+                    raw.get("valueQuantity") if isinstance(raw.get("valueQuantity"), dict) else {}
+                )
+                effective = (
+                    raw.get("effectiveDateTime")
+                    or raw.get("effectivePeriod")
+                    or item.effective_time
+                )
+                row = db.scalar(
+                    select(Observation).where(
+                        Observation.tenant_id == tenant_id,
+                        Observation.source_system == envelope.source_system,
+                        Observation.source_record_id == source_id,
+                    )
+                )
+                values = dict(
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_record_id=source_record_id,
+                    patient_id=patient_id,
+                    encounter_id=None,
+                    code_system=code_system,
+                    code=code,
+                    effective_at=str(effective) if effective is not None else None,
+                    value_data=raw.get("valueQuantity")
+                    or raw.get("valueString")
+                    or raw.get("valueCodeableConcept")
+                    or raw.get("valueBoolean"),
+                    original_unit=quantity.get("unit"),
+                    normalized_value=None,
+                    normalized_unit=None,
+                    resource_data=raw,
+                )
                 if row:
-                    for key, value in values.items(): setattr(row, key, value)
-                else: db.add(Observation(id=str(uuid4()), **values))
+                    for key, value in values.items():
+                        setattr(row, key, value)
+                else:
+                    db.add(Observation(id=str(uuid4()), **values))
             elif item.resource_type == "MedicationStatement":
                 period = raw.get("effectivePeriod") or {}
-                row = db.scalar(select(MedicationStatement).where(MedicationStatement.tenant_id == tenant_id, MedicationStatement.source_system == envelope.source_system, MedicationStatement.source_record_id == source_id))
-                values = dict(tenant_id=tenant_id, site_id=site_id, source_system=envelope.source_system, source_record_id=source_record_id, patient_id=patient_id, encounter_id=None, status=raw.get("status"), effective_start=period.get("start") or raw.get("effectiveDateTime"), effective_end=period.get("end"), resource_data=raw)
+                row = db.scalar(
+                    select(MedicationStatement).where(
+                        MedicationStatement.tenant_id == tenant_id,
+                        MedicationStatement.source_system == envelope.source_system,
+                        MedicationStatement.source_record_id == source_id,
+                    )
+                )
+                values = dict(
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_record_id=source_record_id,
+                    patient_id=patient_id,
+                    encounter_id=None,
+                    status=raw.get("status"),
+                    effective_start=period.get("start") or raw.get("effectiveDateTime"),
+                    effective_end=period.get("end"),
+                    resource_data=raw,
+                )
                 if row:
-                    for key, value in values.items(): setattr(row, key, value)
-                else: db.add(MedicationStatement(id=str(uuid4()), **values))
+                    for key, value in values.items():
+                        setattr(row, key, value)
+                else:
+                    db.add(MedicationStatement(id=str(uuid4()), **values))
             elif item.resource_type == "AllergyIntolerance":
-                row = db.scalar(select(AllergyIntolerance).where(AllergyIntolerance.tenant_id == tenant_id, AllergyIntolerance.source_system == envelope.source_system, AllergyIntolerance.source_record_id == source_id))
-                values = dict(tenant_id=tenant_id, site_id=site_id, source_system=envelope.source_system, source_record_id=source_record_id, patient_id=patient_id, resource_data=raw)
+                row = db.scalar(
+                    select(AllergyIntolerance).where(
+                        AllergyIntolerance.tenant_id == tenant_id,
+                        AllergyIntolerance.source_system == envelope.source_system,
+                        AllergyIntolerance.source_record_id == source_id,
+                    )
+                )
+                values = dict(
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_record_id=source_record_id,
+                    patient_id=patient_id,
+                    resource_data=raw,
+                )
                 if row:
-                    for key, value in values.items(): setattr(row, key, value)
-                else: db.add(AllergyIntolerance(id=str(uuid4()), **values))
+                    for key, value in values.items():
+                        setattr(row, key, value)
+                else:
+                    db.add(AllergyIntolerance(id=str(uuid4()), **values))
             elif item.resource_type == "Condition":
-                row = db.scalar(select(Condition).where(Condition.tenant_id == tenant_id, Condition.source_system == envelope.source_system, Condition.source_record_id == source_id))
-                values = dict(tenant_id=tenant_id, site_id=site_id, source_system=envelope.source_system, source_record_id=source_record_id, patient_id=patient_id, encounter_id=None, resource_data=raw)
+                row = db.scalar(
+                    select(Condition).where(
+                        Condition.tenant_id == tenant_id,
+                        Condition.source_system == envelope.source_system,
+                        Condition.source_record_id == source_id,
+                    )
+                )
+                values = dict(
+                    tenant_id=tenant_id,
+                    site_id=site_id,
+                    source_system=envelope.source_system,
+                    source_record_id=source_record_id,
+                    patient_id=patient_id,
+                    encounter_id=None,
+                    resource_data=raw,
+                )
                 if row:
-                    for key, value in values.items(): setattr(row, key, value)
-                else: db.add(Condition(id=str(uuid4()), **values))
+                    for key, value in values.items():
+                        setattr(row, key, value)
+                else:
+                    db.add(Condition(id=str(uuid4()), **values))
         db.flush()
-        for flag in _quality_flags(item, source_id, patient_id if item.resource_type != "Patient" else patient.id, tenant_id, source_record_id):
+        for flag in _quality_flags(
+            item,
+            source_id,
+            patient_id if item.resource_type != "Patient" else patient.id,
+            tenant_id,
+            source_record_id,
+        ):
             db.add(flag)
         accepted += 1
 
@@ -330,45 +523,71 @@ def import_envelope(
     batch.duplicate_count = duplicates
     db.flush()
     append_audit_event(
-        db, tenant_id=tenant_id, actor_sub=actor_sub, action="patient_context.import",
-        resource_type="ImportBatch", resource_id=batch_id, outcome="success",
+        db,
+        tenant_id=tenant_id,
+        actor_sub=actor_sub,
+        action="patient_context.import",
+        resource_type="ImportBatch",
+        resource_id=batch_id,
+        outcome="success",
         correlation_id=correlation_id,
     )
     db.commit()
     return {
-        "batch_id": batch_id, "status": "completed", "accepted_count": accepted,
-        "duplicate_count": duplicates, "rejected_count": 0, "replayed": False,
+        "batch_id": batch_id,
+        "status": "completed",
+        "accepted_count": accepted,
+        "duplicate_count": duplicates,
+        "rejected_count": 0,
+        "replayed": False,
     }
 
 
 def read_patient_context(
-    db: Session, *, tenant_id: str, patient_id: str, subject: str, site_id: str | None,
+    db: Session,
+    *,
+    tenant_id: str,
+    patient_id: str,
+    subject: str,
+    site_id: str | None,
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
-    grant = db.scalar(select(PatientAccessGrant).where(
-        PatientAccessGrant.tenant_id == tenant_id,
-        PatientAccessGrant.patient_id == patient_id,
-        PatientAccessGrant.subject == subject,
-        PatientAccessGrant.status == "active",
-        (PatientAccessGrant.valid_from.is_(None) | (PatientAccessGrant.valid_from <= now)),
-        (PatientAccessGrant.valid_until.is_(None) | (PatientAccessGrant.valid_until > now)),
-        PatientAccessGrant.site_id == site_id if site_id else PatientAccessGrant.site_id.is_(None),
-    ))
+    grant = db.scalar(
+        select(PatientAccessGrant).where(
+            PatientAccessGrant.tenant_id == tenant_id,
+            PatientAccessGrant.patient_id == patient_id,
+            PatientAccessGrant.subject == subject,
+            PatientAccessGrant.status == "active",
+            (PatientAccessGrant.valid_from.is_(None) | (PatientAccessGrant.valid_from <= now)),
+            (PatientAccessGrant.valid_until.is_(None) | (PatientAccessGrant.valid_until > now)),
+            PatientAccessGrant.site_id == site_id
+            if site_id
+            else PatientAccessGrant.site_id.is_(None),
+        )
+    )
     if grant is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
-    patient = db.scalar(select(Patient).where(
-        Patient.id == patient_id, Patient.tenant_id == tenant_id, Patient.synthetic.is_(True),
-        Patient.site_id == site_id if site_id else Patient.site_id.is_(None),
-    ))
+    patient = db.scalar(
+        select(Patient).where(
+            Patient.id == patient_id,
+            Patient.tenant_id == tenant_id,
+            Patient.synthetic.is_(True),
+            Patient.site_id == site_id if site_id else Patient.site_id.is_(None),
+        )
+    )
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     source = db.get(SourceRecord, patient.source_record_id)
-    flags = db.scalars(select(DataQualityFlag).where(
-        DataQualityFlag.tenant_id == tenant_id, DataQualityFlag.patient_id == patient_id
-    ).order_by(DataQualityFlag.detected_at.desc())).all()
+    flags = db.scalars(
+        select(DataQualityFlag)
+        .where(DataQualityFlag.tenant_id == tenant_id, DataQualityFlag.patient_id == patient_id)
+        .order_by(DataQualityFlag.detected_at.desc())
+    ).all()
     return {
-        "patient_id": patient.id, "source_system": patient.source_system,
-        "synthetic": patient.synthetic, "resource_data": patient.resource_data,
+        "patient_id": patient.id,
+        "source_system": patient.source_system,
+        "synthetic": patient.synthetic,
+        "resource_data": patient.resource_data,
         "provenance": {
             "source_record_id": source.id if source else None,
             "source_resource_type": source.source_resource_type if source else None,
@@ -379,9 +598,14 @@ def read_patient_context(
             "payload_sha256": source.payload_sha256 if source else None,
             "transform_version": source.transform_version if source else None,
         },
-        "data_quality": [{
-            "code": flag.flag_code, "field_path": flag.field_path,
-            "reason": flag.reason, "detected_at": flag.detected_at.isoformat(),
-            "policy_version": flag.policy_version,
-        } for flag in flags],
+        "data_quality": [
+            {
+                "code": flag.flag_code,
+                "field_path": flag.field_path,
+                "reason": flag.reason,
+                "detected_at": flag.detected_at.isoformat(),
+                "policy_version": flag.policy_version,
+            }
+            for flag in flags
+        ],
     }
