@@ -60,10 +60,10 @@
 - [x] Source version reconciliation test confirms changed snapshots are retained and prior projection is not overwritten when order is ambiguous.
 - [x] Patient read test asserts provenance fields are exposed.
 - [x] Failed import test asserts a payload-free denied audit event.
-- [x] SQLite migrations and API tests passed on head 6783bba.
-- [x] PostgreSQL 16 restricted-role/RLS tests passed on head 6783bba.
-- [x] Gitleaks passed on head 6783bba (Secret scan run 46178609778).
-- [x] Ruff format/lint, Mypy and pip-audit passed on head 6783bba (GitHub Actions run 46178609768).
+- [x] SQLite migrations and API tests passed on head 5af8f01.
+- [x] PostgreSQL 16 restricted-role/RLS tests passed on head 5af8f01.
+- [x] Gitleaks passed on head 5af8f01 (Secret scan run 46178721687).
+- [x] Ruff format/lint, Mypy and pip-audit passed on head 5af8f01 (GitHub Actions run 46178721665).
 - [ ] Complete acceptance evidence and implementation record review before marking M5 complete.
 
 ## Non-negotiable restrictions
