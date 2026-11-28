@@ -131,6 +131,21 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             status_code=422, detail="CSV template is missing required technical columns"
         )
     resources: list[ImportResource] = []
+    allowed_columns = {
+        "Patient": {"active", "birthDate", "gender", "name"},
+        "Encounter": {"status", "class", "period_start", "period_end", "patient_source_record_id"},
+        "Observation": {"code", "code_system", "value", "unit", "effective_time", "status", "patient_source_record_id"},
+        "MedicationStatement": {"status", "medication", "effective_start", "effective_end", "dosage", "patient_source_record_id"},
+        "AllergyIntolerance": {"code", "substance", "category", "clinical_status", "verification_status", "criticality", "patient_source_record_id"},
+        "Condition": {"code", "category", "clinical_status", "verification_status", "onset", "abatement", "patient_source_record_id"},
+    }
+    technical_columns = {
+        "source_record_id",
+        "source_version_id",
+        "source_last_updated_at",
+        "source_recorded_at",
+        "effective_time",
+    }
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
