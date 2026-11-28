@@ -176,7 +176,9 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
-            raise HTTPException(status_code=422, detail="CSV source_record_id must not be blank")
+            raise HTTPException(
+                status_code=422, detail="CSV source_record_id must not be blank"
+            )
         def val(key: str) -> str | None:
             value = row.get(key)
             return value.strip() if isinstance(value, str) and value.strip() else None
@@ -905,7 +907,9 @@ def import_envelope(
                             )
                         parts = reference.split("/")
                         if len(parts) != 2 or parts[0] != "Medication":
-                            raise HTTPException(status_code=422, detail="Medication reference must be Medication/id")
+                            raise HTTPException(
+                                status_code=422, detail="Medication reference must be Medication/id"
+                            )
                         medication_source = db.scalar(
                             select(SourceRecord).where(
                                 SourceRecord.tenant_id == tenant_id,
