@@ -589,8 +589,14 @@ def import_envelope(
                             SourceRecord.source_record_id == parts[1],
                         )
                     )
-                    if encounter_projection is None or encounter_projection.patient_id != patient_id:
-                        raise HTTPException(status_code=422, detail="Encounter reference is unresolved or belongs to another Patient")
+                    if (
+                        encounter_projection is None
+                        or encounter_projection.patient_id != patient_id
+                    ):
+                        raise HTTPException(
+                            status_code=422,
+                            detail="Encounter reference is unresolved or belongs to another Patient",
+                        )
                     encounter_id = encounter_projection.id
             if item.resource_type == "Encounter":
                 encounter_projection = db.scalar(
