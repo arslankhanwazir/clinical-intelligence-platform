@@ -4,7 +4,7 @@ import io
 import json
 import math
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -25,7 +25,7 @@ from app.patient_context.models import (
     PatientAccessGrant,
     SourceRecord,
 )
-from app.patient_context.schemas import ImportEnvelope, ImportResource
+from app.patient_context.schemas import ImportEnvelope, ImportResource, ResourceType
 
 TRANSFORM_VERSION = "m5.1"
 SUPPORTED = {
@@ -95,9 +95,8 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
                 raise HTTPException(
                     status_code=422, detail="FHIR patient reference must be Patient/id"
                 )
-        meta: dict[str, Any] = (
-            resource.get("meta") if isinstance(resource.get("meta"), dict) else {}
-        )
+        meta_value = resource.get("meta")
+        meta: dict[str, Any] = meta_value if isinstance(meta_value, dict) else {}
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
         recorded = resource.get("recordedDate") or resource.get("dateAsserted")
         resources.append(
@@ -151,7 +150,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             payload["patient_source_record_id"] = row.get("patient_source_record_id")
         resources.append(
             ImportResource(
-                resource_type=resource_type,
+                resource_type=cast(ResourceType, resource_type),
                 source_record_id=source_id,
                 source_version_id=row.get("source_version_id") or None,
                 source_last_updated_at=row.get("source_last_updated_at") or None,
@@ -435,8 +434,10 @@ def import_envelope(
                     db.add(Encounter(id=str(uuid4()), **values))
             elif item.resource_type == "Observation":
                 code_system, code = _first_coding(raw.get("code"))
-                quantity = (
-                    raw.get("valueQuantity") if isinstance(raw.get("valueQuantity"), dict) else {}
+                quantity: dict[str, Any] = (
+                    raw.get("valueQuantity")
+                    if isinstance(raw.get("valueQuantity"), dict)
+                    else {}
                 )
                 effective = (
                     raw.get("effectiveDateTime")
