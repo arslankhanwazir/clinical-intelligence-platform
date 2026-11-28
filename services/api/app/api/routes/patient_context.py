@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.core.authorization import TenantContext, get_tenant_context, require_roles
+from app.core.config import get_settings
 from app.core.identity import Principal
 from app.db.dependencies import get_tenant_db_session
 from app.patient_context.schemas import ImportEnvelope
@@ -17,6 +18,9 @@ router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
 
 
 def _require_synthetic_purpose(principal: Principal) -> None:
+    settings = get_settings()
+    if settings.app_env not in {"development", "test"}:
+        raise HTTPException(status_code=404, detail="M5 synthetic endpoints are disabled outside development")
     if principal.purpose_of_use != "synthetic_development":
         raise HTTPException(
             status_code=403, detail="M5 endpoints require synthetic_development purpose"
