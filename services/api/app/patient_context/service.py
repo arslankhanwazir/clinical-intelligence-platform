@@ -67,6 +67,16 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
             raise HTTPException(status_code=422, detail=f"Unsupported FHIR resource type: {kind}")
         if not isinstance(resource.get("id"), str) or not resource["id"].strip():
             raise HTTPException(status_code=422, detail="FHIR resource id is required")
+        if kind != "Patient":
+            subject = resource.get("subject") or resource.get("patient")
+            reference = subject.get("reference") if isinstance(subject, dict) else None
+            if not isinstance(reference, str) or not reference:
+                raise HTTPException(status_code=422, detail=f"{kind} requires a patient reference")
+            if reference.startswith(("http://", "https://", "//")):
+                raise HTTPException(status_code=422, detail="External FHIR references are not fetched")
+            parts = reference.split("/")
+            if len(parts) != 2 or parts[0] != "Patient":
+                raise HTTPException(status_code=422, detail="FHIR patient reference must be Patient/id")
         meta = resource.get("meta") if isinstance(resource.get("meta"), dict) else {}
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
         recorded = resource.get("recordedDate") or resource.get("dateAsserted")
