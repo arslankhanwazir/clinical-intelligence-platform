@@ -992,14 +992,24 @@ def test_failed_import_is_audited_without_payload_content(client, tenant_id):
     assert response.status_code == 422
     db = admin_session()
     try:
-        assert db.query(ImportBatch).filter(
-            ImportBatch.tenant_id == tenant_id,
-            ImportBatch.idempotency_key == "failed-import-audit",
-        ).count() == 0
-        assert db.query(SourceRecord).filter(
-            SourceRecord.tenant_id == tenant_id,
-            SourceRecord.source_system == "synthetic-fixture",
-        ).count() == 0
+        assert (
+            db.query(ImportBatch)
+            .filter(
+                ImportBatch.tenant_id == tenant_id,
+                ImportBatch.idempotency_key == "failed-import-audit",
+            )
+            .count()
+            == 0
+        )
+        assert (
+            db.query(SourceRecord)
+            .filter(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_system == "synthetic-fixture",
+            )
+            .count()
+            == 0
+        )
         event = (
             db.query(AuditEvent)
             .filter(
@@ -1681,9 +1691,7 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
 
 
 
-def test_same_external_patient_id_in_different_sources_is_not_auto_merged(
-    client, tenant_id
-):
+def test_same_external_patient_id_in_different_sources_is_not_auto_merged(client, tenant_id):
     db = admin_session()
     try:
         db.add(
@@ -1718,10 +1726,14 @@ def test_same_external_patient_id_in_different_sources_is_not_auto_merged(
     assert second_response.status_code == 200, second_response.text
     db = admin_session()
     try:
-        patients = db.query(Patient).filter(
-            Patient.tenant_id == tenant_id,
-            Patient.source_patient_id == "p-1",
-        ).all()
+        patients = (
+            db.query(Patient)
+            .filter(
+                Patient.tenant_id == tenant_id,
+                Patient.source_patient_id == "p-1",
+            )
+            .all()
+        )
         assert len(patients) == 2
         assert {patient.source_system for patient in patients} == {
             "synthetic-fixture",
