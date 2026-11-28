@@ -384,6 +384,31 @@ class DataQualityFlag(Base):
     )
 
 
+class SourceFreshnessPolicy(Base):
+    __tablename__ = "source_freshness_policies"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "source_system", "resource_type",
+            name="uq_source_freshness_policy_source_resource",
+        ),
+        Index("ix_source_freshness_policy_active", "tenant_id", "active"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    source_system: Mapped[str] = mapped_column(String(120), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    max_age_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+
+
 M5_TABLES = [
     ImportBatch.__table__,
     SourceRecord.__table__,
@@ -395,4 +420,5 @@ M5_TABLES = [
     Condition.__table__,
     PatientAccessGrant.__table__,
     DataQualityFlag.__table__,
+    SourceFreshnessPolicy.__table__,
 ]
