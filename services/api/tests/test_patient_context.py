@@ -707,7 +707,11 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
         condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
         assert observation.encounter_id is not None
         assert condition.encounter_id == observation.encounter_id
-        medication_statement = db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).one()
+        medication_statement = (
+            db.query(MedicationStatement)
+            .filter(MedicationStatement.tenant_id == tenant_id)
+            .one()
+        )
         assert medication_statement.medication_id is not None
     finally:
         db.close()
@@ -791,22 +795,34 @@ def test_changed_source_version_is_preserved_without_overwriting_projection(clie
 
     db = admin_session()
     try:
-        patient = db.query(Patient).filter(
-            Patient.tenant_id == tenant_id,
-            Patient.source_patient_id == "p-1",
-        ).one()
+        patient = (
+            db.query(Patient)
+            .filter(
+                Patient.tenant_id == tenant_id,
+                Patient.source_patient_id == "p-1",
+            )
+            .one()
+        )
         assert patient.resource_data["active"] is True
-        snapshots = db.query(SourceRecord).filter(
-            SourceRecord.tenant_id == tenant_id,
-            SourceRecord.source_resource_type == "Patient",
-            SourceRecord.source_record_id == "p-1",
-        ).count()
+        snapshots = (
+            db.query(SourceRecord)
+            .filter(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_resource_type == "Patient",
+                SourceRecord.source_record_id == "p-1",
+            )
+            .count()
+        )
         assert snapshots == 2
-        flags = db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.flag_code == "conflict",
-            DataQualityFlag.source_record_id != patient.source_record_id,
-        ).count()
+        flags = (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "conflict",
+                DataQualityFlag.source_record_id != patient.source_record_id,
+            )
+            .count()
+        )
         assert flags == 1
     finally:
         db.close()
@@ -841,11 +857,15 @@ def test_failed_import_is_audited_without_payload_content(client, tenant_id):
     assert response.status_code == 422
     db = admin_session()
     try:
-        event = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.import",
-            AuditEvent.outcome == "denied",
-        ).one()
+        event = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.import",
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert event.resource_id is None
         assert event.metadata_json == {}
     finally:
