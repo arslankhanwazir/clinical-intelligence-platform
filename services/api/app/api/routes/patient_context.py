@@ -40,7 +40,8 @@ def _source_provenance(db: Session, source_record_id: str) -> dict[str, Any] | N
     return {
         "source_system": source.source_system,
         "resource_type": source.source_resource_type,
-        "source_record_id": source.source_record_id,
+        "source_record_id": source.id,
+        "source_record_id_external": source.source_record_id,
         "source_version_id": source.source_version_id,
         "source_last_updated_at": source.source_last_updated_at,
         "source_recorded_at": source.source_recorded_at,
@@ -48,6 +49,7 @@ def _source_provenance(db: Session, source_record_id: str) -> dict[str, Any] | N
         "received_at": source.received_at.isoformat(),
         "payload_sha256": source.payload_sha256,
         "transform_version": source.transform_version,
+        "import_batch_id": source.import_batch_id,
     }
 
 
@@ -77,9 +79,12 @@ def _record_import_failure(
             correlation_id=correlation_id,
         )
         db.commit()
-    except Exception:
-        # Preserve the original failure if the audit store itself is unavailable.
+    except Exception as exc:
         db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail="Audit persistence is unavailable; the import was not accepted",
+        ) from exc
 
 
 def _execute_import(db: Session, **kwargs: Any) -> dict[str, Any]:

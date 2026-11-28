@@ -818,10 +818,20 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
     assert len(items) == 5
     for item in items:
         provenance = item["provenance"]
+        assert provenance["source_record_id"]
+        assert provenance["source_record_id_external"]
         assert provenance["source_version_id"]
+        assert provenance["source_last_updated_at"] == last_updated
         assert provenance["payload_sha256"]
         assert provenance["transform_version"] == "m5.1"
         assert provenance["received_at"]
+        assert provenance["import_batch_id"]
+    observation_timeline_item = next(
+        item for item in items if item["resource_type"] == "Observation"
+    )
+    assert observation_timeline_item["provenance"]["effective_time"] == canonical_json(
+        {"start": last_updated, "end": "2026-11-01T10:15:00+00:00"}
+    ).decode("utf-8")
 
 
 def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
@@ -1449,5 +1459,48 @@ def test_patient_access_grant_rejects_clinician_outside_patient_site(client, ten
             AuditEvent.outcome == "denied",
         ).one()
         assert event.metadata_json == {}
+    finally:
+        db.close()
+
+
+
+def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
+    client, tenant_id, monkeypatch
+):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError("synthetic audit store failure")
+
+    monkeypatch.setattr(
+        "app.api.routes.patient_context.append_audit_event", fail_audit
+    )
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    response = client.post(
+        "/api/v1/patient-context/imports/fhir-r4?source_system=synthetic-fhir",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "audit-store-failure"},
+        json={"resourceType": "Bundle", "type": "transaction", "entry": []},
+    )
+    assert response.status_code == 503
+    db = admin_session()
+    try:
+        assert db.query(ImportBatch).filter(
+            ImportBatch.tenant_id == tenant_id,
+            ImportBatch.idempotency_key == "audit-store-failure",
+        ).count() == 0
     finally:
         db.close()
