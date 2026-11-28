@@ -2,7 +2,7 @@
 
 Independent clinician-facing clinical decision-support software project. **NORTHSTAR** is the internal working codename; it is not a cleared public brand or registered trademark.
 
-**Current status:** M4 secure API foundation is merged to main (`c4f2da6`). M5 synthetic patient-context and interoperability engineering exit criteria are met on `feat/m5-patient-context-contract`; PR #11 is merged to main as 1be320b. Implemented scope includes seven supported FHIR R4 resource types, JSON/CSV/offline Bundle import, immutable provenance/version history, technical data-quality flags, explicit patient grants, patient/timeline reads and tenant/site isolation with PostgreSQL RLS across all 12 M5 tables. Ruff, Mypy, pip-audit, SQLite, PostgreSQL 16 restricted-role/RLS and Gitleaks passed on the code-tested head recorded in the M5 implementation record. Full FHIR profile conformance and unit/terminology conversion are intentionally deferred until a source guide and reviewed mappings exist; original values and units are preserved without invented normalization. Synthetic endpoints are disabled outside development/test. This repository is not clinically validated, approved, certified or authorized for patient-care use.
+**Current status:** M4 secure API foundation is merged to main (`c4f2da6`). M5 synthetic patient-context and interoperability engineering exit criteria are complete and merged to main via PR #11 (squash merge `1be320b`). Implemented scope includes seven supported FHIR R4 resource types, JSON/CSV/offline Bundle import, immutable provenance/version history, technical data-quality flags, explicit patient grants, patient/timeline reads and tenant/site isolation with PostgreSQL RLS across all 12 M5 tables. Ruff, Mypy, pip-audit, SQLite, PostgreSQL 16 restricted-role/RLS and Gitleaks passed on the code-tested head recorded in the M5 implementation record. Full FHIR profile conformance and unit/terminology conversion are intentionally deferred until a source guide and reviewed mappings exist; original values and units are preserved without invented normalization. Synthetic endpoints are disabled outside development/test. This repository is not clinically validated, approved, certified or authorized for patient-care use.
 
 ## Product boundary
 
@@ -10,7 +10,7 @@ The first proposed workflow is adult primary-care hypertension follow-up support
 
 The intended product direction is to organize clinician-entered patient context, expose data-quality issues, apply separately versioned clinician-approved deterministic rules, retrieve approved/versioned evidence, and prepare a draft for qualified clinician review. Any clinician review action in this prototype records a NORTHSTAR review only; it does not finalize or write to an official HIS/EHR.
 
-## Implemented foundation (M4)
+## Implemented foundation (M4–M5)
 
 - Python 3.13 API built with FastAPI, Pydantic Settings, SQLAlchemy and Alembic.
 - OIDC/JWKS RS256 token-validation boundary with issuer, audience, expiry and required-claim checks; a live Keycloak realm and MFA user journey are not configured.
@@ -22,7 +22,7 @@ The intended product direction is to organize clinician-entered patient context,
 
 ## Not implemented / not authorized
 
-- M5 patient-context foundation is implemented on the feature branch: synthetic JSON/CSV/offline FHIR R4 ingestion, canonical Patient/Encounter/Observation/Medication/MedicationStatement/AllergyIntolerance/Condition persistence, immutable provenance, patient-grant-gated reads and initial data-quality flags. M5 is not yet accepted or merged.
+- M5 synthetic patient-context foundation is complete on main via PR #11 (`1be320b`): synthetic JSON/CSV/offline FHIR R4 ingestion, canonical persistence of seven supported resource types, immutable source provenance, patient-grant-gated reads, data-quality flags and PostgreSQL RLS across all 12 M5 tables. See the M5 acceptance checklist and implementation record. This is not permission for PHI or live clinic integration.
 - No real patient information, production credentials, or customer data. No EHR write-back.
 - No autonomous diagnosis, prescribing, treatment selection, or final clinical decision.
 - No claim of clinical effectiveness, regulatory clearance, security certification, or production readiness.
