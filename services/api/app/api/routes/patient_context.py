@@ -1,14 +1,17 @@
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.authorization import TenantContext, get_tenant_context, require_roles
 from app.core.config import get_settings
 from app.core.identity import Principal
+from app.db.audit import append_audit_event
 from app.db.dependencies import get_tenant_db_session
-from app.patient_context.schemas import ImportEnvelope
+from app.patient_context.models import SourceFreshnessPolicy
+from app.patient_context.schemas import FreshnessPolicyRequest, ImportEnvelope
 from app.patient_context.service import (
     csv_envelope,
     fhir_envelope,
@@ -200,3 +203,58 @@ def get_patient_timeline(
             )
     result.sort(key=lambda row: row["effective_time"] or "", reverse=True)
     return {"patient_id": str(patient_id), "items": result}
+
+
+
+@router.put("/policies/freshness")
+def set_freshness_policy(
+    body: FreshnessPolicyRequest,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("tenant_admin")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    _require_synthetic_purpose(principal)
+    policy = db.scalar(
+        select(SourceFreshnessPolicy).where(
+            SourceFreshnessPolicy.tenant_id == tenant.tenant_id,
+            SourceFreshnessPolicy.source_system == body.source_system,
+            SourceFreshnessPolicy.resource_type == body.resource_type,
+        )
+    )
+    if policy is None:
+        policy = SourceFreshnessPolicy(
+            id=str(uuid4()),
+            tenant_id=tenant.tenant_id,
+            source_system=body.source_system,
+            resource_type=body.resource_type,
+            max_age_seconds=body.max_age_seconds,
+            policy_version=body.policy_version,
+            active=body.active,
+            updated_by=principal.subject,
+        )
+        db.add(policy)
+    else:
+        policy.max_age_seconds = body.max_age_seconds
+        policy.policy_version = body.policy_version
+        policy.active = body.active
+        policy.updated_by = principal.subject
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.freshness_policy.set",
+        resource_type="SourceFreshnessPolicy",
+        resource_id=policy.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+    )
+    db.commit()
+    return {
+        "id": policy.id,
+        "source_system": policy.source_system,
+        "resource_type": policy.resource_type,
+        "max_age_seconds": policy.max_age_seconds,
+        "policy_version": policy.policy_version,
+        "active": policy.active,
+    }
