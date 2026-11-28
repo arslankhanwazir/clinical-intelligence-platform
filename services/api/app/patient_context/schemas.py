@@ -21,7 +21,7 @@ class ImportResource(BaseModel):
     source_version_id: str | None = Field(default=None, max_length=160)
     source_last_updated_at: str | None = Field(default=None, max_length=80)
     source_recorded_at: str | None = Field(default=None, max_length=80)
-    effective_time: str | None = Field(default=None, max_length=100)
+    effective_time: Any | None = None
     payload: dict[str, Any]
 
     @field_validator("source_record_id")
