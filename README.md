@@ -2,7 +2,7 @@
 
 Independent clinician-facing clinical decision-support software project. **NORTHSTAR** is the internal working codename; it is not a cleared public brand or registered trademark.
 
-**Current status:** M4 secure API foundation and its four GitHub quality/security jobs are complete and merged to `main` (`c4f2da6`). M5 contract design is being prepared on `feat/m5-patient-context-contract`; patient-context code has not yet been implemented. Development remains synthetic-only. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
+**Current status:** M4 secure API foundation and its four GitHub quality/security jobs are complete and merged to `main` (`c4f2da6`). M5 synthetic patient-context implementation is in progress on `feat/m5-patient-context-contract`: canonical models/migrations, immutable provenance snapshots, JSON/CSV/offline FHIR R4 imports, patient-grant-gated reads, freshness/conflict/unmapped flags and governed grant/policy APIs are implemented and CI-tested. M5 exit is not claimed; full unit/terminology normalization, complete failed-import/pre-route-denial audit coverage, full provenance assertions and broader resource-specific/cross-site security tests remain open. Synthetic endpoints are disabled outside development/test. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
 
 ## Product boundary
 
