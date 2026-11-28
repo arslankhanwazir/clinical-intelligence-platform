@@ -581,3 +581,157 @@ def test_tenant_admin_can_configure_source_freshness_policy(client, tenant_id):
     )
     assert response.status_code == 200, response.text
     assert response.json()["max_age_seconds"] == 3600
+
+
+
+def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, tenant_id):
+    from app.patient_context.models import (
+        AllergyIntolerance,
+        Condition,
+        Encounter,
+        MedicationStatement,
+        Observation,
+    )
+
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    bundle = {
+        "resourceType": "Bundle",
+        "type": "collection",
+        "entry": [
+            {
+                "resource": {
+                    "resourceType": "Patient",
+                    "id": "fhir-p1",
+                    "meta": {"versionId": "1"},
+                }
+            },
+            {
+                "resource": {
+                    "resourceType": "Encounter",
+                    "id": "fhir-e1",
+                    "status": "finished",
+                    "subject": {"reference": "Patient/fhir-p1"},
+                    "period": {"start": "2026-11-01T10:00:00+00:00"},
+                }
+            },
+            {
+                "resource": {
+                    "resourceType": "Observation",
+                    "id": "fhir-o1",
+                    "status": "final",
+                    "subject": {"reference": "Patient/fhir-p1"},
+                    "encounter": {"reference": "Encounter/fhir-e1"},
+                    "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
+                    "valueQuantity": {"value": 120, "unit": "mmHg"},
+                    "effectiveDateTime": "2026-11-01T10:00:00+00:00",
+                }
+            },
+            {
+                "resource": {
+                    "resourceType": "MedicationStatement",
+                    "id": "fhir-m1",
+                    "status": "active",
+                    "subject": {"reference": "Patient/fhir-p1"},
+                    "context": {"reference": "Encounter/fhir-e1"},
+                    "medicationCodeableConcept": {
+                        "coding": [{"system": "urn:test", "code": "med-1"}]
+                    },
+                }
+            },
+            {
+                "resource": {
+                    "resourceType": "AllergyIntolerance",
+                    "id": "fhir-a1",
+                    "patient": {"reference": "Patient/fhir-p1"},
+                    "code": {"coding": [{"system": "urn:test", "code": "allergy-1"}]},
+                }
+            },
+            {
+                "resource": {
+                    "resourceType": "Condition",
+                    "id": "fhir-c1",
+                    "subject": {"reference": "Patient/fhir-p1"},
+                    "encounter": {"reference": "Encounter/fhir-e1"},
+                    "code": {"coding": [{"system": "urn:test", "code": "condition-1"}]},
+                }
+            },
+        ],
+    }
+    response = client.post(
+        "/api/v1/patient-context/imports/fhir-r4?source_system=synthetic-fhir",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "fhir-six-resource-bundle"},
+        json=bundle,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["accepted_count"] == 6
+
+    db = admin_session()
+    try:
+        assert db.query(Patient).filter(Patient.tenant_id == tenant_id).count() == 1
+        assert db.query(Encounter).filter(Encounter.tenant_id == tenant_id).count() == 1
+        assert db.query(Observation).filter(Observation.tenant_id == tenant_id).count() == 1
+        assert db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count() == 1
+        assert db.query(AllergyIntolerance).filter(AllergyIntolerance.tenant_id == tenant_id).count() == 1
+        assert db.query(Condition).filter(Condition.tenant_id == tenant_id).count() == 1
+        observation = db.query(Observation).filter(Observation.tenant_id == tenant_id).one()
+        condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
+        assert observation.encounter_id is not None
+        assert condition.encounter_id == observation.encounter_id
+    finally:
+        db.close()
+
+
+def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    response = client.post(
+        "/api/v1/patient-context/imports/csv/Patient?source_system=synthetic-csv",
+        headers={
+            "X-Tenant-ID": tenant_id,
+            "Idempotency-Key": "csv-unmapped-test",
+            "Content-Type": "text/csv",
+        },
+        content="source_record_id,active,unexpected_column\np-csv,true,extra\n",
+    )
+    assert response.status_code == 200, response.text
+    db = admin_session()
+    try:
+        flags = db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.flag_code == "unmapped",
+        ).all()
+        assert len(flags) == 1
+        assert "unexpected_column" in flags[0].reason
+    finally:
+        db.close()
