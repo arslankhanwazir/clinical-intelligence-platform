@@ -172,13 +172,14 @@ def get_patient_timeline(
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     result = []
-    for model, kind, date_field in [
+    models: list[tuple[object, str, str | None]] = [
         (Encounter, "Encounter", "period_start"),
         (Observation, "Observation", "effective_at"),
         (MedicationStatement, "MedicationStatement", "effective_start"),
         (AllergyIntolerance, "AllergyIntolerance", None),
         (Condition, "Condition", None),
-    ]:
+    ]
+    for model, kind, date_field in models:
         rows = db.scalars(
             select(model).where(
                 model.tenant_id == tenant.tenant_id,
