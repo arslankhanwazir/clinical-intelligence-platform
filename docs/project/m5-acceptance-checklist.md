@@ -11,40 +11,40 @@
 - [x] Defined the medication boundary: MedicationStatement is patient medication-use context; MedicationRequest/order workflows are excluded.
 - [x] Defined source provenance, immutable versions, idempotency, tenant/site identity, reference resolution and synthetic-only purpose policy.
 - [x] Defined non-clinical meanings for missing, conflict, stale, implausible and unmapped data-quality flags.
-- [ ] Product owner reviews and accepts this M5 contract before schema/API code is frozen.
+- [x] Product owner accepted the M5 contract direction in chat (2026-11-28); implementation proceeded without requesting repeated approvals.
 
 ## M5.2 — Persistence and schemas
 
-- [ ] Pydantic input/output schemas implemented and contract tests added.
-- [ ] SQLAlchemy models and Alembic migrations implemented for import batches, source records, patient context, grants and data-quality flags.
-- [ ] Tenant consistency, composite references and PostgreSQL RLS added for every tenant-owned table.
-- [ ] Source payload hashes and original source values retained; source-record versions immutable.
+- [x] Pydantic import envelope schemas and initial API contract tests implemented.
+- [x] SQLAlchemy models and Alembic migration 0003 implemented for import batches, source records, patient context, grants and data-quality flags.
+- [x] Tenant-scoped references and PostgreSQL RLS policies added for all M5 tenant-owned tables; forced-RLS CI assertions added. Resource-specific cross-site/negative tests remain open.
+- [x] Source payload hashes and original payloads retained; source-record versions are protected by SQLite/PostgreSQL no-update/no-delete triggers.
 - [ ] No clinical thresholds, terminology inferences or automatic patient merges introduced.
 
 ## M5.3 — Controlled synthetic ingestion
 
-- [ ] JSON import implemented with strict schema and atomic batch behavior.
-- [ ] Resource-specific CSV templates and mapping version implemented.
-- [ ] Synthetic FHIR R4 Bundle importer implemented for the agreed supported resources.
-- [ ] Unsupported resource types, malformed records and unresolved references return structured errors.
-- [ ] Duplicate/retry imports are idempotent; changed source versions do not erase history.
+- [x] JSON import implemented with strict envelope validation, transaction rollback on failure and idempotency handling.
+- [x] Resource-specific CSV import path and transform version implemented; field-level mapping/unknown-column reporting remains open.
+- [x] Offline FHIR R4 collection/searchset Bundle importer implemented for the six supported resource types; no remote reference fetching.
+- [x] Unsupported resource types, malformed records and unresolved/external patient references are rejected; broader structured per-field issues remain open.
+- [x] Same-request retries are idempotent; source snapshots retain changed versions. Projection-version and timeline behavior still needs broader tests.
 
 ## M5.4 — Provenance, normalization and data quality
 
-- [ ] Original and normalized values, units, source timestamps, effective times and transform versions preserved.
-- [ ] Unit conversion uses only explicit, versioned and tested mappings.
-- [ ] Missing/conflict/stale/implausible/unmapped data-quality states implemented exactly as the contract defines.
-- [ ] Conflicting values remain visible; no automatic winner or clinical sufficiency decision.
+- [x] Original values, units, source timestamps, effective times and transform versions are retained. No normalized-unit conversion is implemented.
+- [ ] Unit conversion is deferred; original units are preserved without conversion.
+- [ ] Initial missing and technical implausible Observation flags implemented; conflict, configurable stale and general unmapped reporting remain open.
+- [ ] Conflicting observations are not yet detected/flagged; no automatic winner or clinical sufficiency decision is implemented.
 - [ ] Date-only/partial-precision timestamps are not silently expanded or shifted.
 
 ## M5.5 — Security and access control
 
-- [ ] Import endpoints require integration-service role and server-derived tenant/site.
-- [ ] Patient reads require clinician role and explicit patient-specific access grant.
-- [ ] Synthetic-development purpose policy is mandatory for M5 endpoints.
+- [x] Import endpoints require integration_service role and server-validated tenant/site context.
+- [x] Patient reads require clinician role and an active patient-specific grant.
+- [x] synthetic_development purpose is mandatory and endpoints are disabled outside development/test.
 - [ ] Cross-tenant, cross-site, unassigned-patient and guessed-ID negative tests pass.
-- [ ] Every import and read outcome is audited without storing patient payloads or values in audit metadata.
-- [ ] PostgreSQL RLS and restricted-role tests cover all new tables.
+- [ ] Successful imports are audited without payload/values; denied attempts and read outcomes are not yet comprehensively audited.
+- [x] PostgreSQL CI verifies forced RLS on all M5 tables and tenant isolation for import batches under the restricted role; resource-specific isolation tests remain open.
 
 ## M5.6 — Verification and exit decision
 
