@@ -59,3 +59,14 @@ class PatientContextResponse(BaseModel):
     resource_data: dict[str, Any]
     provenance: dict[str, Any]
     data_quality: list[dict[str, Any]] = Field(default_factory=list)
+
+
+
+class FreshnessPolicyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_system: str = Field(min_length=1, max_length=120, pattern=r"^[A-Za-z0-9_.:-]+$")
+    resource_type: ResourceType
+    max_age_seconds: int = Field(ge=1, le=31536000)
+    policy_version: str = Field(min_length=1, max_length=80)
+    active: bool = True
