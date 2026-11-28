@@ -1,50 +1,41 @@
 # M5 implementation record — synthetic patient context
 
-**Status:** Implementation slice in progress. Not an M5 exit record. Synthetic data only.
+**Status:** Implementation in progress. M5 exit is not claimed. Synthetic data only.
 
-## Delivered in this branch
+## Implemented
 
-- Added the SQLAlchemy M5 domain models and Alembic migration 0003_m5_patient_context.
-- Added import batch, immutable source-record snapshots, patient identity, encounter, observation, medication statement, allergy/intolerance, condition, patient access grant and data-quality flag tables.
-- Added PostgreSQL ENABLE + FORCE ROW LEVEL SECURITY policies for every M5 tenant-owned table, including source freshness policies. The CI restricted application role receives least-privilege table grants; source snapshots have no update/delete grants.
-- Added SQLite and PostgreSQL database triggers that reject source-record snapshot updates and deletes.
-- Added synthetic JSON envelope import, resource-specific CSV import and offline FHIR R4 Bundle import.
-- FHIR accepts only collection and searchset Bundles and the six in-scope resource types. It rejects transaction/batch Bundles, external patient references and unsupported resource types; it does not make network calls or write to an EHR.
-- Added source-payload SHA-256, source identity/version, source timestamps, received timestamp, import batch and transform version provenance.
-- Added idempotency-key replay protection and a conflict response when a key is reused for a different payload.
-- Added patient-context and timeline reads gated by clinician role, synthetic-development purpose, tenant/site scope and an active patient-specific access grant.
-- Added tenant-admin grant creation/revocation endpoints that verify an active clinician membership at the same tenant/site scope and append audit events.
-- Added tenant-admin source freshness policy configuration; stale flags are generated only when a source/resource-specific policy is explicitly active.
-- Added conflict flags for differing Observation values with the same patient, code and effective timestamp, without choosing a winner.
-- Added technical missing/implausible Observation flags and CSV unmapped-column flags.
-- Added successful and denied patient/timeline read audit events without patient values or payloads in audit metadata.
-- Added a development/test environment guard. M5 synthetic endpoints return 404 outside development and test.
-- Successful imports append an audit event without source payload or clinical values in audit metadata.
-- Added tests for JSON import, idempotent replay, idempotency-key conflict, purpose enforcement, explicit patient grants, FHIR bundle/reference rejection and source-record immutability.
+- SQLAlchemy domain models and Alembic migrations 0003-0006 for import batches, immutable source records, Patient, Encounter, Observation, Medication, MedicationStatement, AllergyIntolerance, Condition, patient access grants, data-quality flags and source-specific freshness policies.
+- FHIR Medication is stored as a product definition, separate from MedicationStatement. A MedicationStatement may link to a Medication resource; neither resource creates a prescription or order.
+- PostgreSQL ENABLE + FORCE ROW LEVEL SECURITY for every M5 tenant-owned table, including Medication and source freshness policies. Restricted CI role receives explicit least-privilege grants. SQLite and PostgreSQL triggers reject source-record snapshot updates/deletes.
+- Synthetic JSON import, resource-specific CSV mapping into canonical FHIR-shaped resources, and offline FHIR R4 collection/searchset Bundle import for Patient, Encounter, Medication, Observation, MedicationStatement, AllergyIntolerance and Condition.
+- Local-only reference resolution; no remote FHIR reference fetch, live HIS/EHR connection, FHIR server or write-back.
+- Original source payload snapshot, canonical SHA-256, source system/resource/id/version, source update/recorded/effective timestamps, server received timestamp, import batch and transform version.
+- Idempotent batch replay; reuse of an idempotency key with a different payload returns conflict. Exact duplicate source versions do not create a second projection.
+- Changed source snapshots are retained. If version ordering cannot be established, a conflict/reconciliation flag is created and the prior canonical projection is left unchanged rather than guessing which version wins.
+- Patient source identity is scoped by tenant and source namespace. No fuzzy or cross-source patient matching. A patient cannot be silently moved between site scopes during re-import.
+- Patient and timeline reads require clinician role, synthetic-development purpose, validated tenant/site and active patient-specific grant. Tenant-admin grant creation/revocation checks target clinician membership at the same scope.
+- Source-specific stale flags require an explicitly configured source/resource freshness policy. Observation conflicts are flagged without selecting a winner. Initial technical missing/implausible flags and CSV unmapped-column flags are exposed.
+- Patient and timeline read provenance includes source-version and payload-hash metadata. Original source payloads are not placed in audit metadata or ordinary error responses.
+- Successful import/read, denied read, grant/policy changes and failed import-service operations are audited without payload or clinical values in audit metadata. Pre-route role/purpose denials and FHIR/CSV envelope parsing failures still need broader audit coverage.
+- M5 endpoints are disabled outside development/test. The synthetic classification remains an importer declaration, not proof that arbitrary submitted content is synthetic.
 
-## Current technical boundaries and known gaps
+## Deliberately deferred / remaining
 
-1. The data_classification="synthetic" field is an importer declaration, not a technical proof that arbitrary submitted content is synthetic. The API is therefore disabled outside development/test and must not be exposed as a public or production patient-data endpoint.
-2. missing and technical implausible flags have an initial Observation implementation. Conflict flags, source-specific stale policies and CSV unmapped-column flags are implemented; the policies are technical freshness checks, not clinical thresholds.
-3. Original values, units, timestamp strings and source payloads are retained. No unit conversion or terminology normalization is implemented; no clinical thresholds or reference ranges are present.
-4. Encounter references are resolved locally for supported Observation, MedicationStatement and Condition payloads when the Encounter is already imported in the same source namespace. Other resource/profile-specific reference shapes remain unsupported.
-5. Patient access grants are enforced on reads and tenant-admin grant/revocation endpoints are implemented with audit events. The target clinician must have an active membership at the same tenant/site scope.
-6. Successful imports, freshness policy changes, grant changes and patient/timeline read success/denial are audited. Role/purpose denials and malformed/failed import attempts are not yet comprehensively appended to the audit ledger.
-7. Automated PostgreSQL RLS checks verify that all M5 tenant tables have RLS enabled and forced and exercise tenant isolation on import batches. Resource-specific negative access tests for every table and all cross-site combinations remain to be expanded.
-8. No live FHIR endpoint, external EHR/HIS integration, FHIR write-back, PHI, clinical rules, evidence synthesis or frontend clinical workspace is included.
+1. No approved terminology mapping or unit-conversion mapping exists. Therefore, no clinical terminology normalization, unit conversion, threshold, reference range or clinical interpretation is invented. Original codes, values, units and timestamps are retained. Add normalization only through explicit, versioned, reviewed mappings.
+2. Technical missing/implausible checks currently cover a narrow set of Observation cases. Expand only against an explicit technical profile; do not treat this as clinical completeness.
+3. Provenance assertions need broader resource-by-resource tests for source id/version/hash, original payload, effective/recorded/received timestamps, transform version and CSV source-row preservation.
+4. Cross-tenant/site negative tests need broader coverage across each patient-context resource, grant and policy endpoint. PostgreSQL CI currently asserts forced RLS on all M5 tables and exercises tenant isolation on import batches; this is not a full proof for every table/route.
+5. Failed import-service operations are audited after rollback with tenant context restored for PostgreSQL RLS. Malformed FHIR/CSV envelope parsing and pre-route authentication/role/purpose denials still need complete audit coverage.
+6. FHIR profiles and source-specific mapping guides have not been approved. The adapter is a constrained synthetic R4-shaped import, not a claim of full FHIR conformance or a nationally adopted implementation guide.
+7. No frontend clinical workspace (M9), clinical rules (M6), evidence library (M7), model synthesis (M8), PHI, live integration, production deployment or clinical-use authorization.
 
-## CI evidence
+## Verification evidence
 
-The branch uses the existing NORTHSTAR API CI workflow:
-- Ruff format and lint — passed on head c0aefd5
-- Mypy application type checking — passed on head c0aefd5
-- pip-audit dependency scan — passed on head c0aefd5
-- SQLite migration and API tests — passed on head c0aefd5
-- PostgreSQL 16 restricted-role / RLS security tests — passed on head c0aefd5
-- Gitleaks repository-history scan — passed on head c0aefd5
-
-GitHub Actions run 46175998010 completed successfully; Secret scan run 46175997995 completed successfully. Passing CI is necessary but not sufficient for M5 exit.
+- SQLite migration and API test job passed on implementation head b16f86d; PostgreSQL 16 restricted-role/RLS security job passed on the same head.
+- Gitleaks repository-history scan passed on the same head.
+- Ruff format check was still failing on a single test-file blank-line formatting issue on b16f86d; that was corrected in the subsequent commit. The next CI run must confirm Ruff, Ruff lint, Mypy and pip-audit.
+- Passing CI is necessary but not sufficient for M5 exit.
 
 ## M5 exit decision
 
-**Not complete.** Do not mark M5 complete until the remaining acceptance checklist items are implemented, tested, documented and reproducible in CI. M1/M2 clinician, source-rights and regulatory approval gates remain separate and continue to block clinical use and PHI.
+**Not complete.** Exit requires the full acceptance checklist, successful latest CI for all quality/SQLite/PostgreSQL/Gitleaks jobs, and reproducible synthetic import/read/provenance/security evidence. M1/M2 clinician, source-rights, regulatory and institutional gates remain separate and continue to block clinical use and PHI.
