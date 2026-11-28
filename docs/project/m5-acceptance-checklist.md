@@ -52,7 +52,7 @@
 - [ ] Source ID, source version, original payload/hash, units, timestamps and transformation version are traceable.
 - [ ] Missing and conflict cases are surfaced; stale, implausible and unmapped test cases are covered.
 - [x] Migrations apply cleanly in SQLite and PostgreSQL CI.
-- [x] Ruff, Mypy, pip-audit, SQLite, PostgreSQL restricted-role/RLS and Gitleaks checks pass on tested implementation head c0aefd5.
+- [x] Ruff, Mypy, pip-audit, SQLite, PostgreSQL restricted-role/RLS and Gitleaks checks pass on tested implementation head c0aefd5 (CI run 46175998010; Gitleaks run 46175997995).
 - [ ] M5 acceptance evidence and implementation record reviewed; owner explicitly accepts milestone completion.
 
 ## Non-negotiable restrictions
