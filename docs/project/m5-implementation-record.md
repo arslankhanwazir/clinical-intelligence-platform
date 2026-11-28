@@ -31,9 +31,9 @@
 
 ## Verification evidence
 
-- SQLite migration and API test job passed on implementation head b16f86d; PostgreSQL 16 restricted-role/RLS security job passed on the same head.
-- Gitleaks repository-history scan passed on the same head.
-- Ruff format check was still failing on a single test-file blank-line formatting issue on b16f86d; that was corrected in the subsequent commit. The next CI run must confirm Ruff, Ruff lint, Mypy and pip-audit.
+- Latest code head 6783bba passed all three NORTHSTAR API CI jobs: Ruff format/lint, Mypy, pip-audit, SQLite migration/API tests, and PostgreSQL 16 restricted-role/RLS security tests.
+- Gitleaks repository-history scan also passed on head 6783bba.
+- GitHub Actions API run 46178609768 and Secret scan run 46178609778 completed successfully.
 - Passing CI is necessary but not sufficient for M5 exit.
 
 ## M5 exit decision
