@@ -387,10 +387,14 @@ def test_conflicting_observations_are_flagged_without_selecting_a_winner(client,
     assert second_response.status_code == 200
     db = admin_session()
     try:
-        flags = db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.flag_code == "conflict",
-        ).all()
+        flags = (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "conflict",
+            )
+            .all()
+        )
         assert len(flags) >= 2
     finally:
         db.close()
@@ -436,10 +440,14 @@ def test_source_specific_freshness_policy_flags_stale_observation(client, tenant
     assert response.status_code == 200
     db = admin_session()
     try:
-        stale = db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.flag_code == "stale",
-        ).all()
+        stale = (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "stale",
+            )
+            .all()
+        )
         assert len(stale) == 1
         assert stale[0].policy_version == "test-freshness-v1"
     finally:
