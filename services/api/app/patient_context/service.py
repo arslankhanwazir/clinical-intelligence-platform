@@ -125,96 +125,125 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
     if resource_type not in SUPPORTED:
         raise HTTPException(status_code=422, detail="Unsupported CSV resource type")
     reader = csv.DictReader(io.StringIO(content))
-    required = {"source_record_id", "patient_source_record_id"}
-    if resource_type == "Patient":
-        required = {"source_record_id"}
+    required = {"source_record_id"}
+    if resource_type not in {"Patient", "Medication"}:
+        required.add("patient_source_record_id")
     if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
         raise HTTPException(
             status_code=422, detail="CSV template is missing required technical columns"
         )
-    resources: list[ImportResource] = []
+
     allowed_columns = {
         "Patient": {"active", "birthDate", "gender", "name"},
-        "Encounter": {"status", "class", "period_start", "period_end", "patient_source_record_id"},
-        "Observation": {
-            "code",
-            "code_system",
-            "value",
-            "unit",
-            "effective_time",
-            "status",
-            "patient_source_record_id",
-        },
-        "MedicationStatement": {
-            "status",
-            "medication",
-            "effective_start",
-            "effective_end",
-            "dosage",
-            "patient_source_record_id",
-        },
-        "AllergyIntolerance": {
-            "code",
-            "substance",
-            "category",
-            "clinical_status",
-            "verification_status",
-            "criticality",
-            "patient_source_record_id",
-        },
-        "Condition": {
-            "code",
-            "category",
-            "clinical_status",
-            "verification_status",
-            "onset",
-            "abatement",
-            "patient_source_record_id",
-        },
+        "Encounter": {"status", "class_code", "period_start", "period_end"},
+        "Observation": {"code", "code_system", "value", "unit", "effective_time", "status"},
+        "Medication": {"code", "code_system", "status", "form"},
+        "MedicationStatement": {"status", "medication", "effective_start", "effective_end", "dosage"},
+        "AllergyIntolerance": {"code", "code_system", "substance", "category", "clinical_status", "verification_status", "criticality"},
+        "Condition": {"code", "code_system", "category", "clinical_status", "verification_status", "onset", "abatement"},
     }
-    technical_columns = {
-        "source_record_id",
-        "source_version_id",
-        "source_last_updated_at",
-        "source_recorded_at",
-        "effective_time",
+    technical = {
+        "source_record_id", "source_version_id", "source_last_updated_at",
+        "source_recorded_at", "patient_source_record_id", "effective_time",
     }
+    resources: list[ImportResource] = []
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
             raise HTTPException(status_code=422, detail="CSV source_record_id must not be blank")
-        payload: dict[str, Any] = {}
-        for key, value in row.items():
-            if key in {
-                "source_record_id",
-                "source_version_id",
-                "source_last_updated_at",
-                "source_recorded_at",
-                "effective_time",
-            }:
-                continue
-            if value not in (None, ""):
-                payload[key] = value
-        if resource_type != "Patient":
-            payload["patient_source_record_id"] = row.get("patient_source_record_id")
-        unmapped_columns = sorted(
-            key
-            for key in row
-            if isinstance(key, str)
-            and key not in technical_columns
-            and key not in allowed_columns[resource_type]
+        def val(key: str) -> str | None:
+            value = row.get(key)
+            return value.strip() if isinstance(value, str) and value.strip() else None
+
+        payload: dict[str, Any] = {"resourceType": resource_type, "id": source_id}
+        patient_ref = val("patient_source_record_id")
+        if patient_ref:
+            patient_key = "patient" if resource_type == "AllergyIntolerance" else "subject"
+            payload[patient_key] = {"reference": f"Patient/{patient_ref}"}
+        if resource_type == "Patient":
+            active = val("active")
+            if active is not None:
+                if active.lower() not in {"true", "false"}:
+                    raise HTTPException(status_code=422, detail="CSV Patient active must be true or false")
+                payload["active"] = active.lower() == "true"
+            for key in ("birthDate", "gender"):
+                if val(key) is not None:
+                    payload[key] = val(key)
+            if val("name") is not None:
+                payload["text"] = {"status": "generated", "div": val("name")}
+        elif resource_type == "Encounter":
+            if val("status") is not None:
+                payload["status"] = val("status")
+            if val("class_code") is not None:
+                payload["class"] = {"system": "urn:northstar:csv:encounter-class", "code": val("class_code")}
+            if val("period_start") or val("period_end"):
+                payload["period"] = {k: v for k, v in (("start", val("period_start")), ("end", val("period_end"))) if v}
+        elif resource_type == "Observation":
+            if val("code") or val("code_system"):
+                coding = {k: v for k, v in (("code", val("code")), ("system", val("code_system"))) if v}
+                payload["code"] = {"coding": [coding]}
+            if val("status") is not None:
+                payload["status"] = val("status")
+            if val("effective_time") is not None:
+                payload["effectiveDateTime"] = val("effective_time")
+            if val("value") is not None:
+                try:
+                    number = float(val("value"))
+                    if not math.isfinite(number):
+                        raise ValueError
+                    payload["valueQuantity"] = {"value": number, **({"unit": val("unit")} if val("unit") else {})}
+                except ValueError:
+                    payload["valueString"] = val("value")
+        elif resource_type == "Medication":
+            if val("code") or val("code_system"):
+                payload["code"] = {"coding": [{k: v for k, v in (("code", val("code")), ("system", val("code_system"))) if v}]}
+            if val("status") is not None:
+                payload["status"] = val("status")
+            if val("form") is not None:
+                payload["form"] = {"text": val("form")}
+        elif resource_type == "MedicationStatement":
+            if val("status") is not None:
+                payload["status"] = val("status")
+            if val("medication") is not None:
+                payload["medicationCodeableConcept"] = {"text": val("medication")}
+            if val("effective_start") or val("effective_end"):
+                payload["effectivePeriod"] = {k: v for k, v in (("start", val("effective_start")), ("end", val("effective_end"))) if v}
+            if val("dosage") is not None:
+                payload["dosage"] = [{"text": val("dosage")}]
+        elif resource_type == "AllergyIntolerance":
+            if val("code") or val("code_system"):
+                payload["code"] = {"coding": [{k: v for k, v in (("code", val("code")), ("system", val("code_system"))) if v}]}
+            for key in ("category", "clinical_status", "verification_status", "criticality"):
+                if val(key) is not None:
+                    payload[key] = val(key)
+        elif resource_type == "Condition":
+            if val("code") or val("code_system"):
+                payload["code"] = {"coding": [{k: v for k, v in (("code", val("code")), ("system", val("code_system"))) if v}]}
+            for key in ("category", "clinical_status", "verification_status"):
+                if val(key) is not None:
+                    payload[key] = val(key)
+            if val("onset") is not None:
+                payload["onsetDateTime"] = val("onset")
+            if val("abatement") is not None:
+                payload["abatementDateTime"] = val("abatement")
+
+        unmapped = sorted(
+            key for key in row
+            if isinstance(key, str) and key not in technical and key not in allowed_columns[resource_type]
         )
-        if unmapped_columns:
-            payload["_unmapped_columns"] = unmapped_columns
+        if unmapped:
+            payload["_unmapped_columns"] = unmapped
+        source_payload = {key: value for key, value in row.items() if key is not None}
         resources.append(
             ImportResource(
                 resource_type=cast(ResourceType, resource_type),
                 source_record_id=source_id,
-                source_version_id=row.get("source_version_id") or None,
-                source_last_updated_at=row.get("source_last_updated_at") or None,
-                source_recorded_at=row.get("source_recorded_at") or None,
-                effective_time=row.get("effective_time") or None,
+                source_version_id=val("source_version_id"),
+                source_last_updated_at=val("source_last_updated_at"),
+                source_recorded_at=val("source_recorded_at"),
+                effective_time=val("effective_time"),
                 payload=payload,
+                source_payload=source_payload,
             )
         )
     return ImportEnvelope(
@@ -247,7 +276,7 @@ def _patient_source_id(item: ImportResource) -> str:
     )
 
 
-def _extract_patient_id(db: Session, tenant_id: str, source_system: str, source_id: str) -> str:
+def _extract_patient_id(db: Session, tenant_id: str, source_system: str, source_id: str, site_id: str | None) -> str:
     row = db.scalar(
         select(Patient).where(
             Patient.tenant_id == tenant_id,
@@ -259,6 +288,8 @@ def _extract_patient_id(db: Session, tenant_id: str, source_system: str, source_
         raise HTTPException(
             status_code=422, detail="Referenced Patient is not imported for this source"
         )
+    if row.site_id != site_id:
+        raise HTTPException(status_code=422, detail="Referenced Patient belongs to a different site scope")
     return row.id
 
 
@@ -591,6 +622,8 @@ def import_envelope(
                 )
             )
             if patient:
+                if patient.site_id != site_id:
+                    raise HTTPException(status_code=409, detail="Patient source identity is already assigned to a different site")
                 patient.source_record_id = source_record_id
                 patient.resource_data = raw
                 patient.updated_at = datetime.now(timezone.utc)
@@ -631,7 +664,7 @@ def import_envelope(
         else:
             patient_source_id = _patient_source_id(item)
             patient_id = _extract_patient_id(
-                db, tenant_id, envelope.source_system, patient_source_id
+                db, tenant_id, envelope.source_system, patient_source_id, site_id
             )
             quality_patient_id = patient_id
             encounter_id = None
