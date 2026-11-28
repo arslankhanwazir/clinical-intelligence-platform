@@ -20,7 +20,9 @@ router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
 def _require_synthetic_purpose(principal: Principal) -> None:
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
-        raise HTTPException(status_code=404, detail="M5 synthetic endpoints are disabled outside development")
+        raise HTTPException(
+            status_code=404, detail="M5 synthetic endpoints are disabled outside development"
+        )
     if principal.purpose_of_use != "synthetic_development":
         raise HTTPException(
             status_code=403, detail="M5 endpoints require synthetic_development purpose"
