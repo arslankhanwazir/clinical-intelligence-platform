@@ -989,11 +989,15 @@ def test_wrong_m5_role_is_audited_without_importing_payload(client, tenant_id):
     assert response.status_code == 403
     db = admin_session()
     try:
-        event = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.authorization.denied",
-            AuditEvent.outcome == "denied",
-        ).one()
+        event = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.authorization.denied",
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert event.metadata_json == {}
         assert db.query(ImportBatch).filter(
             ImportBatch.tenant_id == tenant_id,
