@@ -271,7 +271,6 @@ def get_patient_timeline(
     return {"patient_id": str(patient_id), "items": result}
 
 
-
 @router.put("/policies/freshness")
 def set_freshness_policy(
     body: FreshnessPolicyRequest,
@@ -358,7 +357,10 @@ def create_patient_access_grant(
         )
     )
     if clinician_membership is None:
-        raise HTTPException(status_code=422, detail="Target subject has no active clinician membership at this scope")
+        raise HTTPException(
+            status_code=422,
+            detail="Target subject has no active clinician membership at this scope",
+        )
     existing = db.scalar(
         select(PatientAccessGrant).where(
             PatientAccessGrant.tenant_id == tenant.tenant_id,
