@@ -11,7 +11,6 @@ from app.patient_context.service import (
     csv_envelope,
     fhir_envelope,
     import_envelope,
-    read_patient_context,
 )
 
 router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
