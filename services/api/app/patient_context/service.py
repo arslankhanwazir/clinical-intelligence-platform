@@ -176,9 +176,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
-            raise HTTPException(
-                status_code=422, detail="CSV source_record_id must not be blank"
-            )
+            raise HTTPException(status_code=422, detail="CSV source_record_id must not be blank")
 
         def val(key: str) -> str | None:
             value = row.get(key)
