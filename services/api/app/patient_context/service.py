@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
@@ -211,10 +212,27 @@ def _quality_flags(
 ) -> list[DataQualityFlag]:
     flags: list[DataQualityFlag] = []
     if item.resource_type == "Observation":
-        value = item.payload.get("valueQuantity")
-        if isinstance(value, dict):
-            number = value.get("value")
-            if isinstance(number, float) and (number != number or abs(number) == float("inf")):
+        code = item.payload.get("code")
+        codings = code.get("coding") if isinstance(code, dict) else None
+        if not isinstance(codings, list) or not codings:
+            flags.append(
+                DataQualityFlag(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    patient_id=patient_id,
+                    source_record_id=source_record_id,
+                    resource_type=item.resource_type,
+                    flag_code="missing",
+                    field_path="code.coding",
+                    reason="FHIR Observation code coding is absent",
+                    source_refs=[source_id],
+                    policy_version=TRANSFORM_VERSION,
+                )
+            )
+        quantity = item.payload.get("valueQuantity")
+        if isinstance(quantity, dict):
+            number = quantity.get("value")
+            if isinstance(number, float) and not math.isfinite(number):
                 flags.append(
                     DataQualityFlag(
                         id=str(uuid4()),
@@ -308,6 +326,13 @@ def import_envelope(
     for item in ordered:
         raw = item.payload
         source_id = item.source_record_id
+        declared_type = raw.get("resourceType")
+        if declared_type is not None and declared_type != item.resource_type:
+            raise HTTPException(status_code=422, detail="Payload resourceType does not match envelope")
+        if raw.get("id") is not None and raw.get("id") != source_id:
+            raise HTTPException(status_code=422, detail="Payload id does not match source_record_id")
+        if import_format == "json" and declared_type != item.resource_type:
+            raise HTTPException(status_code=422, detail="Canonical JSON payload must declare its resourceType")
         raw_hash = digest(raw)
         source_version = item.source_version_id or raw_hash
         source = db.scalar(
