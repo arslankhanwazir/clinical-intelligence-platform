@@ -38,7 +38,7 @@
 - [x] Source-specific freshness policy and stale flags implemented.
 - [x] Observation conflict flags preserve both source records and do not select a winner.
 - [x] Initial technical missing/implausible Observation flags and CSV unmapped-column flags implemented.
-- [ ] Expand provenance assertions across all six patient-context resources and CSV/FHIR paths.
+- [ ] Expand provenance assertions across all seven supported FHIR resources and CSV/FHIR paths.
 - [ ] Expand missing/implausible technical profile coverage without introducing clinical sufficiency judgments.
 - [ ] Implement unit/terminology normalization only after explicit versioned mappings are reviewed and approved. Until then original values/codes/units remain unchanged.
 
