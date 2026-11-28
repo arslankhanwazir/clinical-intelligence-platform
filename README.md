@@ -2,7 +2,7 @@
 
 Independent clinician-facing clinical decision-support software project. **NORTHSTAR** is the internal working codename; it is not a cleared public brand or registered trademark.
 
-**Current status:** M4 secure API foundation implemented for synthetic-only development. M4 quality-gate closeout is in progress on `chore/m4-quality-gates`. M5 has not started. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
+**Current status:** M4 secure API foundation is merged to main (`c4f2da6`). M5 synthetic patient-context and interoperability engineering exit criteria are met on `feat/m5-patient-context-contract`; PR #11 is the pending merge vehicle. Implemented scope includes seven supported FHIR R4 resource types, JSON/CSV/offline Bundle import, immutable provenance/version history, technical data-quality flags, explicit patient grants, patient/timeline reads and tenant/site isolation with PostgreSQL RLS across all 12 M5 tables. Ruff, Mypy, pip-audit, SQLite, PostgreSQL 16 restricted-role/RLS and Gitleaks passed on the code-tested head recorded in the M5 implementation record. Full FHIR profile conformance and unit/terminology conversion are intentionally deferred until a source guide and reviewed mappings exist; original values and units are preserved without invented normalization. Synthetic endpoints are disabled outside development/test. This repository is not clinically validated, approved, certified or authorized for patient-care use.
 
 ## Product boundary
 
@@ -18,11 +18,11 @@ The intended product direction is to organize clinician-entered patient context,
 - PostgreSQL transaction-local tenant context and row-level-security verification in GitHub Actions using a restricted application role.
 - Append-only audit controls and database-backed fixed-window API rate limiting.
 - SQLite local test path and PostgreSQL 16 integration/security CI; Gitleaks repository-history scanning.
-- Ruff formatting/lint, Mypy application type-checking and pip-audit dependency scanning are being added in the M4 closeout PR and must pass before M5 starts.
+- Ruff formatting/lint, Mypy application type-checking and pip-audit dependency scanning pass in GitHub Actions alongside SQLite, PostgreSQL restricted-role security tests and Gitleaks (PR #10).
 
 ## Not implemented / not authorized
 
-- No patient-context/import workflow, FHIR connector, clinical rule engine, evidence library, AI clinical synthesis, or clinician workspace has been implemented yet.
+- M5 patient-context foundation is implemented on the feature branch: synthetic JSON/CSV/offline FHIR R4 ingestion, canonical Patient/Encounter/Observation/Medication/MedicationStatement/AllergyIntolerance/Condition persistence, immutable provenance, patient-grant-gated reads and initial data-quality flags. M5 is not yet accepted or merged.
 - No real patient information, production credentials, or customer data. No EHR write-back.
 - No autonomous diagnosis, prescribing, treatment selection, or final clinical decision.
 - No claim of clinical effectiveness, regulatory clearance, security certification, or production readiness.

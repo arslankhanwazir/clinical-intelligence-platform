@@ -14,6 +14,6 @@
 | Database | SQLAlchemy + Alembic; PostgreSQL RLS with transaction-local tenant context | SQLite migration plus restricted-role PostgreSQL RLS/privilege CI passed | Customer-managed production database not provisioned |
 | Error handling | Validation errors do not echo rejected input | API tests | Broader logging review pending |
 | HTTP headers | `no-store`, `nosniff`, frame denial, referrer policy, production HSTS | API header tests | TLS must be configured at deployment edge |
-| CI quality pipeline | SQLite/PostgreSQL Pytest jobs, Gitleaks, Ruff format/lint, Mypy and pip-audit | PR #9 baseline checks passed; new M4 closeout PR verification pending | New quality job and all regression/security jobs must pass before M5 |
+| CI quality pipeline | SQLite/PostgreSQL Pytest jobs, Gitleaks, Ruff format/lint, Mypy and pip-audit | PR #10 quality, SQLite, PostgreSQL restricted-role security and Gitleaks jobs all passed; merged as `c4f2da6` | DAST, SBOM and independent security review remain later M10/pre-pilot work |
 
 This matrix is implementation evidence, not an independent security assessment, certification or permission to process PHI.

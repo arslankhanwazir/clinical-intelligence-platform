@@ -1,11 +1,13 @@
 # Contributing to NORTHSTAR
 
-NORTHSTAR is an independent, private clinical-intelligence project. Contributions must preserve its security, privacy, clean-room and clinical-safety boundaries.
+NORTHSTAR is an independent clinical-intelligence project. On 28 November 2026 the owner explicitly authorized temporary public repository visibility so the connected assistant can inspect and propose changes. This is an inspection exception, not a declaration that the project is open source or approved for unrestricted external contribution. Contributions must preserve its security, privacy, clean-room and clinical-safety boundaries.
 
 ## Current repository policy
-- Keep the GitHub repository private.
-- GitHub Free does not provide server-enforced branch protection for this private repository. Until an eligible plan or supported protection mechanism is available, follow the manual policy below.
+- Repository visibility is temporarily Public at the owner's direction for assistant inspection (2026-11-28). This is not permanent-publication or open-source approval; the owner will decide separately whether to restore Private or approve public release.
+- No `LICENSE` file is present. Public visibility does not grant permission to reuse project code, documents, designs or assets. Do not accept outside contributions or advertise the project as open source during this temporary period.
+- The `main` branch currently has no server-enforced protection (`protected=false` in the GitHub branch response checked 2026-11-28). Until protection is configured, follow the manual branch/PR policy below.
 - Do not commit directly to `main`. Create a short-lived feature branch for each change.
+- Keep the temporary public repository free of real patient data, secrets, private operational details and confidential third-party material; run Gitleaks and review every public-facing diff.
 - Review the complete diff and run the relevant checks before merging.
 - Use a pull request for every change where GitHub permits it; the sole maintainer must review their own change before merging and record that limitation. Add an independent reviewer before accepting external contributions.
 - Never force-push to `main`, rewrite shared history, or delete the default branch.
