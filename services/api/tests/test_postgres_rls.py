@@ -52,7 +52,9 @@ def test_postgres_rls_hides_rows_from_other_tenants(tenant_id, other_tenant_id):
 
 
 
-@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test")
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
+)
 def test_all_m5_tables_have_forced_row_level_security():
     tables = [
         "import_batches",
@@ -113,9 +115,7 @@ def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id)
     scoped = tenant_scoped_session(tenant_id)
     try:
         visible = scoped.scalars(
-            select(ImportBatch.tenant_id).where(
-                ImportBatch.source_system == "synthetic-rls-test"
-            )
+            select(ImportBatch.tenant_id).where(ImportBatch.source_system == "synthetic-rls-test")
         ).all()
         assert visible == [tenant_id]
     finally:
