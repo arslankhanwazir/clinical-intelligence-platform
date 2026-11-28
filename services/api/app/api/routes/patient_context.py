@@ -2,7 +2,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.authorization import TenantContext, get_tenant_context, require_roles
@@ -54,6 +54,11 @@ def _execute_import(db: Session, **kwargs: Any) -> dict[str, Any]:
         return import_envelope(db, **kwargs)
     except HTTPException:
         db.rollback()
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(
+                text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                {"tenant_id": kwargs["tenant_id"]},
+            )
         append_audit_event(
             db,
             tenant_id=kwargs["tenant_id"],
