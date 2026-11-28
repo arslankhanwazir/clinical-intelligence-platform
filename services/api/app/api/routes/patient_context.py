@@ -44,6 +44,25 @@ def _source_provenance(db: Session, source_record_id: str) -> dict[str, Any] | N
     }
 
 
+def _execute_import(db: Session, **kwargs: Any) -> dict[str, Any]:
+    try:
+        return import_envelope(db, **kwargs)
+    except HTTPException:
+        db.rollback()
+        append_audit_event(
+            db,
+            tenant_id=kwargs["tenant_id"],
+            actor_sub=kwargs["actor_sub"],
+            action="patient_context.import",
+            resource_type="ImportBatch",
+            resource_id=None,
+            outcome="denied",
+            correlation_id=kwargs["correlation_id"],
+        )
+        db.commit()
+        raise
+
+
 def _require_synthetic_purpose(principal: Principal) -> None:
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
@@ -66,7 +85,7 @@ def import_json(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     _require_synthetic_purpose(principal)
-    return import_envelope(
+    return _execute_import(db,
         db,
         envelope=body,
         tenant_id=tenant.tenant_id,
@@ -90,7 +109,7 @@ def import_fhir(
 ):
     _require_synthetic_purpose(principal)
     envelope = fhir_envelope(body, source_system)
-    return import_envelope(
+    return _execute_import(db,
         db,
         envelope=envelope,
         tenant_id=tenant.tenant_id,
@@ -121,7 +140,7 @@ async def import_csv(
     except UnicodeDecodeError as exc:
         raise HTTPException(status_code=422, detail="CSV must be UTF-8 encoded") from exc
     envelope = csv_envelope(content, resource_type, source_system)
-    return import_envelope(
+    return _execute_import(db,
         db,
         envelope=envelope,
         tenant_id=tenant.tenant_id,
