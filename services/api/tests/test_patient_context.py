@@ -1690,7 +1690,6 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
         csv_envelope("source_record_id\np-1,extra\n", "Patient", "test")
 
 
-
 def test_same_external_patient_id_in_different_sources_is_not_auto_merged(client, tenant_id):
     db = admin_session()
     try:
