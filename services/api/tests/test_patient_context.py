@@ -454,7 +454,6 @@ def test_source_specific_freshness_policy_flags_stale_observation(client, tenant
         db.close()
 
 
-
 def test_tenant_admin_can_create_and_revoke_patient_grant(client, tenant_id):
     db = admin_session()
     try:
