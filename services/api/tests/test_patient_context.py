@@ -1571,7 +1571,6 @@ def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
         db.close()
 
 
-
 def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
     from fastapi import HTTPException
 
@@ -1622,9 +1621,7 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
         assert item.source_payload is not None
 
     encounter = (
-        csv_envelope(cases["Encounter"], "Encounter", "synthetic-csv-contract")
-        .resources[0]
-        .payload
+        csv_envelope(cases["Encounter"], "Encounter", "synthetic-csv-contract").resources[0].payload
     )
     assert encounter["class"] == {
         "system": "urn:northstar:csv:encounter-class",
@@ -1662,9 +1659,7 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
     assert allergy["verificationStatus"] == {"text": "confirmed"}
     assert allergy["criticality"] == "high"
     condition = (
-        csv_envelope(cases["Condition"], "Condition", "synthetic-csv-contract")
-        .resources[0]
-        .payload
+        csv_envelope(cases["Condition"], "Condition", "synthetic-csv-contract").resources[0].payload
     )
     assert condition["category"] == [{"text": "problem-list-item"}]
     assert condition["clinicalStatus"] == {"text": "active"}
