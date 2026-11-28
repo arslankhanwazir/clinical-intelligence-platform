@@ -101,7 +101,9 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
         meta_value = resource.get("meta")
         meta: dict[str, Any] = meta_value if isinstance(meta_value, dict) else {}
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
-        recorded = resource.get("recordedDate") or resource.get("dateAsserted") or resource.get("issued")
+        recorded = (
+            resource.get("recordedDate") or resource.get("dateAsserted") or resource.get("issued")
+        )
         resources.append(
             ImportResource(
                 resource_type=kind,
@@ -385,6 +387,7 @@ def _quality_flags(
 ) -> list[DataQualityFlag]:
     flags: list[DataQualityFlag] = []
     if item.resource_type == "Observation":
+
         def add_observation_flag(flag_code: str, field_path: str, reason: str) -> None:
             flags.append(
                 DataQualityFlag(
@@ -404,9 +407,7 @@ def _quality_flags(
         code = item.payload.get("code")
         codings = code.get("coding") if isinstance(code, dict) else None
         if not isinstance(codings, list) or not codings:
-            add_observation_flag(
-                "missing", "code.coding", "FHIR Observation code coding is absent"
-            )
+            add_observation_flag("missing", "code.coding", "FHIR Observation code coding is absent")
 
         value_fields = (
             "valueQuantity",

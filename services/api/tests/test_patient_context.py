@@ -134,11 +134,15 @@ def test_import_requires_synthetic_purpose(client, tenant_id):
     assert response.status_code == 403
     db = admin_session()
     try:
-        denial = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.import.purpose_denied",
-            AuditEvent.outcome == "denied",
-        ).one()
+        denial = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.import.purpose_denied",
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert denial.metadata_json == {}
     finally:
         db.close()
@@ -716,27 +720,33 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
         assert db.query(Encounter).filter(Encounter.tenant_id == tenant_id).count() == 1
         assert db.query(Medication).filter(Medication.tenant_id == tenant_id).count() == 1
         assert db.query(Observation).filter(Observation.tenant_id == tenant_id).count() == 1
-        assert db.query(MedicationStatement).filter(
-            MedicationStatement.tenant_id == tenant_id
-        ).count() == 1
-        assert db.query(AllergyIntolerance).filter(
-            AllergyIntolerance.tenant_id == tenant_id
-        ).count() == 1
+        assert (
+            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count()
+            == 1
+        )
+        assert (
+            db.query(AllergyIntolerance).filter(AllergyIntolerance.tenant_id == tenant_id).count()
+            == 1
+        )
         assert db.query(Condition).filter(Condition.tenant_id == tenant_id).count() == 1
 
         observation = db.query(Observation).filter(Observation.tenant_id == tenant_id).one()
         condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
         assert observation.encounter_id is not None
         assert condition.encounter_id == observation.encounter_id
-        medication_statement = db.query(MedicationStatement).filter(
-            MedicationStatement.tenant_id == tenant_id
-        ).one()
+        medication_statement = (
+            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).one()
+        )
         assert medication_statement.medication_id is not None
 
-        source_records = db.query(SourceRecord).filter(
-            SourceRecord.tenant_id == tenant_id,
-            SourceRecord.source_system == "synthetic-fhir",
-        ).all()
+        source_records = (
+            db.query(SourceRecord)
+            .filter(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_system == "synthetic-fhir",
+            )
+            .all()
+        )
         assert len(source_records) == 7
         by_source = {
             (row.source_resource_type, row.source_record_id): row for row in source_records
@@ -841,12 +851,16 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
         )
         assert len(flags) == 1
         assert "unexpected_column" in flags[0].reason
-        source = db.query(SourceRecord).filter(
-            SourceRecord.tenant_id == tenant_id,
-            SourceRecord.source_system == "synthetic-csv",
-            SourceRecord.source_resource_type == "Patient",
-            SourceRecord.source_record_id == "p-csv",
-        ).one()
+        source = (
+            db.query(SourceRecord)
+            .filter(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_system == "synthetic-csv",
+                SourceRecord.source_resource_type == "Patient",
+                SourceRecord.source_record_id == "p-csv",
+            )
+            .one()
+        )
         assert source.original_payload == csv_row
         assert source.payload_sha256 == digest(csv_row)
         assert source.transform_version == "m5.1"

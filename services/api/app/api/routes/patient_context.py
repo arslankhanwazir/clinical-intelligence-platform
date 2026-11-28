@@ -470,7 +470,9 @@ def set_freshness_policy(
     principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.freshness_policy.set")
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.freshness_policy.set"
+    )
     tenant_admin_membership = db.scalar(
         select(UserMembership.id).where(
             UserMembership.tenant_id == tenant.tenant_id,
@@ -546,7 +548,9 @@ def create_patient_access_grant(
     principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.access_grant.create")
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.access_grant.create"
+    )
     patient = db.scalar(
         select(Patient).where(
             Patient.id == str(patient_id),
@@ -623,7 +627,9 @@ def revoke_patient_access_grant(
     principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.access_grant.revoke")
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.access_grant.revoke"
+    )
     grant = db.scalar(
         select(PatientAccessGrant).where(
             PatientAccessGrant.id == str(grant_id),
