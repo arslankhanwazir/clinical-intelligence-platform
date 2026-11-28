@@ -6,6 +6,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.security import get_current_principal
 from app.db.models import AuditEvent, UserMembership
 from app.main import app
+from app.patient_context.service import digest
 from app.patient_context.models import (
     DataQualityFlag,
     ImportBatch,
@@ -131,6 +132,16 @@ def test_import_requires_synthetic_purpose(client, tenant_id):
         json=_envelope(),
     )
     assert response.status_code == 403
+    db = admin_session()
+    try:
+        denial = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.import.purpose_denied",
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert denial.metadata_json == {}
+    finally:
+        db.close()
 
 
 def test_import_idempotency_replay(client, tenant_id):
@@ -612,6 +623,7 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
         db.close()
 
     app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    last_updated = "2026-11-01T10:00:00+00:00"
     bundle = {
         "resourceType": "Bundle",
         "type": "collection",
@@ -620,34 +632,38 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
                 "resource": {
                     "resourceType": "Patient",
                     "id": "fhir-p1",
-                    "meta": {"versionId": "1"},
+                    "meta": {"versionId": "p1-v1", "lastUpdated": last_updated},
                 }
             },
             {
                 "resource": {
                     "resourceType": "Encounter",
                     "id": "fhir-e1",
+                    "meta": {"versionId": "e1-v1", "lastUpdated": last_updated},
                     "status": "finished",
                     "subject": {"reference": "Patient/fhir-p1"},
-                    "period": {"start": "2026-11-01T10:00:00+00:00"},
+                    "period": {"start": last_updated},
                 }
             },
             {
                 "resource": {
                     "resourceType": "Observation",
                     "id": "fhir-o1",
+                    "meta": {"versionId": "o1-v1", "lastUpdated": last_updated},
                     "status": "final",
                     "subject": {"reference": "Patient/fhir-p1"},
                     "encounter": {"reference": "Encounter/fhir-e1"},
                     "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
                     "valueQuantity": {"value": 120, "unit": "mmHg"},
-                    "effectiveDateTime": "2026-11-01T10:00:00+00:00",
+                    "effectiveDateTime": last_updated,
+                    "issued": last_updated,
                 }
             },
             {
                 "resource": {
                     "resourceType": "Medication",
                     "id": "fhir-med-product",
+                    "meta": {"versionId": "med-v1", "lastUpdated": last_updated},
                     "code": {"coding": [{"system": "urn:test", "code": "product-1"}]},
                 }
             },
@@ -655,7 +671,9 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
                 "resource": {
                     "resourceType": "MedicationStatement",
                     "id": "fhir-m1",
+                    "meta": {"versionId": "ms-v1", "lastUpdated": last_updated},
                     "status": "active",
+                    "dateAsserted": last_updated,
                     "subject": {"reference": "Patient/fhir-p1"},
                     "context": {"reference": "Encounter/fhir-e1"},
                     "medicationReference": {"reference": "Medication/fhir-med-product"},
@@ -665,6 +683,8 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
                 "resource": {
                     "resourceType": "AllergyIntolerance",
                     "id": "fhir-a1",
+                    "meta": {"versionId": "a1-v1", "lastUpdated": last_updated},
+                    "recordedDate": last_updated,
                     "patient": {"reference": "Patient/fhir-p1"},
                     "code": {"coding": [{"system": "urn:test", "code": "allergy-1"}]},
                 }
@@ -673,6 +693,8 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
                 "resource": {
                     "resourceType": "Condition",
                     "id": "fhir-c1",
+                    "meta": {"versionId": "c1-v1", "lastUpdated": last_updated},
+                    "recordedDate": last_updated,
                     "subject": {"reference": "Patient/fhir-p1"},
                     "encounter": {"reference": "Encounter/fhir-e1"},
                     "code": {"coding": [{"system": "urn:test", "code": "condition-1"}]},
@@ -682,7 +704,7 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
     }
     response = client.post(
         "/api/v1/patient-context/imports/fhir-r4?source_system=synthetic-fhir",
-        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "fhir-six-resource-bundle"},
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "fhir-seven-resource-bundle"},
         json=bundle,
     )
     assert response.status_code == 200, response.text
@@ -694,25 +716,84 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
         assert db.query(Encounter).filter(Encounter.tenant_id == tenant_id).count() == 1
         assert db.query(Medication).filter(Medication.tenant_id == tenant_id).count() == 1
         assert db.query(Observation).filter(Observation.tenant_id == tenant_id).count() == 1
-        assert (
-            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count()
-            == 1
-        )
-        assert (
-            db.query(AllergyIntolerance).filter(AllergyIntolerance.tenant_id == tenant_id).count()
-            == 1
-        )
+        assert db.query(MedicationStatement).filter(
+            MedicationStatement.tenant_id == tenant_id
+        ).count() == 1
+        assert db.query(AllergyIntolerance).filter(
+            AllergyIntolerance.tenant_id == tenant_id
+        ).count() == 1
         assert db.query(Condition).filter(Condition.tenant_id == tenant_id).count() == 1
+
         observation = db.query(Observation).filter(Observation.tenant_id == tenant_id).one()
         condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
         assert observation.encounter_id is not None
         assert condition.encounter_id == observation.encounter_id
-        medication_statement = (
-            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).one()
-        )
+        medication_statement = db.query(MedicationStatement).filter(
+            MedicationStatement.tenant_id == tenant_id
+        ).one()
         assert medication_statement.medication_id is not None
+
+        source_records = db.query(SourceRecord).filter(
+            SourceRecord.tenant_id == tenant_id,
+            SourceRecord.source_system == "synthetic-fhir",
+        ).all()
+        assert len(source_records) == 7
+        by_source = {
+            (row.source_resource_type, row.source_record_id): row for row in source_records
+        }
+        for entry in bundle["entry"]:
+            resource = entry["resource"]
+            record = by_source[(resource["resourceType"], resource["id"])]
+            assert record.source_version_id == resource["meta"]["versionId"]
+            assert record.source_last_updated_at == last_updated
+            assert record.payload_sha256 == digest(resource)
+            assert record.original_payload == resource
+            assert record.transform_version == "m5.1"
+            assert record.received_at is not None
+
+        observation_source = by_source[("Observation", "fhir-o1")]
+        assert observation_source.effective_time == last_updated
+        assert by_source[("MedicationStatement", "fhir-m1")].source_recorded_at == last_updated
+        assert by_source[("AllergyIntolerance", "fhir-a1")].source_recorded_at == last_updated
+        assert by_source[("Condition", "fhir-c1")].source_recorded_at == last_updated
+
+        patient = db.query(Patient).filter(Patient.tenant_id == tenant_id).one()
+        patient_id = patient.id
+        db.add(
+            PatientAccessGrant(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                patient_id=patient_id,
+                site_id=None,
+                subject="test-user-001",
+                status="active",
+            )
+        )
+        db.commit()
     finally:
         db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    timeline = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/timeline",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert timeline.status_code == 200, timeline.text
+    items = timeline.json()["items"]
+    assert {item["resource_type"] for item in items} == {
+        "Encounter",
+        "Observation",
+        "MedicationStatement",
+        "AllergyIntolerance",
+        "Condition",
+    }
+    assert len(items) == 5
+    for item in items:
+        provenance = item["provenance"]
+        assert provenance["source_version_id"]
+        assert provenance["payload_sha256"]
+        assert provenance["transform_version"] == "m5.1"
+        assert provenance["received_at"]
 
 
 def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
@@ -733,6 +814,11 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
         db.close()
 
     app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    csv_row = {
+        "source_record_id": "p-csv",
+        "active": "true",
+        "unexpected_column": "extra",
+    }
     response = client.post(
         "/api/v1/patient-context/imports/csv/Patient?source_system=synthetic-csv",
         headers={
@@ -755,9 +841,19 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
         )
         assert len(flags) == 1
         assert "unexpected_column" in flags[0].reason
+        source = db.query(SourceRecord).filter(
+            SourceRecord.tenant_id == tenant_id,
+            SourceRecord.source_system == "synthetic-csv",
+            SourceRecord.source_resource_type == "Patient",
+            SourceRecord.source_record_id == "p-csv",
+        ).one()
+        assert source.original_payload == csv_row
+        assert source.payload_sha256 == digest(csv_row)
+        assert source.transform_version == "m5.1"
+        assert source.received_at is not None
+        assert source.import_batch_id
     finally:
         db.close()
-
 
 def test_changed_source_version_is_preserved_without_overwriting_projection(client, tenant_id):
     db = admin_session()
@@ -866,3 +962,278 @@ def test_failed_import_is_audited_without_payload_content(client, tenant_id):
         assert event.metadata_json == {}
     finally:
         db.close()
+
+
+
+def test_wrong_m5_role_is_audited_without_importing_payload(client, tenant_id):
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "wrong-role"},
+        json=_envelope(),
+    )
+    assert response.status_code == 403
+    db = admin_session()
+    try:
+        event = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.authorization.denied",
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert event.metadata_json == {}
+        assert db.query(ImportBatch).filter(
+            ImportBatch.tenant_id == tenant_id,
+            ImportBatch.idempotency_key == "wrong-role",
+        ).count() == 0
+    finally:
+        db.close()
+
+
+def test_malformed_import_formats_are_audited_without_payload_content(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+
+    fhir_response = client.post(
+        "/api/v1/patient-context/imports/fhir-r4?source_system=synthetic-fhir",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "bad-fhir"},
+        json={"resourceType": "Bundle", "type": "transaction", "entry": []},
+    )
+    csv_response = client.post(
+        "/api/v1/patient-context/imports/csv/Patient?source_system=synthetic-csv",
+        headers={
+            "X-Tenant-ID": tenant_id,
+            "Idempotency-Key": "bad-csv",
+            "Content-Type": "text/csv",
+        },
+        content="active\ntrue\n",
+    )
+    json_response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "bad-json"},
+        json={
+            "source_system": "synthetic-fixture",
+            "data_classification": "synthetic",
+            "transform_version": "m5.1",
+            "resources": [],
+        },
+    )
+    assert fhir_response.status_code == 422
+    assert csv_response.status_code == 422
+    assert json_response.status_code == 422
+    db = admin_session()
+    try:
+        events = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.import",
+            AuditEvent.outcome == "denied",
+        ).all()
+        assert len(events) == 3
+        assert all(event.resource_id is None and event.metadata_json == {} for event in events)
+    finally:
+        db.close()
+
+
+def test_observation_technical_missing_and_implausible_flags(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    envelope = _envelope()
+    observation = envelope["resources"][0]["payload"]
+    observation.pop("code")
+    observation["valueQuantity"] = {"value": "not-a-number"}
+    observation["effectiveDateTime"] = "2035-02-03T10:00:00"
+    response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "technical-quality"},
+        json=envelope,
+    )
+    assert response.status_code == 200, response.text
+    db = admin_session()
+    try:
+        flags = db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.resource_type == "Observation",
+        ).all()
+        codes = {(flag.flag_code, flag.field_path) for flag in flags}
+        assert ("missing", "code.coding") in codes
+        assert ("implausible", "valueQuantity.value") in codes
+        assert ("implausible", "effective[x]") in codes
+    finally:
+        db.close()
+
+
+def test_patient_source_version_cannot_cross_site_scope(client, tenant_id):
+    from app.db.models import Site
+
+    site_a, site_b = str(uuid4()), str(uuid4())
+    db = admin_session()
+    try:
+        db.add_all(
+            [
+                Site(id=site_a, tenant_id=tenant_id, name="Synthetic Site A", status="active"),
+                Site(id=site_b, tenant_id=tenant_id, name="Synthetic Site B", status="active"),
+                UserMembership(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    site_id=None,
+                    subject="test-user-001",
+                    role="integration_service",
+                    status="active",
+                ),
+            ]
+        )
+        db.commit()
+    finally:
+        db.close()
+    principal = _integration(tenant_id).model_copy(
+        update={"site_ids": frozenset({site_a, site_b})}
+    )
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    first = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={
+            "X-Tenant-ID": tenant_id,
+            "X-Site-ID": site_a,
+            "Idempotency-Key": "site-a-first",
+        },
+        json=_envelope(),
+    )
+    assert first.status_code == 200, first.text
+    changed = _envelope()
+    changed["resources"][1]["payload"]["active"] = False
+    second = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={
+            "X-Tenant-ID": tenant_id,
+            "X-Site-ID": site_b,
+            "Idempotency-Key": "site-b-reimport",
+        },
+        json=changed,
+    )
+    assert second.status_code == 409
+    db = admin_session()
+    try:
+        patient = db.query(Patient).filter(
+            Patient.tenant_id == tenant_id,
+            Patient.source_system == "synthetic-fixture",
+            Patient.source_patient_id == "p-1",
+        ).one()
+        assert patient.site_id == site_a
+        assert db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.flag_code == "conflict",
+        ).count() == 0
+    finally:
+        db.close()
+
+
+def test_tenant_scoped_patient_read_hides_other_tenant_record(client, tenant_id, other_tenant_id):
+    db = admin_session()
+    try:
+        batch_id = str(uuid4())
+        source_id = str(uuid4())
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="clinician",
+                status="active",
+            )
+        )
+        db.add(
+            ImportBatch(
+                id=batch_id,
+                tenant_id=other_tenant_id,
+                site_id=None,
+                actor_sub="integration",
+                source_system="other-tenant-source",
+                import_format="json",
+                schema_version="1.0",
+                transform_version="m5-test",
+                idempotency_key="other-tenant-patient",
+                payload_sha256="1" * 64,
+                status="completed",
+                accepted_count=1,
+                duplicate_count=0,
+                rejected_count=0,
+                correlation_id="tenant-isolation-test",
+            )
+        )
+        db.flush()
+        source = SourceRecord(
+            id=source_id,
+            tenant_id=other_tenant_id,
+            import_batch_id=batch_id,
+            source_system="other-tenant-source",
+            source_resource_type="Patient",
+            source_record_id="foreign-patient",
+            source_version_id="v1",
+            payload_sha256="2" * 64,
+            transform_version="m5-test",
+            original_payload={"resourceType": "Patient", "id": "foreign-patient"},
+        )
+        db.add(source)
+        db.flush()
+        foreign_patient_id = str(uuid4())
+        db.add(
+            Patient(
+                id=foreign_patient_id,
+                tenant_id=other_tenant_id,
+                site_id=None,
+                source_system="other-tenant-source",
+                source_patient_id="foreign-patient",
+                source_record_id=source_id,
+                synthetic=True,
+                resource_data={"resourceType": "Patient", "id": "foreign-patient"},
+            )
+        )
+        db.add(
+            PatientAccessGrant(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                patient_id=foreign_patient_id,
+                site_id=None,
+                subject="test-user-001",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    response = client.get(
+        f"/api/v1/patient-context/patients/{foreign_patient_id}",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert response.status_code == 404
+    assert "foreign-patient" not in response.text

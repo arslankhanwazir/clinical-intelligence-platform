@@ -2,15 +2,17 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.authorization import TenantContext, get_tenant_context, require_roles
+from app.core.authorization import TenantContext, get_tenant_context
 from app.core.config import get_settings
 from app.core.identity import Principal
+from app.core.security import get_current_principal
 from app.db.audit import append_audit_event
 from app.db.models import UserMembership
-from app.db.dependencies import get_tenant_db_session
+from app.db.dependencies import active_memberships, get_tenant_db_session
 from app.patient_context.models import (
     Patient,
     PatientAccessGrant,
@@ -49,37 +51,131 @@ def _source_provenance(db: Session, source_record_id: str) -> dict[str, Any] | N
     }
 
 
-def _execute_import(db: Session, **kwargs: Any) -> dict[str, Any]:
+def _record_import_failure(
+    db: Session,
+    *,
+    tenant_id: str,
+    actor_sub: str,
+    correlation_id: str,
+    outcome: str,
+) -> None:
     try:
-        return import_envelope(db, **kwargs)
-    except HTTPException:
         db.rollback()
         if db.get_bind().dialect.name == "postgresql":
             db.execute(
                 text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
-                {"tenant_id": kwargs["tenant_id"]},
+                {"tenant_id": tenant_id},
             )
         append_audit_event(
             db,
-            tenant_id=kwargs["tenant_id"],
-            actor_sub=kwargs["actor_sub"],
+            tenant_id=tenant_id,
+            actor_sub=actor_sub,
             action="patient_context.import",
             resource_type="ImportBatch",
             resource_id=None,
-            outcome="denied",
-            correlation_id=kwargs["correlation_id"],
+            outcome=outcome,
+            correlation_id=correlation_id,
         )
         db.commit()
+    except Exception:
+        # Preserve the original failure if the audit store itself is unavailable.
+        db.rollback()
+
+
+def _execute_import(db: Session, **kwargs: Any) -> dict[str, Any]:
+    try:
+        return import_envelope(db, **kwargs)
+    except HTTPException:
+        _record_import_failure(
+            db,
+            tenant_id=kwargs["tenant_id"],
+            actor_sub=kwargs["actor_sub"],
+            correlation_id=kwargs["correlation_id"],
+            outcome="denied",
+        )
+        raise
+    except Exception:
+        _record_import_failure(
+            db,
+            tenant_id=kwargs["tenant_id"],
+            actor_sub=kwargs["actor_sub"],
+            correlation_id=kwargs["correlation_id"],
+            outcome="error",
+        )
         raise
 
 
-def _require_synthetic_purpose(principal: Principal) -> None:
+def _audit_denial(
+    db: Session,
+    *,
+    tenant_id: str,
+    principal: Principal,
+    request: Request,
+    action: str,
+) -> None:
+    append_audit_event(
+        db,
+        tenant_id=tenant_id,
+        actor_sub=principal.subject,
+        action=action,
+        resource_type="PatientContextRequest",
+        resource_id=None,
+        outcome="denied",
+        correlation_id=request.state.request_id,
+    )
+    db.commit()
+
+
+def _require_m5_role(*required_roles: str):
+    def dependency(
+        request: Request,
+        tenant: TenantContext = Depends(get_tenant_context),
+        principal: Principal = Depends(get_current_principal),
+        db: Session = Depends(get_tenant_db_session),
+    ) -> Principal:
+        memberships = active_memberships(db, tenant, principal)
+        effective_roles = {membership.role for membership in memberships} & set(principal.roles)
+        if not effective_roles.intersection(required_roles):
+            _audit_denial(
+                db,
+                tenant_id=tenant.tenant_id,
+                principal=principal,
+                request=request,
+                action="patient_context.authorization.denied",
+            )
+            raise HTTPException(status_code=403, detail="Insufficient patient-context role")
+        return principal
+
+    return dependency
+
+
+def _require_synthetic_purpose(
+    principal: Principal,
+    db: Session,
+    tenant: TenantContext,
+    request: Request,
+    action: str,
+) -> None:
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=f"{action}.environment_denied",
+        )
         raise HTTPException(
             status_code=404, detail="M5 synthetic endpoints are disabled outside development"
         )
     if principal.purpose_of_use != "synthetic_development":
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=f"{action}.purpose_denied",
+        )
         raise HTTPException(
             status_code=403, detail="M5 endpoints require synthetic_development purpose"
         )
@@ -87,17 +183,30 @@ def _require_synthetic_purpose(principal: Principal) -> None:
 
 @router.post("/imports/json")
 def import_json(
-    body: ImportEnvelope,
+    body: dict[str, Any],
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("integration_service")),
+    principal: Principal = Depends(_require_m5_role("integration_service")),
     db: Session = Depends(get_tenant_db_session),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.import")
+    try:
+        envelope = ImportEnvelope.model_validate(body)
+    except ValidationError as exc:
+        _record_import_failure(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            correlation_id=request.state.request_id,
+            outcome="denied",
+        )
+        raise HTTPException(
+            status_code=422, detail="Patient-context import envelope is invalid"
+        ) from exc
     return _execute_import(
         db,
-        envelope=body,
+        envelope=envelope,
         tenant_id=tenant.tenant_id,
         site_id=tenant.site_id,
         actor_sub=principal.subject,
@@ -113,12 +222,22 @@ def import_fhir(
     request: Request,
     source_system: str,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("integration_service")),
+    principal: Principal = Depends(_require_m5_role("integration_service")),
     db: Session = Depends(get_tenant_db_session),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    _require_synthetic_purpose(principal)
-    envelope = fhir_envelope(body, source_system)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.import")
+    try:
+        envelope = fhir_envelope(body, source_system)
+    except (HTTPException, ValidationError):
+        _record_import_failure(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            correlation_id=request.state.request_id,
+            outcome="denied",
+        )
+        raise
     return _execute_import(
         db,
         envelope=envelope,
@@ -137,19 +256,43 @@ async def import_csv(
     request: Request,
     source_system: str,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("integration_service")),
+    principal: Principal = Depends(_require_m5_role("integration_service")),
     db: Session = Depends(get_tenant_db_session),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.import")
     raw = await request.body()
     if len(raw) > 2_000_000:
+        _record_import_failure(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            correlation_id=request.state.request_id,
+            outcome="denied",
+        )
         raise HTTPException(status_code=413, detail="CSV upload exceeds 2 MB")
     try:
         content = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
+        _record_import_failure(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            correlation_id=request.state.request_id,
+            outcome="denied",
+        )
         raise HTTPException(status_code=422, detail="CSV must be UTF-8 encoded") from exc
-    envelope = csv_envelope(content, resource_type, source_system)
+    try:
+        envelope = csv_envelope(content, resource_type, source_system)
+    except (HTTPException, ValidationError):
+        _record_import_failure(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            correlation_id=request.state.request_id,
+            outcome="denied",
+        )
+        raise
     return _execute_import(
         db,
         envelope=envelope,
@@ -167,10 +310,10 @@ def get_patient(
     patient_id: UUID,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("clinician")),
+    principal: Principal = Depends(_require_m5_role("clinician")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.read")
     from app.patient_context.service import read_patient_context
 
     try:
@@ -213,10 +356,10 @@ def get_patient_timeline(
     patient_id: UUID,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("clinician")),
+    principal: Principal = Depends(_require_m5_role("clinician")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.timeline.read")
     from sqlalchemy import select
     from app.patient_context.models import Patient
     from app.patient_context.models import (
@@ -324,10 +467,31 @@ def set_freshness_policy(
     body: FreshnessPolicyRequest,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("tenant_admin")),
+    principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.freshness_policy.set")
+    tenant_admin_membership = db.scalar(
+        select(UserMembership.id).where(
+            UserMembership.tenant_id == tenant.tenant_id,
+            UserMembership.site_id.is_(None),
+            UserMembership.subject == principal.subject,
+            UserMembership.role == "tenant_admin",
+            UserMembership.status == "active",
+        )
+    )
+    if tenant_admin_membership is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.freshness_policy.authorization_denied",
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Tenant-wide freshness policy requires a tenant-level administrator",
+        )
     policy = db.scalar(
         select(SourceFreshnessPolicy).where(
             SourceFreshnessPolicy.tenant_id == tenant.tenant_id,
@@ -379,10 +543,10 @@ def create_patient_access_grant(
     body: AccessGrantRequest,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("tenant_admin")),
+    principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.access_grant.create")
     patient = db.scalar(
         select(Patient).where(
             Patient.id == str(patient_id),
@@ -456,10 +620,10 @@ def revoke_patient_access_grant(
     grant_id: UUID,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_roles("tenant_admin")),
+    principal: Principal = Depends(_require_m5_role("tenant_admin")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    _require_synthetic_purpose(principal)
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.access_grant.revoke")
     grant = db.scalar(
         select(PatientAccessGrant).where(
             PatientAccessGrant.id == str(grant_id),

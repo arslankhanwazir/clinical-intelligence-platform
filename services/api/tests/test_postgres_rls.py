@@ -1,9 +1,24 @@
 import pytest
 from uuid import uuid4
+
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy import select, text
 
 from app.db.models import Tenant
-from app.patient_context.models import ImportBatch
+from app.patient_context.models import (
+    AllergyIntolerance,
+    Condition,
+    DataQualityFlag,
+    Encounter,
+    ImportBatch,
+    Medication,
+    MedicationStatement,
+    Observation,
+    Patient,
+    PatientAccessGrant,
+    SourceFreshnessPolicy,
+    SourceRecord,
+)
 from app.db.session import SessionLocal, engine
 from conftest import admin_session, tenant_scoped_session
 
@@ -121,5 +136,271 @@ def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id)
             select(ImportBatch.tenant_id).where(ImportBatch.source_system == "synthetic-rls-test")
         ).all()
         assert visible == [tenant_id]
+    finally:
+        scoped.close()
+
+
+def _seed_complete_m5_context(db, tenant_id: str, suffix: str):
+    batch_id = str(uuid4())
+    db.add(
+        ImportBatch(
+            id=batch_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            actor_sub=f"synthetic-{suffix}",
+            source_system=f"synthetic-rls-{suffix}",
+            import_format="json",
+            schema_version="1.0",
+            transform_version="m5-rls-test",
+            idempotency_key=f"m5-rls-{suffix}",
+            payload_sha256=("a" if suffix == "a" else "b") * 64,
+            status="completed",
+            accepted_count=7,
+            duplicate_count=0,
+            rejected_count=0,
+            correlation_id=f"m5-rls-{suffix}",
+        )
+    )
+    db.flush()
+
+    def add_source(kind: str, external_id: str) -> str:
+        source_id = str(uuid4())
+        db.add(
+            SourceRecord(
+                id=source_id,
+                tenant_id=tenant_id,
+                import_batch_id=batch_id,
+                source_system=f"synthetic-rls-{suffix}",
+                source_resource_type=kind,
+                source_record_id=external_id,
+                source_version_id="v1",
+                payload_sha256=("a" if suffix == "a" else "b") * 64,
+                transform_version="m5-rls-test",
+                original_payload={"resourceType": kind, "id": external_id},
+            )
+        )
+        db.flush()
+        return source_id
+
+    patient_id = str(uuid4())
+    patient_source_id = add_source("Patient", f"patient-{suffix}")
+    db.add(
+        Patient(
+            id=patient_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_patient_id=f"patient-{suffix}",
+            source_record_id=patient_source_id,
+            synthetic=True,
+            resource_data={"resourceType": "Patient", "id": f"patient-{suffix}"},
+        )
+    )
+    db.flush()
+
+    encounter_id = str(uuid4())
+    encounter_source_id = add_source("Encounter", f"encounter-{suffix}")
+    db.add(
+        Encounter(
+            id=encounter_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=encounter_source_id,
+            patient_id=patient_id,
+            status="finished",
+            period_start="2026-01-01T00:00:00+00:00",
+            period_end=None,
+            resource_data={"resourceType": "Encounter", "id": f"encounter-{suffix}"},
+        )
+    )
+    db.flush()
+
+    observation_id = str(uuid4())
+    observation_source_id = add_source("Observation", f"observation-{suffix}")
+    db.add(
+        Observation(
+            id=observation_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=observation_source_id,
+            patient_id=patient_id,
+            encounter_id=encounter_id,
+            code_system="urn:test",
+            code="observation-code",
+            effective_at="2026-01-01T00:00:00+00:00",
+            value_data={"value": 120, "unit": "unit-x"},
+            original_unit="unit-x",
+            normalized_value=None,
+            normalized_unit=None,
+            resource_data={"resourceType": "Observation", "id": f"observation-{suffix}"},
+        )
+    )
+
+    medication_id = str(uuid4())
+    medication_source_id = add_source("Medication", f"medication-{suffix}")
+    db.add(
+        Medication(
+            id=medication_id,
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=medication_source_id,
+            resource_data={"resourceType": "Medication", "id": f"medication-{suffix}"},
+        )
+    )
+    db.flush()
+
+    medication_statement_source_id = add_source(
+        "MedicationStatement", f"medication-statement-{suffix}"
+    )
+    db.add(
+        MedicationStatement(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=medication_statement_source_id,
+            patient_id=patient_id,
+            encounter_id=encounter_id,
+            medication_id=medication_id,
+            status="active",
+            effective_start="2026-01-01",
+            effective_end=None,
+            resource_data={
+                "resourceType": "MedicationStatement",
+                "id": f"medication-statement-{suffix}",
+            },
+        )
+    )
+
+    allergy_source_id = add_source("AllergyIntolerance", f"allergy-{suffix}")
+    db.add(
+        AllergyIntolerance(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=allergy_source_id,
+            patient_id=patient_id,
+            resource_data={"resourceType": "AllergyIntolerance", "id": f"allergy-{suffix}"},
+        )
+    )
+
+    condition_source_id = add_source("Condition", f"condition-{suffix}")
+    db.add(
+        Condition(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system=f"synthetic-rls-{suffix}",
+            source_record_id=condition_source_id,
+            patient_id=patient_id,
+            encounter_id=encounter_id,
+            resource_data={"resourceType": "Condition", "id": f"condition-{suffix}"},
+        )
+    )
+
+    db.add(
+        PatientAccessGrant(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            patient_id=patient_id,
+            site_id=None,
+            subject=f"clinician-{suffix}",
+            status="active",
+        )
+    )
+    db.add(
+        DataQualityFlag(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            patient_id=patient_id,
+            source_record_id=observation_source_id,
+            resource_type="Observation",
+            resource_internal_id=observation_id,
+            flag_code="missing",
+            field_path="code.coding",
+            reason="Synthetic RLS test flag",
+            source_refs=[f"observation-{suffix}"],
+            policy_version="m5-rls-test",
+        )
+    )
+    db.add(
+        SourceFreshnessPolicy(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            source_system=f"synthetic-rls-{suffix}",
+            resource_type="Observation",
+            max_age_seconds=3600,
+            policy_version="m5-rls-test",
+            active=True,
+            updated_by=f"tenant-admin-{suffix}",
+        )
+    )
+    db.flush()
+    return patient_id
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
+)
+def test_every_m5_table_hides_other_tenant_rows_and_rejects_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    db = admin_session()
+    try:
+        foreign_patient_id = _seed_complete_m5_context(db, other_tenant_id, "b")
+        _seed_complete_m5_context(db, tenant_id, "a")
+        db.commit()
+    finally:
+        db.close()
+
+    models = [
+        ImportBatch,
+        SourceRecord,
+        Patient,
+        Encounter,
+        Observation,
+        Medication,
+        MedicationStatement,
+        AllergyIntolerance,
+        Condition,
+        PatientAccessGrant,
+        DataQualityFlag,
+        SourceFreshnessPolicy,
+    ]
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        for model in models:
+            visible_tenants = set(scoped.scalars(select(model.tenant_id)).all())
+            assert visible_tenants == {tenant_id}, model.__tablename__
+        hidden_patient = scoped.scalar(
+            select(Patient.id).where(Patient.id == foreign_patient_id)
+        )
+        assert hidden_patient is None
+
+        denied_batch = ImportBatch(
+            id=str(uuid4()),
+            tenant_id=other_tenant_id,
+            site_id=None,
+            actor_sub="cross-tenant-attempt",
+            source_system="synthetic-cross-tenant-attempt",
+            import_format="json",
+            schema_version="1.0",
+            transform_version="m5-test",
+            idempotency_key="cross-tenant-write",
+            payload_sha256="c" * 64,
+            status="completed",
+            accepted_count=0,
+            duplicate_count=0,
+            rejected_count=0,
+            correlation_id="cross-tenant-write",
+        )
+        scoped.add(denied_batch)
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
     finally:
         scoped.close()

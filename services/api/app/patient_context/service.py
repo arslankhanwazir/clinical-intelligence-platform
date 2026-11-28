@@ -3,7 +3,7 @@ import hashlib
 import io
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from uuid import uuid4
 
@@ -101,7 +101,7 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
         meta_value = resource.get("meta")
         meta: dict[str, Any] = meta_value if isinstance(meta_value, dict) else {}
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
-        recorded = resource.get("recordedDate") or resource.get("dateAsserted")
+        recorded = resource.get("recordedDate") or resource.get("dateAsserted") or resource.get("issued")
         resources.append(
             ImportResource(
                 resource_type=kind,
@@ -173,7 +173,13 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
         "effective_time",
     }
     resources: list[ImportResource] = []
+    if len(reader.fieldnames) != len(set(reader.fieldnames)):
+        raise HTTPException(status_code=422, detail="CSV column names must be unique")
     for row in reader:
+        if None in row:
+            raise HTTPException(
+                status_code=422, detail="CSV row contains more values than the header"
+            )
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
             raise HTTPException(status_code=422, detail="CSV source_record_id must not be blank")
@@ -379,9 +385,7 @@ def _quality_flags(
 ) -> list[DataQualityFlag]:
     flags: list[DataQualityFlag] = []
     if item.resource_type == "Observation":
-        code = item.payload.get("code")
-        codings = code.get("coding") if isinstance(code, dict) else None
-        if not isinstance(codings, list) or not codings:
+        def add_observation_flag(flag_code: str, field_path: str, reason: str) -> None:
             flags.append(
                 DataQualityFlag(
                     id=str(uuid4()),
@@ -389,30 +393,78 @@ def _quality_flags(
                     patient_id=patient_id,
                     source_record_id=source_record_id,
                     resource_type=item.resource_type,
-                    flag_code="missing",
-                    field_path="code.coding",
-                    reason="FHIR Observation code coding is absent",
+                    flag_code=flag_code,
+                    field_path=field_path,
+                    reason=reason,
                     source_refs=[source_id],
                     policy_version=TRANSFORM_VERSION,
                 )
             )
+
+        code = item.payload.get("code")
+        codings = code.get("coding") if isinstance(code, dict) else None
+        if not isinstance(codings, list) or not codings:
+            add_observation_flag(
+                "missing", "code.coding", "FHIR Observation code coding is absent"
+            )
+
+        value_fields = (
+            "valueQuantity",
+            "valueString",
+            "valueCodeableConcept",
+            "valueBoolean",
+            "valueInteger",
+            "valueRange",
+            "valueRatio",
+            "valueSampledData",
+            "valueTime",
+            "valueDateTime",
+            "valuePeriod",
+        )
+        if not any(
+            field in item.payload and item.payload[field] is not None for field in value_fields
+        ):
+            add_observation_flag(
+                "missing", "value[x]", "FHIR Observation has no supported value[x] field"
+            )
+
         quantity = item.payload.get("valueQuantity")
         if isinstance(quantity, dict):
-            number = quantity.get("value")
-            if isinstance(number, float) and not math.isfinite(number):
-                flags.append(
-                    DataQualityFlag(
-                        id=str(uuid4()),
-                        tenant_id=tenant_id,
-                        patient_id=patient_id,
-                        source_record_id=source_record_id,
-                        resource_type=item.resource_type,
-                        flag_code="implausible",
-                        field_path="valueQuantity.value",
-                        reason="Non-finite numeric value",
-                        source_refs=[source_id],
-                        policy_version=TRANSFORM_VERSION,
+            if "value" not in quantity:
+                add_observation_flag(
+                    "missing", "valueQuantity.value", "FHIR Quantity value is absent"
+                )
+            else:
+                number = quantity.get("value")
+                if (
+                    isinstance(number, bool)
+                    or not isinstance(number, (int, float))
+                    or not math.isfinite(number)
+                ):
+                    add_observation_flag(
+                        "implausible",
+                        "valueQuantity.value",
+                        "FHIR Quantity value is not a finite JSON number",
                     )
+
+        effective = (
+            item.payload.get("effectiveDateTime")
+            or item.payload.get("effectivePeriod")
+            or item.effective_time
+        )
+        if isinstance(effective, str) and "T" in effective:
+            parsed_effective = _effective_timestamp(item)
+            if parsed_effective is None:
+                add_observation_flag(
+                    "implausible",
+                    "effective[x]",
+                    "Timestamp contains a time but is invalid or has no explicit timezone",
+                )
+            elif parsed_effective > datetime.now(timezone.utc) + timedelta(minutes=5):
+                add_observation_flag(
+                    "implausible",
+                    "effective[x]",
+                    "Observation effective timestamp is in the future",
                 )
     unmapped_columns = item.payload.get("_unmapped_columns")
     if isinstance(unmapped_columns, list) and unmapped_columns:
@@ -708,13 +760,19 @@ def import_envelope(
         if prior_version_id is not None:
             existing_patient_id = None
             if item.resource_type == "Patient":
-                existing_patient_id = db.scalar(
-                    select(Patient.id).where(
+                existing_patient = db.scalar(
+                    select(Patient).where(
                         Patient.tenant_id == tenant_id,
                         Patient.source_system == envelope.source_system,
                         Patient.source_patient_id == source_id,
                     )
                 )
+                if existing_patient is not None and existing_patient.site_id != site_id:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Patient source identity is already assigned to a different site",
+                    )
+                existing_patient_id = existing_patient.id if existing_patient is not None else None
             else:
                 patient_source_id = _patient_source_id(item)
                 existing_patient_id = _extract_patient_id(
@@ -1114,9 +1172,12 @@ def read_patient_context(
             "source_record_id_external": source.source_record_id if source else None,
             "source_version_id": source.source_version_id if source else None,
             "source_last_updated_at": source.source_last_updated_at if source else None,
+            "source_recorded_at": source.source_recorded_at if source else None,
+            "effective_time": source.effective_time if source else None,
             "received_at": source.received_at.isoformat() if source else None,
             "payload_sha256": source.payload_sha256 if source else None,
             "transform_version": source.transform_version if source else None,
+            "import_batch_id": source.import_batch_id if source else None,
         },
         "data_quality": [
             {
