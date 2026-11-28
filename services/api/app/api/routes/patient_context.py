@@ -1,0 +1,145 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, UploadFile, File
+from sqlalchemy.orm import Session
+
+from app.core.authorization import TenantContext, get_tenant_context, require_roles
+from app.core.identity import Principal
+from app.db.dependencies import get_tenant_db_session
+from app.patient_context.schemas import ImportEnvelope
+from app.patient_context.service import csv_envelope, fhir_envelope, import_envelope, read_patient_context
+
+router = APIRouter(prefix="/api/v1/patient-context", tags=["patient-context"])
+
+
+def _require_synthetic_purpose(principal: Principal) -> None:
+    if principal.purpose_of_use != "synthetic_development":
+        raise HTTPException(status_code=403, detail="M5 endpoints require synthetic_development purpose")
+
+
+@router.post("/imports/json")
+def import_json(
+    body: ImportEnvelope,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("integration_service")),
+    db: Session = Depends(get_tenant_db_session),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    _require_synthetic_purpose(principal)
+    return import_envelope(
+        db, envelope=body, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
+        actor_sub=principal.subject, correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "", import_format="json",
+    )
+
+
+@router.post("/imports/fhir-r4")
+def import_fhir(
+    body: dict,
+    request: Request,
+    source_system: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("integration_service")),
+    db: Session = Depends(get_tenant_db_session),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    _require_synthetic_purpose(principal)
+    envelope = fhir_envelope(body, source_system)
+    return import_envelope(
+        db, envelope=envelope, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
+        actor_sub=principal.subject, correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "", import_format="fhir-r4",
+    )
+
+
+@router.post("/imports/csv/{resource_type}")
+async def import_csv(
+    resource_type: str,
+    request: Request,
+    source_system: str,
+    file: UploadFile = File(...),
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("integration_service")),
+    db: Session = Depends(get_tenant_db_session),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    _require_synthetic_purpose(principal)
+    if file.content_type not in {"text/csv", "application/csv", "application/vnd.ms-excel"}:
+        raise HTTPException(status_code=415, detail="CSV content type is required")
+    raw = await file.read(2_000_001)
+    if len(raw) > 2_000_000:
+        raise HTTPException(status_code=413, detail="CSV upload exceeds 2 MB")
+    try:
+        content = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=422, detail="CSV must be UTF-8 encoded") from exc
+    envelope = csv_envelope(content, resource_type, source_system)
+    return import_envelope(
+        db, envelope=envelope, tenant_id=tenant.tenant_id, site_id=tenant.site_id,
+        actor_sub=principal.subject, correlation_id=request.state.request_id,
+        idempotency_key=idempotency_key or "", import_format="csv",
+    )
+
+
+@router.get("/patients/{patient_id}")
+def get_patient(
+    patient_id: UUID,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    _require_synthetic_purpose(principal)
+    from app.patient_context.service import read_patient_context
+    return read_patient_context(
+        db, tenant_id=tenant.tenant_id, patient_id=str(patient_id),
+        subject=principal.subject, site_id=tenant.site_id,
+    )
+
+
+@router.get("/patients/{patient_id}/timeline")
+def get_patient_timeline(
+    patient_id: UUID,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    _require_synthetic_purpose(principal)
+    from sqlalchemy import select
+    from app.patient_context.models import (
+        Encounter, Observation, MedicationStatement, AllergyIntolerance, Condition, PatientAccessGrant
+    )
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    grant = db.scalar(select(PatientAccessGrant).where(
+        PatientAccessGrant.tenant_id == tenant.tenant_id,
+        PatientAccessGrant.patient_id == str(patient_id),
+        PatientAccessGrant.subject == principal.subject,
+        PatientAccessGrant.status == "active",
+        (PatientAccessGrant.valid_from.is_(None) | (PatientAccessGrant.valid_from <= now)),
+        (PatientAccessGrant.valid_until.is_(None) | (PatientAccessGrant.valid_until > now)),
+        PatientAccessGrant.site_id == tenant.site_id if tenant.site_id else PatientAccessGrant.site_id.is_(None),
+    ))
+    if grant is None:
+        raise HTTPException(status_code=404, detail="Patient context is unavailable")
+    result = []
+    for model, kind, date_field in [
+        (Encounter, "Encounter", "period_start"),
+        (Observation, "Observation", "effective_at"),
+        (MedicationStatement, "MedicationStatement", "effective_start"),
+        (AllergyIntolerance, "AllergyIntolerance", None),
+        (Condition, "Condition", None),
+    ]:
+        rows = db.scalars(select(model).where(
+            model.tenant_id == tenant.tenant_id, model.patient_id == str(patient_id),
+            model.site_id == tenant.site_id if tenant.site_id else model.site_id.is_(None),
+        )).all()
+        for row in rows:
+            result.append({
+                "resource_type": kind, "resource_id": row.id,
+                "effective_time": getattr(row, date_field) if date_field else None,
+                "source_record_id": row.source_record_id,
+                "resource_data": row.resource_data,
+            })
+    result.sort(key=lambda row: row["effective_time"] or "", reverse=True)
+    return {"patient_id": str(patient_id), "items": result}
