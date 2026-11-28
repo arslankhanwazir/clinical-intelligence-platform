@@ -758,6 +758,7 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
     finally:
         db.close()
 
+
 def test_changed_source_version_is_preserved_without_overwriting_projection(client, tenant_id):
     db = admin_session()
     try:
