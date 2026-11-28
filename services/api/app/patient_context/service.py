@@ -376,7 +376,7 @@ def import_envelope(
         db.add(source)
         db.flush()
         source_ids[f"{item.resource_type}/{source_id}"] = source_record_id
-        quality_patient_id = patient_id
+        quality_patient_id: str | None = None
         if item.resource_type == "Patient":
             patient = db.scalar(
                 select(Patient).where(
@@ -408,6 +408,7 @@ def import_envelope(
             patient_id = _extract_patient_id(
                 db, tenant_id, envelope.source_system, patient_source_id
             )
+            quality_patient_id = patient_id
             if item.resource_type == "Encounter":
                 encounter_projection = db.scalar(
                     select(Encounter).where(
