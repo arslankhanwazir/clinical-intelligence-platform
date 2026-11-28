@@ -583,7 +583,6 @@ def test_tenant_admin_can_configure_source_freshness_policy(client, tenant_id):
     assert response.json()["max_age_seconds"] == 3600
 
 
-
 def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, tenant_id):
     from app.patient_context.models import (
         AllergyIntolerance,
@@ -686,8 +685,14 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
         assert db.query(Patient).filter(Patient.tenant_id == tenant_id).count() == 1
         assert db.query(Encounter).filter(Encounter.tenant_id == tenant_id).count() == 1
         assert db.query(Observation).filter(Observation.tenant_id == tenant_id).count() == 1
-        assert db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count() == 1
-        assert db.query(AllergyIntolerance).filter(AllergyIntolerance.tenant_id == tenant_id).count() == 1
+        assert (
+            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count()
+            == 1
+        )
+        assert (
+            db.query(AllergyIntolerance).filter(AllergyIntolerance.tenant_id == tenant_id).count()
+            == 1
+        )
         assert db.query(Condition).filter(Condition.tenant_id == tenant_id).count() == 1
         observation = db.query(Observation).filter(Observation.tenant_id == tenant_id).one()
         condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
@@ -727,10 +732,14 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
     assert response.status_code == 200, response.text
     db = admin_session()
     try:
-        flags = db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.flag_code == "unmapped",
-        ).all()
+        flags = (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "unmapped",
+            )
+            .all()
+        )
         assert len(flags) == 1
         assert "unexpected_column" in flags[0].reason
     finally:
