@@ -249,7 +249,6 @@ def test_fhir_bundle_rejects_transaction_and_external_reference():
         )
 
 
-
 def test_source_record_snapshots_reject_update_and_delete(tenant_id):
     db = admin_session()
     try:
