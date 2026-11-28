@@ -31,9 +31,9 @@
 
 ## Verification evidence
 
-- Latest code head 6783bba passed all three NORTHSTAR API CI jobs: Ruff format/lint, Mypy, pip-audit, SQLite migration/API tests, and PostgreSQL 16 restricted-role/RLS security tests.
-- Gitleaks repository-history scan also passed on head 6783bba.
-- GitHub Actions API run 46178609768 and Secret scan run 46178609778 completed successfully.
+- Latest code head 5af8f01 passed all three NORTHSTAR API CI jobs: Ruff format/lint, Mypy, pip-audit, SQLite migration/API tests, and PostgreSQL 16 restricted-role/RLS security tests.
+- Gitleaks repository-history scan also passed on head 5af8f01.
+- GitHub Actions API run 46178721665 and Secret scan run 46178721687 completed successfully.
 - Passing CI is necessary but not sufficient for M5 exit.
 
 ## M5 exit decision
