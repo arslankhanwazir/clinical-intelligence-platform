@@ -435,9 +435,7 @@ def import_envelope(
             elif item.resource_type == "Observation":
                 code_system, code = _first_coding(raw.get("code"))
                 quantity: dict[str, Any] = (
-                    raw.get("valueQuantity")
-                    if isinstance(raw.get("valueQuantity"), dict)
-                    else {}
+                    raw.get("valueQuantity") if isinstance(raw.get("valueQuantity"), dict) else {}
                 )
                 effective = (
                     raw.get("effectiveDateTime")
