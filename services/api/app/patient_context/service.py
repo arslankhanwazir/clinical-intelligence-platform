@@ -149,6 +149,11 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
                 payload[key] = value
         if resource_type != "Patient":
             payload["patient_source_record_id"] = row.get("patient_source_record_id")
+        unmapped_columns = sorted(
+            set(row) - technical_columns - allowed_columns[resource_type]
+        )
+        if unmapped_columns:
+            payload["_unmapped_columns"] = unmapped_columns
         resources.append(
             ImportResource(
                 resource_type=cast(ResourceType, resource_type),
@@ -249,6 +254,22 @@ def _quality_flags(
                         policy_version=TRANSFORM_VERSION,
                     )
                 )
+    unmapped_columns = item.payload.get("_unmapped_columns")
+    if isinstance(unmapped_columns, list) and unmapped_columns:
+        flags.append(
+            DataQualityFlag(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                patient_id=patient_id,
+                source_record_id=source_record_id,
+                resource_type=item.resource_type,
+                flag_code="unmapped",
+                field_path=None,
+                reason="CSV columns have no configured canonical mapping: " + ", ".join(str(v) for v in unmapped_columns[:20]),
+                source_refs=[source_id],
+                policy_version=TRANSFORM_VERSION,
+            )
+        )
     return flags
 
 
@@ -446,7 +467,10 @@ def import_envelope(
     db.flush()
 
     # Patient records are inserted first so Bundle order cannot cause forward-reference failures.
-    ordered = sorted(envelope.resources, key=lambda r: 0 if r.resource_type == "Patient" else 1)
+    ordered = sorted(
+        envelope.resources,
+        key=lambda r: 0 if r.resource_type == "Patient" else 1 if r.resource_type == "Encounter" else 2,
+    )
     source_ids: dict[str, str] = {}
     accepted = 0
     duplicates = 0
@@ -534,6 +558,28 @@ def import_envelope(
                 db, tenant_id, envelope.source_system, patient_source_id
             )
             quality_patient_id = patient_id
+            encounter_id = None
+            encounter_reference = raw.get("encounter") or raw.get("context")
+            if isinstance(encounter_reference, dict):
+                reference = encounter_reference.get("reference")
+                if isinstance(reference, str):
+                    if reference.startswith(("http://", "https://", "//")):
+                        raise HTTPException(status_code=422, detail="External FHIR encounter references are not fetched")
+                    parts = reference.split("/")
+                    if len(parts) != 2 or parts[0] != "Encounter":
+                        raise HTTPException(status_code=422, detail="Encounter reference must be Encounter/id")
+                    encounter_projection = db.scalar(
+                        select(Encounter)
+                        .join(SourceRecord, SourceRecord.id == Encounter.source_record_id)
+                        .where(
+                            Encounter.tenant_id == tenant_id,
+                            Encounter.source_system == envelope.source_system,
+                            SourceRecord.source_record_id == parts[1],
+                        )
+                    )
+                    if encounter_projection is None or encounter_projection.patient_id != patient_id:
+                        raise HTTPException(status_code=422, detail="Encounter reference is unresolved or belongs to another Patient")
+                    encounter_id = encounter_projection.id
             if item.resource_type == "Encounter":
                 encounter_projection = db.scalar(
                     select(Encounter).where(
@@ -582,7 +628,7 @@ def import_envelope(
                     source_system=envelope.source_system,
                     source_record_id=source_record_id,
                     patient_id=patient_id,
-                    encounter_id=None,
+                    encounter_id=encounter_id,
                     code_system=code_system,
                     code=code,
                     effective_at=str(effective) if effective is not None else None,
@@ -615,7 +661,7 @@ def import_envelope(
                     source_system=envelope.source_system,
                     source_record_id=source_record_id,
                     patient_id=patient_id,
-                    encounter_id=None,
+                    encounter_id=encounter_id,
                     status=raw.get("status"),
                     effective_start=period.get("start") or raw.get("effectiveDateTime"),
                     effective_end=period.get("end"),
@@ -661,7 +707,7 @@ def import_envelope(
                     source_system=envelope.source_system,
                     source_record_id=source_record_id,
                     patient_id=patient_id,
-                    encounter_id=None,
+                    encounter_id=encounter_id,
                     resource_data=raw,
                 )
                 if condition_projection:
