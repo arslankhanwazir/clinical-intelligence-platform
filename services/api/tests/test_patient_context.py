@@ -1305,7 +1305,6 @@ def test_tenant_scoped_patient_read_hides_other_tenant_record(client, tenant_id,
     assert "foreign-patient" not in response.text
 
 
-
 def test_site_admin_cannot_set_tenant_wide_freshness_policy(client, tenant_id):
     from app.db.models import Site
 
@@ -1327,9 +1326,9 @@ def test_site_admin_cannot_set_tenant_wide_freshness_policy(client, tenant_id):
     finally:
         db.close()
 
-    principal = principal_for(
-        tenant_id, {"tenant_admin"}, site_ids={site_id}
-    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    principal = principal_for(tenant_id, {"tenant_admin"}, site_ids={site_id}).model_copy(
+        update={"purpose_of_use": "synthetic_development"}
+    )
     app.dependency_overrides[get_current_principal] = lambda: principal
     response = client.put(
         "/api/v1/patient-context/policies/freshness",
@@ -1345,14 +1344,21 @@ def test_site_admin_cannot_set_tenant_wide_freshness_policy(client, tenant_id):
     assert response.status_code == 403
     db = admin_session()
     try:
-        assert db.query(SourceFreshnessPolicy).filter(
-            SourceFreshnessPolicy.tenant_id == tenant_id
-        ).count() == 0
-        event = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.freshness_policy.authorization_denied",
-            AuditEvent.outcome == "denied",
-        ).one()
+        assert (
+            db.query(SourceFreshnessPolicy)
+            .filter(SourceFreshnessPolicy.tenant_id == tenant_id)
+            .count()
+            == 0
+        )
+        event = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.freshness_policy.authorization_denied",
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert event.metadata_json == {}
     finally:
         db.close()
@@ -1437,9 +1443,9 @@ def test_patient_access_grant_rejects_clinician_outside_patient_site(client, ten
     finally:
         db.close()
 
-    principal = principal_for(
-        tenant_id, {"tenant_admin"}, site_ids={site_id}
-    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    principal = principal_for(tenant_id, {"tenant_admin"}, site_ids={site_id}).model_copy(
+        update={"purpose_of_use": "synthetic_development"}
+    )
     app.dependency_overrides[get_current_principal] = lambda: principal
     response = client.post(
         f"/api/v1/patient-context/patients/{patient_id}/access-grants",
@@ -1449,15 +1455,24 @@ def test_patient_access_grant_rejects_clinician_outside_patient_site(client, ten
     assert response.status_code == 422
     db = admin_session()
     try:
-        assert db.query(PatientAccessGrant).filter(
-            PatientAccessGrant.tenant_id == tenant_id,
-            PatientAccessGrant.patient_id == patient_id,
-        ).count() == 0
-        event = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.access_grant.target_membership_denied",
-            AuditEvent.outcome == "denied",
-        ).one()
+        assert (
+            db.query(PatientAccessGrant)
+            .filter(
+                PatientAccessGrant.tenant_id == tenant_id,
+                PatientAccessGrant.patient_id == patient_id,
+            )
+            .count()
+            == 0
+        )
+        event = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.access_grant.target_membership_denied",
+                AuditEvent.outcome == "denied",
+            )
+            .one()
+        )
         assert event.metadata_json == {}
     finally:
         db.close()
