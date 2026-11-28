@@ -26,9 +26,11 @@
 - Gitleaks reported no leaks in the repository-history scan.
 - PR #9 merged to `main` as `6920efa` on 28 November 2026.
 
-## Engineering pipeline alignment configured; PR verification pending
+## Engineering pipeline alignment — passed and merged
 
-- The M4 closeout adds pinned Ruff 0.17.6 formatting/lint checks, Mypy 2.4.1 application type checking and pip-audit 2.10.1 dependency scanning to the API CI workflow. Local checks are run by the closeout script. The new PR must pass this quality job plus the existing SQLite, restricted-role PostgreSQL and Gitleaks jobs before M5 starts. Mypy checks application code and function bodies; absent third-party stubs are treated as missing imports, while application-code type errors remain failures.
+- PR #10 (`chore: complete M4 API quality gates`, head `a7ff9c6`) passed Ruff formatting/lint, Mypy application type checking, pip-audit, SQLite tests, PostgreSQL 16 restricted-role RLS/security tests and Gitleaks repository-history scan.
+- PR #10 merged into `main` on 2026-11-28 as `c4f2da6`.
+- The API quality workflow runs pinned Ruff 0.17.6, Mypy 2.4.1 and pip-audit 2.10.1. Mypy checks application code and function bodies; absent third-party stubs are treated as missing imports, while application-code type errors remain failures.
 
 ## Known limits / separate pre-PHI gates
 
