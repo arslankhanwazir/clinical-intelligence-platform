@@ -150,7 +150,11 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
         if resource_type != "Patient":
             payload["patient_source_record_id"] = row.get("patient_source_record_id")
         unmapped_columns = sorted(
-            set(row) - technical_columns - allowed_columns[resource_type]
+            key
+            for key in row
+            if isinstance(key, str)
+            and key not in technical_columns
+            and key not in allowed_columns[resource_type]
         )
         if unmapped_columns:
             payload["_unmapped_columns"] = unmapped_columns
