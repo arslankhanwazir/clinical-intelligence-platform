@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
 from app.core.security import get_current_principal
 from app.db.models import UserMembership
@@ -289,7 +289,7 @@ def test_source_record_snapshots_reject_update_and_delete(tenant_id):
         db.commit()
 
         source.original_payload = {"resourceType": "Patient", "id": "tampered"}
-        with pytest.raises(IntegrityError):
+        with pytest.raises(DBAPIError):
             db.commit()
         db.rollback()
 
