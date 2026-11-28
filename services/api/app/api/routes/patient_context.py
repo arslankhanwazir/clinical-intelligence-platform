@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -172,7 +173,7 @@ def get_patient_timeline(
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     result = []
-    models: list[tuple[object, str, str | None]] = [
+    models: list[tuple[Any, str, str | None]] = [
         (Encounter, "Encounter", "period_start"),
         (Observation, "Observation", "effective_at"),
         (MedicationStatement, "MedicationStatement", "effective_start"),
