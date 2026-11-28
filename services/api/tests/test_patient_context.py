@@ -8,7 +8,9 @@ from conftest import admin_session, principal_for
 
 
 def _integration(tenant_id):
-    return principal_for(tenant_id, {"integration_service"}, acr=None)
+    return principal_for(tenant_id, {"integration_service"}, acr=None).model_copy(
+        update={"purpose_of_use": "synthetic_development"}
+    )
 
 
 def _clinician(tenant_id, purpose="synthetic_development"):
