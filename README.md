@@ -1,46 +1,50 @@
 # Clinical Intelligence Platform
 
-Independent clinician-facing clinical decision-support software project.
+Independent clinician-facing clinical decision-support software project. **NORTHSTAR** is the internal working codename; it is not a cleared public brand or registered trademark.
 
-**Current status:** M0 foundation. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
+**Current status:** M4 secure API foundation implemented for synthetic-only development. M4 quality-gate closeout is in progress on `chore/m4-quality-gates`. M5 has not started. This repository is not clinically validated, approved, certified, or authorized for patient-care use.
 
 ## Product boundary
-The first proposed workflow is adult primary-care hypertension follow-up support. It is an engineering hypothesis, not validated demand, a clinician-approved protocol, or a regulatory determination. The prototype uses synthetic data only.
 
-The intended product direction is to organize clinician-entered patient context, flag missing or conflicting information, apply separately versioned clinician-approved deterministic rules, retrieve approved/versioned evidence, and prepare a draft for qualified clinician review.
+The first proposed workflow is adult primary-care hypertension follow-up support. It remains an engineering hypothesis, not validated market demand, an observed clinic workflow, a clinician-approved protocol, or a regulatory determination.
 
-## Non-goals for the prototype
-- No autonomous diagnosis, prescribing, treatment selection, or finalization.
-- No real patient information, production credentials, or customer data.
-- No claim of clinical effectiveness, regulatory clearance, or security certification.
-- No attempt to replace an existing hospital information system (HIS/EHR).
+The intended product direction is to organize clinician-entered patient context, expose data-quality issues, apply separately versioned clinician-approved deterministic rules, retrieve approved/versioned evidence, and prepare a draft for qualified clinician review. Any clinician review action in this prototype records a NORTHSTAR review only; it does not finalize or write to an official HIS/EHR.
 
-## Planned architecture (not yet implemented)
-- Web: Next.js + TypeScript.
-- API: Python + FastAPI.
-- Data: PostgreSQL; pgvector only when retrieval requirements justify it.
-- Identity: OIDC provider; evaluate Keycloak for customer-controlled deployment.
-- Interoperability: FHIR R4 first; add HL7 or other adapters only for validated requirements.
-- AI: provider adapter; local Ollama is an option after a model is actually installed and evaluated.
-- Quality: pytest, Playwright, static checks, dependency and secret scanning, and CI.
+## Implemented foundation (M4)
 
-These are proposed choices, not claims that the tools are installed or deployed. Keep the first development loop light; do not require Docker on the current Windows workstation.
+- Python 3.13 API built with FastAPI, Pydantic Settings, SQLAlchemy and Alembic.
+- OIDC/JWKS RS256 token-validation boundary with issuer, audience, expiry and required-claim checks; a live Keycloak realm and MFA user journey are not configured.
+- Server-side role allow-list, active tenant/site membership and site-to-tenant validation, with privileged-role MFA assurance checks.
+- PostgreSQL transaction-local tenant context and row-level-security verification in GitHub Actions using a restricted application role.
+- Append-only audit controls and database-backed fixed-window API rate limiting.
+- SQLite local test path and PostgreSQL 16 integration/security CI; Gitleaks repository-history scanning.
+- Ruff formatting/lint, Mypy application type-checking and pip-audit dependency scanning are being added in the M4 closeout PR and must pass before M5 starts.
+
+## Not implemented / not authorized
+
+- No patient-context/import workflow, FHIR connector, clinical rule engine, evidence library, AI clinical synthesis, or clinician workspace has been implemented yet.
+- No real patient information, production credentials, or customer data. No EHR write-back.
+- No autonomous diagnosis, prescribing, treatment selection, or final clinical decision.
+- No claim of clinical effectiveness, regulatory clearance, security certification, or production readiness.
+- M1/M2 clinical, source-rights, privacy/legal, regulatory and institutional approval gates remain open.
 
 ## Repository map
-- `apps/web/`: clinical workspace, administration, and synthetic demo.
-- `services/api/`: modular backend domains.
-- `integrations/`: FHIR, HL7, and controlled import/export adapters.
-- `clinical-knowledge/`: source registry, guideline versions, and rule packs.
-- `evaluation/`: synthetic cases, expected results, and test reports.
-- `infrastructure/`: development and customer-controlled deployment plans.
-- `docs/`: product, architecture, safety, security, decisions, and project records.
+
+- `.github/workflows/`: API tests, PostgreSQL security checks, secret scanning and M4 quality gates.
+- `services/api/`: current FastAPI application, migrations, tests and pinned dependencies.
+- `docs/`: product, architecture, safety, security, decisions and milestone records.
+- Future web, interoperability, clinical-knowledge, evaluation and deployment modules are roadmap items; they must not be read as implemented directories or features.
+
+## Quality and local development
+
+Use the repository's `.venv` and Python 3.13. The API uses SQLite for local synthetic development; PostgreSQL RLS/security integration tests run in GitHub Actions. Docker is not required for the current Windows development loop.
+
+From the repository root, the API test suite is run by GitHub Actions after applying Alembic migrations. See `docs/project/m4-acceptance-checklist.md` and `docs/project/m4-implementation-record.md` for the exact verification record and remaining gates.
 
 ## Safety and data handling
-Use synthetic data only until clinical, regulatory, security, privacy, and institutional approvals have been established. Never commit patient information, credentials, private keys, or confidential third-party material. See `SECURITY.md` and `docs/safety/clinical-safety.md`.
+
+Use synthetic data only until all applicable clinical, regulatory, security, privacy and institutional approvals have been established. Never commit patient information, credentials, private keys or confidential third-party material. See `SECURITY.md` and `docs/safety/clinical-safety.md`.
 
 ## Project control
-`docs/project/milestones.md` is the execution sequence. `docs/project/tooling-and-agent-workflow.md` defines how coding assistants and human review are used. Git history is the source of truth for code and approved documentation changes.
 
-## System working name
-
-**Project Northstar** is the internal working codename for this Clinical Intelligence Platform. It is not a cleared public brand or registered trademark. The repository name remains `clinical-intelligence-platform`. Public naming, domain selection and trademark clearance are deferred until a separate brand review.
+`docs/project/milestones.md` is the execution sequence. `docs/project/tooling-and-agent-workflow.md` describes intended coding-assistant and human-review roles. Git history is the source of truth for code and approved documentation changes.

@@ -11,10 +11,7 @@ def test_application_database_role_is_not_superuser_or_bypassrls():
     db = SessionLocal()
     try:
         is_superuser, bypass_rls = db.execute(
-            text(
-                "SELECT rolsuper, rolbypassrls FROM pg_roles "
-                "WHERE rolname = current_user"
-            )
+            text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
         ).one()
         assert is_superuser is False
         assert bypass_rls is False
@@ -22,7 +19,9 @@ def test_application_database_role_is_not_superuser_or_bypassrls():
         db.close()
 
 
-@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test")
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
+)
 def test_application_role_has_no_audit_update_or_delete_privilege():
     db = SessionLocal()
     try:

@@ -34,7 +34,13 @@ def signing_material(monkeypatch):
     return private_key
 
 
-def make_token(private_key, *, issuer="https://id.example.test/realms/northstar", audience="northstar-api", kid="test-key"):
+def make_token(
+    private_key,
+    *,
+    issuer="https://id.example.test/realms/northstar",
+    audience="northstar-api",
+    kid="test-key",
+):
     now = datetime.now(timezone.utc)
     return jwt.encode(
         {

@@ -14,9 +14,7 @@ INCREMENT_SQL = text(
     """
 )
 
-DELETE_OLD_SQL = text(
-    "DELETE FROM api_rate_limit_buckets WHERE window_start < :window_start"
-)
+DELETE_OLD_SQL = text("DELETE FROM api_rate_limit_buckets WHERE window_start < :window_start")
 
 
 def client_key_hash(client_host: str | None) -> str:
@@ -25,7 +23,9 @@ def client_key_hash(client_host: str | None) -> str:
     return sha256(source).hexdigest()
 
 
-def increment_request_count(engine: Engine, *, client_host: str | None, now: int, window_seconds: int) -> tuple[int, int]:
+def increment_request_count(
+    engine: Engine, *, client_host: str | None, now: int, window_seconds: int
+) -> tuple[int, int]:
     window_start = (now // window_seconds) * window_seconds
     key_hash = client_key_hash(client_host)
     with engine.begin() as connection:

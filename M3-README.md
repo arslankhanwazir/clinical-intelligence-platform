@@ -1,8 +1,8 @@
-# NORTHSTAR M3 work package
+# NORTHSTAR M3 architecture and security design package
 
-This package applies the M3 Architecture & Security Design work described in `01_clinical_intelligence_milestone_plan.pdf` and the engineering decisions/stack in `02_clinical_intelligence_engineering_structure.pdf`.
+This package records the M3 Architecture & Security Design baseline from the approved milestone plan and engineering blueprint.
 
-## What is included
+## M3 design artifacts
 
 - System-context architecture and Mermaid diagram.
 - Data-flow and trust-boundary diagram.
@@ -12,15 +12,17 @@ This package applies the M3 Architecture & Security Design work described in `01
 - Customer-controlled deployment proposal.
 - ADRs for identity, tenant isolation, audit and model boundary.
 - OWASP/NIST control reference map.
-- Tool/agent workflow and M3 acceptance checklist.
-- Corrected M0/M1/M2 status and M2 external action register.
-- Product-owner architecture decision record.
+- Tool/agent workflow, M3 acceptance checklist and product-owner decision record.
 
-## How to use
+## Current implementation boundary
 
-1. Review the Markdown documents and Mermaid diagrams.
-2. Product owner records accept/change decisions in `m3-owner-decision-record.md`.
-3. Do not mark M3 complete until its acceptance checklist is satisfied.
-4. Do not enter real patient data, enable clinical rules/evidence or make clinical recommendations.
+M3 is accepted by the product owner as a **design baseline for synthetic-only development**. M4 has since implemented part of that baseline in the FastAPI secure API foundation, including OIDC/JWKS token validation, tenant/site membership checks, PostgreSQL RLS context, append-only audit controls and rate limiting. See `docs/project/m4-implementation-record.md` for the implemented subset and test evidence.
 
-All architecture choices are proposals, not implemented controls. A qualified security reviewer and privacy/legal review remain necessary before any environment containing PHI is designed or hosted.
+The architecture diagrams and ADRs remain design records; they are not proof that every proposed module, integration or production control exists. No real Keycloak realm, customer deployment, PHI processing, clinical rules or clinical use is authorized.
+
+## Review instructions
+
+1. Treat the accepted ADRs as the current design baseline unless a later reviewed ADR supersedes them.
+2. Keep clinical rules and evidence functions disabled until M1/M2 clinical, source-rights and regulatory gates are satisfied.
+3. Do not enter real patient data or connect real clinic systems during synthetic development.
+4. Independent security and privacy/legal review remain necessary before any PHI environment, customer pilot or production deployment.

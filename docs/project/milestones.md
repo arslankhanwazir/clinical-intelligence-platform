@@ -4,13 +4,13 @@
 
 ## Current status
 
-- **M0 - COMPLETE.** Private repository, ownership/IP and clean-room records, workstation baseline, contribution policy and secret-scanning workflow are in place. GitHub Free branch-protection limitations are documented; Gitleaks success was owner-confirmed.
-- **M1 - DOCUMENTATION PREPARED / EXIT GATE BLOCKED.** Product brief, requirements, intended-use draft, proposed workflow, personas, non-goals, metrics and risks are recorded. A target-clinic observed workflow and qualified clinician approval remain outstanding.
+- **M0 - FOUNDATION RECORDS COMPLETE; VISIBILITY POLICY CHECK TO CLOSE.** Ownership/IP and clean-room records, workstation baseline, contribution policy and secret-scanning workflow are in place. The approved M0/CONTRIBUTING policy is a private repository; GitHub displayed this repository as public during the 28 November 2026 audit. Return it to private if public visibility was only for inspection; otherwise record a deliberate publication/IP/licensing decision first. GitHub Free supports protected branches on public repos; private-repo protection requires an eligible paid plan. The active `main` ruleset state has not been verified.
+- **M1 - DOCUMENTATION PREPARED / EXIT GATE BLOCKED.** Product brief, requirements, intended-use draft, proposed workflow, personas, non-goals, metrics and risks are recorded and owner-reviewed. A target-clinic observed workflow and qualified clinician approval remain outstanding.
 - **M2 - DESK RESEARCH PREPARED / EXIT GATE BLOCKED.** Candidate source and permission registers, exclusions, approval workflow, preliminary hazards and regulatory assessment notes are recorded. Qualified clinical/source-rights and regulatory approvals remain outstanding.
 - **M3 - COMPLETE: DESIGN ACCEPTED FOR SYNTHETIC-ONLY DEVELOPMENT.** Architecture, threat model, data flow, ADRs, role matrix, privacy questions and deployment decision were accepted by the product owner and merged into `main`. This is not independent security certification or PHI authorization.
-- **M4 - IN PROGRESS.** Secure API foundation is merged into `main`; 16 local tests passed before the current hardening work. Tenant/site membership, rate limiting, PostgreSQL RLS verification and CI hardening are being added. Do not mark M4 complete until its updated checklist and CI evidence pass.
-- **M5-M13 - NOT STARTED.** No patient-context feature, clinical rules, evidence ingestion, AI synthesis, frontend build, pilot or launch work is authorized by this status update.
-
+- **M4 - API IMPLEMENTATION COMPLETE; FINAL QUALITY-GATE PR VERIFICATION IN PROGRESS.** Local baseline: 27 passed; 3 PostgreSQL-only tests skipped locally. PR #9 passed SQLite CI, restricted-role PostgreSQL security CI and Gitleaks; merged to `main` as `6920efa`. M4 closeout adds Ruff format/lint, Mypy application type checking and pip-audit dependency scanning. The closeout PR must pass these checks and rerun SQLite, PostgreSQL and Gitleaks before M5 starts. Live Keycloak, production infrastructure, independent security review and pre-PHI approvals remain separate gates.
+- **M5 - NEXT / NOT STARTED.** Begin synthetic patient context, provenance, data-quality flags and controlled imports. No real clinic integration or clinical rules.
+- **M6-M13 - NOT STARTED.** M6 clinical rules remain blocked until clinician approval; M7 source ingestion remains blocked until source/licensing review; M8-M13 follow the approved sequence and their safety/security/regulatory gates.
 ## Roadmap
 
 | ID | Planning window | Milestone | Main work | Exit gate |

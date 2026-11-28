@@ -69,11 +69,15 @@ class Settings(BaseSettings):
             if not all((self.oidc_issuer, self.oidc_jwks_url, self.oidc_audience)):
                 raise ValueError("Production requires OIDC issuer, JWKS URL and audience")
             if "oidc_privileged_acr_values" not in self.model_fields_set:
-                raise ValueError("Production requires an explicitly verified privileged MFA ACR allow-list")
+                raise ValueError(
+                    "Production requires an explicitly verified privileged MFA ACR allow-list"
+                )
             if not self.oidc_privileged_acr_values or any(
                 value.upper().startswith("REPLACE_") for value in self.oidc_privileged_acr_values
             ):
-                raise ValueError("Production requires the actual ACR value(s) verified with the identity provider")
+                raise ValueError(
+                    "Production requires the actual ACR value(s) verified with the identity provider"
+                )
         return self
 
 
