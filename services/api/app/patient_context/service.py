@@ -328,11 +328,17 @@ def import_envelope(
         source_id = item.source_record_id
         declared_type = raw.get("resourceType")
         if declared_type is not None and declared_type != item.resource_type:
-            raise HTTPException(status_code=422, detail="Payload resourceType does not match envelope")
+            raise HTTPException(
+                status_code=422, detail="Payload resourceType does not match envelope"
+            )
         if raw.get("id") is not None and raw.get("id") != source_id:
-            raise HTTPException(status_code=422, detail="Payload id does not match source_record_id")
+            raise HTTPException(
+                status_code=422, detail="Payload id does not match source_record_id"
+            )
         if import_format == "json" and declared_type != item.resource_type:
-            raise HTTPException(status_code=422, detail="Canonical JSON payload must declare its resourceType")
+            raise HTTPException(
+                status_code=422, detail="Canonical JSON payload must declare its resourceType"
+            )
         raw_hash = digest(raw)
         source_version = item.source_version_id or raw_hash
         source = db.scalar(
