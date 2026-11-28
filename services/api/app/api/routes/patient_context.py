@@ -560,6 +560,13 @@ def create_patient_access_grant(
         )
     )
     if patient is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.access_grant.patient_not_found",
+        )
         raise HTTPException(status_code=404, detail="Patient context is unavailable")
     clinician_membership = db.scalar(
         select(UserMembership).where(
@@ -573,6 +580,13 @@ def create_patient_access_grant(
         )
     )
     if clinician_membership is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.access_grant.target_membership_denied",
+        )
         raise HTTPException(
             status_code=422,
             detail="Target subject has no active clinician membership at this scope",
@@ -589,6 +603,13 @@ def create_patient_access_grant(
         )
     )
     if existing is not None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.access_grant.duplicate_denied",
+        )
         raise HTTPException(status_code=409, detail="An active grant already exists")
     grant = PatientAccessGrant(
         id=str(uuid4()),
@@ -641,6 +662,13 @@ def revoke_patient_access_grant(
         )
     )
     if grant is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.access_grant.revoke_denied",
+        )
         raise HTTPException(status_code=404, detail="Active access grant is unavailable")
     grant.status = "revoked"
     append_audit_event(

@@ -51,6 +51,14 @@ def digest(value: Any) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
+def _temporal_lexical(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value
+    return canonical_json(value).decode("utf-8")
+
+
 def _first_coding(value: Any) -> tuple[str | None, str | None]:
     if not isinstance(value, dict):
         return None, None
@@ -453,7 +461,8 @@ def _quality_flags(
             or item.payload.get("effectivePeriod")
             or item.effective_time
         )
-        if isinstance(effective, str) and "T" in effective:
+        effective_start = effective.get("start") if isinstance(effective, dict) else effective
+        if isinstance(effective_start, str) and "T" in effective_start:
             parsed_effective = _effective_timestamp(item)
             if parsed_effective is None:
                 add_observation_flag(
@@ -750,7 +759,7 @@ def import_envelope(
             source_version_id=source_version,
             source_last_updated_at=item.source_last_updated_at,
             source_recorded_at=item.source_recorded_at,
-            effective_time=str(item.effective_time) if item.effective_time is not None else None,
+            effective_time=_temporal_lexical(item.effective_time),
             payload_sha256=raw_hash,
             transform_version=envelope.transform_version,
             original_payload=source_payload,
@@ -937,7 +946,7 @@ def import_envelope(
                     encounter_id=encounter_id,
                     code_system=code_system,
                     code=code,
-                    effective_at=str(effective) if effective is not None else None,
+                    effective_at=_temporal_lexical(effective),
                     value_data=raw.get("valueQuantity")
                     or raw.get("valueString")
                     or raw.get("valueCodeableConcept")

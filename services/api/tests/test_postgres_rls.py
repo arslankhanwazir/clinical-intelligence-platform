@@ -376,7 +376,9 @@ def test_every_m5_table_hides_other_tenant_rows_and_rejects_cross_tenant_writes(
         for model in models:
             visible_tenants = set(scoped.scalars(select(model.tenant_id)).all())
             assert visible_tenants == {tenant_id}, model.__tablename__
-        hidden_patient = scoped.scalar(select(Patient.id).where(Patient.id == foreign_patient_id))
+        hidden_patient = scoped.scalar(
+            select(Patient.id).where(Patient.id == foreign_patient_id)
+        )
         assert hidden_patient is None
 
         denied_batch = ImportBatch(

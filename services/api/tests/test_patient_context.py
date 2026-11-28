@@ -6,7 +6,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.security import get_current_principal
 from app.db.models import AuditEvent, UserMembership
 from app.main import app
-from app.patient_context.service import digest
+from app.patient_context.service import canonical_json, digest
 from app.patient_context.models import (
     DataQualityFlag,
     ImportBatch,
@@ -208,6 +208,9 @@ def test_patient_read_requires_explicit_grant(client, tenant_id):
             source_resource_type="Patient",
             source_record_id="patient-read",
             source_version_id="v1",
+            source_last_updated_at="2026-11-20T10:00:00+00:00",
+            source_recorded_at="2026-11-20T10:05:00+00:00",
+            effective_time="2026-11-20",
             payload_sha256="b" * 64,
             transform_version="m5.1",
             original_payload={"resourceType": "Patient", "id": "patient-read"},
@@ -243,8 +246,17 @@ def test_patient_read_requires_explicit_grant(client, tenant_id):
     )
     assert allowed.status_code == 200
     assert allowed.json()["synthetic"] is True
-    assert allowed.json()["provenance"]["source_system"] == "synthetic-fixture"
-    assert allowed.json()["provenance"]["payload_sha256"]
+    provenance = allowed.json()["provenance"]
+    assert provenance["source_system"] == "synthetic-fixture"
+    assert provenance["source_record_id_external"] == "patient-read"
+    assert provenance["source_version_id"] == "v1"
+    assert provenance["source_last_updated_at"] == "2026-11-20T10:00:00+00:00"
+    assert provenance["source_recorded_at"] == "2026-11-20T10:05:00+00:00"
+    assert provenance["effective_time"] == "2026-11-20"
+    assert provenance["payload_sha256"] == "b" * 64
+    assert provenance["transform_version"] == "m5.1"
+    assert provenance["received_at"]
+    assert provenance["import_batch_id"]
 
 
 def test_fhir_bundle_rejects_transaction_and_external_reference():
@@ -659,7 +671,10 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
                     "encounter": {"reference": "Encounter/fhir-e1"},
                     "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
                     "valueQuantity": {"value": 120, "unit": "mmHg"},
-                    "effectiveDateTime": last_updated,
+                    "effectivePeriod": {
+                        "start": last_updated,
+                        "end": "2026-11-01T10:15:00+00:00",
+                    },
                     "issued": last_updated,
                 }
             },
@@ -762,7 +777,10 @@ def test_fhir_r4_bundle_round_trips_all_supported_resource_types(client, tenant_
             assert record.received_at is not None
 
         observation_source = by_source[("Observation", "fhir-o1")]
-        assert observation_source.effective_time == last_updated
+        assert observation_source.effective_time == canonical_json(
+            {"start": last_updated, "end": "2026-11-01T10:15:00+00:00"}
+        ).decode("utf-8")
+        assert observation.effective_at == observation_source.effective_time
         assert by_source[("MedicationStatement", "fhir-m1")].source_recorded_at == last_updated
         assert by_source[("AllergyIntolerance", "fhir-a1")].source_recorded_at == last_updated
         assert by_source[("Condition", "fhir-c1")].source_recorded_at == last_updated
@@ -1275,3 +1293,161 @@ def test_tenant_scoped_patient_read_hides_other_tenant_record(client, tenant_id,
     )
     assert response.status_code == 404
     assert "foreign-patient" not in response.text
+
+
+
+def test_site_admin_cannot_set_tenant_wide_freshness_policy(client, tenant_id):
+    from app.db.models import Site
+
+    site_id = str(uuid4())
+    db = admin_session()
+    try:
+        db.add(Site(id=site_id, tenant_id=tenant_id, name="Synthetic Site", status="active"))
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=site_id,
+                subject="test-user-001",
+                role="tenant_admin",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    principal = principal_for(
+        tenant_id, {"tenant_admin"}, site_ids={site_id}
+    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    response = client.put(
+        "/api/v1/patient-context/policies/freshness",
+        headers={"X-Tenant-ID": tenant_id, "X-Site-ID": site_id},
+        json={
+            "source_system": "synthetic-fixture",
+            "resource_type": "Observation",
+            "max_age_seconds": 3600,
+            "policy_version": "site-admin-attempt",
+            "active": True,
+        },
+    )
+    assert response.status_code == 403
+    db = admin_session()
+    try:
+        assert db.query(SourceFreshnessPolicy).filter(
+            SourceFreshnessPolicy.tenant_id == tenant_id
+        ).count() == 0
+        event = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.freshness_policy.authorization_denied",
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert event.metadata_json == {}
+    finally:
+        db.close()
+
+
+def test_patient_access_grant_rejects_clinician_outside_patient_site(client, tenant_id):
+    from app.db.models import Site
+
+    site_id = str(uuid4())
+    db = admin_session()
+    try:
+        db.add(Site(id=site_id, tenant_id=tenant_id, name="Synthetic Site", status="active"))
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=site_id,
+                subject="test-user-001",
+                role="tenant_admin",
+                status="active",
+            )
+        )
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="clinician-target",
+                role="clinician",
+                status="active",
+            )
+        )
+        batch_id = str(uuid4())
+        db.add(
+            ImportBatch(
+                id=batch_id,
+                tenant_id=tenant_id,
+                site_id=site_id,
+                actor_sub="synthetic-import",
+                source_system="site-grant-fixture",
+                import_format="json",
+                schema_version="1.0",
+                transform_version="m5-test",
+                idempotency_key="site-grant-fixture",
+                payload_sha256="3" * 64,
+                status="completed",
+                accepted_count=1,
+                duplicate_count=0,
+                rejected_count=0,
+                correlation_id="site-grant-fixture",
+            )
+        )
+        db.flush()
+        source = SourceRecord(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system="site-grant-fixture",
+            source_resource_type="Patient",
+            source_record_id="site-patient",
+            source_version_id="v1",
+            payload_sha256="4" * 64,
+            transform_version="m5-test",
+            original_payload={"resourceType": "Patient", "id": "site-patient"},
+        )
+        db.add(source)
+        db.flush()
+        patient_id = str(uuid4())
+        db.add(
+            Patient(
+                id=patient_id,
+                tenant_id=tenant_id,
+                site_id=site_id,
+                source_system="site-grant-fixture",
+                source_patient_id="site-patient",
+                source_record_id=source.id,
+                synthetic=True,
+                resource_data={"resourceType": "Patient", "id": "site-patient"},
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    principal = principal_for(
+        tenant_id, {"tenant_admin"}, site_ids={site_id}
+    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    response = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/access-grants",
+        headers={"X-Tenant-ID": tenant_id, "X-Site-ID": site_id},
+        json={"subject": "clinician-target"},
+    )
+    assert response.status_code == 422
+    db = admin_session()
+    try:
+        assert db.query(PatientAccessGrant).filter(
+            PatientAccessGrant.tenant_id == tenant_id,
+            PatientAccessGrant.patient_id == patient_id,
+        ).count() == 0
+        event = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.access_grant.target_membership_denied",
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert event.metadata_json == {}
+    finally:
+        db.close()
