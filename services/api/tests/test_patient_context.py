@@ -444,3 +444,134 @@ def test_source_specific_freshness_policy_flags_stale_observation(client, tenant
         assert stale[0].policy_version == "test-freshness-v1"
     finally:
         db.close()
+
+
+
+def test_tenant_admin_can_create_and_revoke_patient_grant(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="tenant_admin",
+                status="active",
+            )
+        )
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="clinician-target",
+                role="clinician",
+                status="active",
+            )
+        )
+        batch_id = str(uuid4())
+        db.add(
+            ImportBatch(
+                id=batch_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                actor_sub="integration",
+                source_system="synthetic-grant-test",
+                import_format="json",
+                schema_version="1.0",
+                transform_version="m5-test",
+                idempotency_key="grant-fixture",
+                payload_sha256="e" * 64,
+                status="completed",
+                accepted_count=1,
+                duplicate_count=0,
+                rejected_count=0,
+                correlation_id="grant-test",
+            )
+        )
+        db.flush()
+        source = SourceRecord(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system="synthetic-grant-test",
+            source_resource_type="Patient",
+            source_record_id="grant-patient",
+            source_version_id="v1",
+            payload_sha256="f" * 64,
+            transform_version="m5-test",
+            original_payload={"resourceType": "Patient", "id": "grant-patient"},
+        )
+        db.add(source)
+        db.flush()
+        patient_id = str(uuid4())
+        db.add(
+            Patient(
+                id=patient_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-grant-test",
+                source_patient_id="grant-patient",
+                source_record_id=source.id,
+                synthetic=True,
+                resource_data={"resourceType": "Patient", "id": "grant-patient"},
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(
+        tenant_id, {"tenant_admin"}
+    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    headers = {"X-Tenant-ID": tenant_id}
+    created = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/access-grants",
+        headers=headers,
+        json={"subject": "clinician-target"},
+    )
+    assert created.status_code == 200, created.text
+    grant_id = created.json()["grant_id"]
+
+    revoked = client.delete(
+        f"/api/v1/patient-context/access-grants/{grant_id}",
+        headers=headers,
+    )
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json()["status"] == "revoked"
+
+
+def test_tenant_admin_can_configure_source_freshness_policy(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="tenant_admin",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(
+        tenant_id, {"tenant_admin"}
+    ).model_copy(update={"purpose_of_use": "synthetic_development"})
+    response = client.put(
+        "/api/v1/patient-context/policies/freshness",
+        headers={"X-Tenant-ID": tenant_id},
+        json={
+            "source_system": "synthetic-fixture",
+            "resource_type": "Observation",
+            "max_age_seconds": 3600,
+            "policy_version": "test-policy-v1",
+            "active": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["max_age_seconds"] == 3600
