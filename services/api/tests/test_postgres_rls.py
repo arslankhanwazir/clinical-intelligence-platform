@@ -51,7 +51,6 @@ def test_postgres_rls_hides_rows_from_other_tenants(tenant_id, other_tenant_id):
         db.close()
 
 
-
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
 )
@@ -84,7 +83,9 @@ def test_all_m5_tables_have_forced_row_level_security():
         db.close()
 
 
-@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test")
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
+)
 def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id):
     db = admin_session()
     try:
