@@ -1478,7 +1478,6 @@ def test_patient_access_grant_rejects_clinician_outside_patient_site(client, ten
         db.close()
 
 
-
 def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
     client, tenant_id, monkeypatch
 ):
@@ -1501,9 +1500,7 @@ def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
     def fail_audit(*args, **kwargs):
         raise RuntimeError("synthetic audit store failure")
 
-    monkeypatch.setattr(
-        "app.api.routes.patient_context.append_audit_event", fail_audit
-    )
+    monkeypatch.setattr("app.api.routes.patient_context.append_audit_event", fail_audit)
     app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
     response = client.post(
         "/api/v1/patient-context/imports/fhir-r4?source_system=synthetic-fhir",
@@ -1513,9 +1510,14 @@ def test_import_rejection_fails_closed_when_audit_store_is_unavailable(
     assert response.status_code == 503
     db = admin_session()
     try:
-        assert db.query(ImportBatch).filter(
-            ImportBatch.tenant_id == tenant_id,
-            ImportBatch.idempotency_key == "audit-store-failure",
-        ).count() == 0
+        assert (
+            db.query(ImportBatch)
+            .filter(
+                ImportBatch.tenant_id == tenant_id,
+                ImportBatch.idempotency_key == "audit-store-failure",
+            )
+            .count()
+            == 0
+        )
     finally:
         db.close()
