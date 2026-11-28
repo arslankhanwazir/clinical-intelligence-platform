@@ -36,14 +36,14 @@
 ## CI evidence
 
 The branch uses the existing NORTHSTAR API CI workflow:
-- Ruff format and lint — passed on head 233e8bda
-- Mypy application type checking — passed on head 233e8bda
-- pip-audit dependency scan — passed on head 233e8bda
-- SQLite migration and API tests — passed on head 233e8bda
-- PostgreSQL 16 restricted-role / RLS security tests — passed on head 233e8bda
-- Gitleaks repository-history scan — passed on head 233e8bda
+- Ruff format and lint — passed on head c0aefd5
+- Mypy application type checking — passed on head c0aefd5
+- pip-audit dependency scan — passed on head c0aefd5
+- SQLite migration and API tests — passed on head c0aefd5
+- PostgreSQL 16 restricted-role / RLS security tests — passed on head c0aefd5
+- Gitleaks repository-history scan — passed on head c0aefd5
 
-GitHub Actions run 46175712598 completed successfully; Secret scan run 46175712599 completed successfully. Passing CI is necessary but not sufficient for M5 exit.
+GitHub Actions run 46175998010 completed successfully; Secret scan run 46175997995 completed successfully. Passing CI is necessary but not sufficient for M5 exit.
 
 ## M5 exit decision
 
