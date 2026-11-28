@@ -579,6 +579,16 @@ def import_envelope(
         source_payload = item.source_payload if item.source_payload is not None else raw
         raw_hash = digest(source_payload)
         source_version = item.source_version_id or raw_hash
+        prior_version_id = db.scalar(
+            select(SourceRecord.id)
+            .where(
+                SourceRecord.tenant_id == tenant_id,
+                SourceRecord.source_system == envelope.source_system,
+                SourceRecord.source_resource_type == item.resource_type,
+                SourceRecord.source_record_id == source_id,
+            )
+            .limit(1)
+        )
         source = db.scalar(
             select(SourceRecord).where(
                 SourceRecord.tenant_id == tenant_id,
@@ -612,6 +622,30 @@ def import_envelope(
         db.add(source)
         db.flush()
         source_ids[f"{item.resource_type}/{source_id}"] = source_record_id
+        if prior_version_id is not None:
+            existing_patient_id = None
+            if item.resource_type == "Patient":
+                existing_patient_id = db.scalar(
+                    select(Patient.id).where(
+                        Patient.tenant_id == tenant_id,
+                        Patient.source_system == envelope.source_system,
+                        Patient.source_patient_id == source_id,
+                    )
+                )
+            else:
+                patient_source_id = _patient_source_id(item)
+                existing_patient_id = _extract_patient_id(
+                    db, tenant_id, envelope.source_system, patient_source_id, site_id
+                )
+            db.add(DataQualityFlag(
+                id=str(uuid4()), tenant_id=tenant_id, patient_id=existing_patient_id,
+                source_record_id=source_record_id, resource_type=item.resource_type,
+                flag_code="conflict", field_path=None,
+                reason="A changed source version was retained, but version ordering is not established; the prior canonical projection was left unchanged",
+                source_refs=[source_id], policy_version=envelope.transform_version,
+            ))
+            accepted += 1
+            continue
         quality_patient_id: str | None = None
         if item.resource_type == "Patient":
             patient = db.scalar(
