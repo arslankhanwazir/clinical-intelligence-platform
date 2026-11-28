@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, UploadFile, File
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.core.authorization import TenantContext, get_tenant_context, require_roles
@@ -58,16 +58,14 @@ async def import_csv(
     resource_type: str,
     request: Request,
     source_system: str,
-    file: UploadFile = File(...),
+
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("integration_service")),
     db: Session = Depends(get_tenant_db_session),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
     _require_synthetic_purpose(principal)
-    if file.content_type not in {"text/csv", "application/csv", "application/vnd.ms-excel"}:
-        raise HTTPException(status_code=415, detail="CSV content type is required")
-    raw = await file.read(2_000_001)
+    raw = await request.body()
     if len(raw) > 2_000_000:
         raise HTTPException(status_code=413, detail="CSV upload exceeds 2 MB")
     try:
