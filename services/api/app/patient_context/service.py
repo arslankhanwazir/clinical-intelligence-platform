@@ -24,6 +24,7 @@ from app.patient_context.models import (
     Patient,
     PatientAccessGrant,
     SourceRecord,
+    SourceFreshnessPolicy,
 )
 from app.patient_context.schemas import ImportEnvelope, ImportResource, ResourceType
 
@@ -249,6 +250,131 @@ def _quality_flags(
                     )
                 )
     return flags
+
+
+def _effective_timestamp(item: ImportResource) -> datetime | None:
+    value: Any = item.effective_time
+    if value is None:
+        value = item.payload.get("effectiveDateTime") or item.payload.get("effectivePeriod")
+    if isinstance(value, dict):
+        value = value.get("start")
+    if not isinstance(value, str) or "T" not in value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _freshness_flag(
+    db: Session,
+    *,
+    item: ImportResource,
+    tenant_id: str,
+    source_system: str,
+    patient_id: str | None,
+    source_record_id: str,
+) -> DataQualityFlag | None:
+    policy = db.scalar(
+        select(SourceFreshnessPolicy).where(
+            SourceFreshnessPolicy.tenant_id == tenant_id,
+            SourceFreshnessPolicy.source_system == source_system,
+            SourceFreshnessPolicy.resource_type == item.resource_type,
+            SourceFreshnessPolicy.active.is_(True),
+        )
+    )
+    effective_at = _effective_timestamp(item)
+    if policy is None or effective_at is None:
+        return None
+    age_seconds = (datetime.now(timezone.utc) - effective_at).total_seconds()
+    if age_seconds <= policy.max_age_seconds:
+        return None
+    return DataQualityFlag(
+        id=str(uuid4()),
+        tenant_id=tenant_id,
+        patient_id=patient_id,
+        source_record_id=source_record_id,
+        resource_type=item.resource_type,
+        flag_code="stale",
+        field_path="effective[x]",
+        reason=f"Source-specific freshness policy exceeded ({policy.max_age_seconds} seconds)",
+        source_refs=[item.source_record_id],
+        policy_version=policy.policy_version,
+    )
+
+
+def _record_observation_conflicts(
+    db: Session,
+    *,
+    observation: Observation,
+    source_record_id: str,
+    source_external_id: str,
+    tenant_id: str,
+) -> None:
+    candidates = db.scalars(
+        select(Observation).where(
+            Observation.tenant_id == tenant_id,
+            Observation.patient_id == observation.patient_id,
+            Observation.code_system == observation.code_system,
+            Observation.code == observation.code,
+            Observation.effective_at == observation.effective_at,
+            Observation.id != observation.id,
+        )
+    ).all()
+    for candidate in candidates:
+        if canonical_json(candidate.value_data) == canonical_json(observation.value_data):
+            continue
+        existing_flag = db.scalar(
+            select(DataQualityFlag.id).where(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.source_record_id == source_record_id,
+                DataQualityFlag.flag_code == "conflict",
+                DataQualityFlag.resource_internal_id == observation.id,
+            )
+        )
+        if existing_flag is None:
+            db.add(
+                DataQualityFlag(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    patient_id=observation.patient_id,
+                    source_record_id=source_record_id,
+                    resource_type="Observation",
+                    resource_internal_id=observation.id,
+                    flag_code="conflict",
+                    field_path="value[x]",
+                    reason="Another source record for the same patient, code and effective time has a different value",
+                    source_refs=[source_external_id, candidate.source_record_id],
+                    policy_version=TRANSFORM_VERSION,
+                )
+            )
+        candidate_flag = db.scalar(
+            select(DataQualityFlag.id).where(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.source_record_id == candidate.source_record_id,
+                DataQualityFlag.flag_code == "conflict",
+                DataQualityFlag.resource_internal_id == candidate.id,
+            )
+        )
+        if candidate_flag is None:
+            db.add(
+                DataQualityFlag(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    patient_id=candidate.patient_id,
+                    source_record_id=candidate.source_record_id,
+                    resource_type="Observation",
+                    resource_internal_id=candidate.id,
+                    flag_code="conflict",
+                    field_path="value[x]",
+                    reason="Another source record for the same patient, code and effective time has a different value",
+                    source_refs=[source_external_id, candidate.source_record_id],
+                    policy_version=TRANSFORM_VERSION,
+                )
+            )
 
 
 def import_envelope(
@@ -552,6 +678,31 @@ def import_envelope(
             source_record_id,
         ):
             db.add(flag)
+        stale_flag = _freshness_flag(
+            db,
+            item=item,
+            tenant_id=tenant_id,
+            source_system=envelope.source_system,
+            patient_id=quality_patient_id,
+            source_record_id=source_record_id,
+        )
+        if stale_flag is not None:
+            db.add(stale_flag)
+        if item.resource_type == "Observation":
+            current_observation = db.scalar(
+                select(Observation).where(
+                    Observation.tenant_id == tenant_id,
+                    Observation.source_record_id == source_record_id,
+                )
+            )
+            if current_observation is not None:
+                _record_observation_conflicts(
+                    db,
+                    observation=current_observation,
+                    source_record_id=source_record_id,
+                    source_external_id=source_id,
+                    tenant_id=tenant_id,
+                )
         accepted += 1
 
     batch.accepted_count = accepted
