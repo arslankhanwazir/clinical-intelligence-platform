@@ -708,9 +708,7 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
         assert observation.encounter_id is not None
         assert condition.encounter_id == observation.encounter_id
         medication_statement = (
-            db.query(MedicationStatement)
-            .filter(MedicationStatement.tenant_id == tenant_id)
-            .one()
+            db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).one()
         )
         assert medication_statement.medication_id is not None
     finally:
