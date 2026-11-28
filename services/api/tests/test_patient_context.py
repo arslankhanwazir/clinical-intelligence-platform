@@ -869,6 +869,7 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
     finally:
         db.close()
 
+
 def test_changed_source_version_is_preserved_without_overwriting_projection(client, tenant_id):
     db = admin_session()
     try:
@@ -999,10 +1000,15 @@ def test_wrong_m5_role_is_audited_without_importing_payload(client, tenant_id):
             .one()
         )
         assert event.metadata_json == {}
-        assert db.query(ImportBatch).filter(
-            ImportBatch.tenant_id == tenant_id,
-            ImportBatch.idempotency_key == "wrong-role",
-        ).count() == 0
+        assert (
+            db.query(ImportBatch)
+            .filter(
+                ImportBatch.tenant_id == tenant_id,
+                ImportBatch.idempotency_key == "wrong-role",
+            )
+            .count()
+            == 0
+        )
     finally:
         db.close()
 
@@ -1054,11 +1060,15 @@ def test_malformed_import_formats_are_audited_without_payload_content(client, te
     assert json_response.status_code == 422
     db = admin_session()
     try:
-        events = db.query(AuditEvent).filter(
-            AuditEvent.tenant_id == tenant_id,
-            AuditEvent.action == "patient_context.import",
-            AuditEvent.outcome == "denied",
-        ).all()
+        events = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.import",
+                AuditEvent.outcome == "denied",
+            )
+            .all()
+        )
         assert len(events) == 3
         assert all(event.resource_id is None and event.metadata_json == {} for event in events)
     finally:
@@ -1095,10 +1105,14 @@ def test_observation_technical_missing_and_implausible_flags(client, tenant_id):
     assert response.status_code == 200, response.text
     db = admin_session()
     try:
-        flags = db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.resource_type == "Observation",
-        ).all()
+        flags = (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.resource_type == "Observation",
+            )
+            .all()
+        )
         codes = {(flag.flag_code, flag.field_path) for flag in flags}
         assert ("missing", "code.coding") in codes
         assert ("implausible", "valueQuantity.value") in codes
@@ -1130,9 +1144,7 @@ def test_patient_source_version_cannot_cross_site_scope(client, tenant_id):
         db.commit()
     finally:
         db.close()
-    principal = _integration(tenant_id).model_copy(
-        update={"site_ids": frozenset({site_a, site_b})}
-    )
+    principal = _integration(tenant_id).model_copy(update={"site_ids": frozenset({site_a, site_b})})
     app.dependency_overrides[get_current_principal] = lambda: principal
     first = client.post(
         "/api/v1/patient-context/imports/json",
@@ -1158,16 +1170,25 @@ def test_patient_source_version_cannot_cross_site_scope(client, tenant_id):
     assert second.status_code == 409
     db = admin_session()
     try:
-        patient = db.query(Patient).filter(
-            Patient.tenant_id == tenant_id,
-            Patient.source_system == "synthetic-fixture",
-            Patient.source_patient_id == "p-1",
-        ).one()
+        patient = (
+            db.query(Patient)
+            .filter(
+                Patient.tenant_id == tenant_id,
+                Patient.source_system == "synthetic-fixture",
+                Patient.source_patient_id == "p-1",
+            )
+            .one()
+        )
         assert patient.site_id == site_a
-        assert db.query(DataQualityFlag).filter(
-            DataQualityFlag.tenant_id == tenant_id,
-            DataQualityFlag.flag_code == "conflict",
-        ).count() == 0
+        assert (
+            db.query(DataQualityFlag)
+            .filter(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "conflict",
+            )
+            .count()
+            == 0
+        )
     finally:
         db.close()
 
