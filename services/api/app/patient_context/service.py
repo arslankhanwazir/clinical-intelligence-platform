@@ -16,6 +16,7 @@ from app.db.models import Site
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
+    Medication,
     DataQualityFlag,
     Encounter,
     ImportBatch,
@@ -32,6 +33,7 @@ TRANSFORM_VERSION = "m5.1"
 SUPPORTED = {
     "Patient",
     "Encounter",
+    "Medication",
     "Observation",
     "MedicationStatement",
     "AllergyIntolerance",
@@ -82,7 +84,7 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
             raise HTTPException(status_code=422, detail=f"Unsupported FHIR resource type: {kind}")
         if not isinstance(resource.get("id"), str) or not resource["id"].strip():
             raise HTTPException(status_code=422, detail="FHIR resource id is required")
-        if kind != "Patient":
+        if kind not in {"Patient", "Medication"}:
             subject = resource.get("subject") or resource.get("patient")
             reference = subject.get("reference") if isinstance(subject, dict) else None
             if not isinstance(reference, str) or not reference:
@@ -521,7 +523,7 @@ def import_envelope(
     ordered = sorted(
         envelope.resources,
         key=lambda r: (
-            0 if r.resource_type == "Patient" else 1 if r.resource_type == "Encounter" else 2
+            0 if r.resource_type == "Patient" else 1 if r.resource_type == "Encounter" else 2 if r.resource_type == "Medication" else 3
         ),
     )
     source_ids: dict[str, str] = {}
@@ -543,7 +545,8 @@ def import_envelope(
             raise HTTPException(
                 status_code=422, detail="Canonical JSON payload must declare its resourceType"
             )
-        raw_hash = digest(raw)
+        source_payload = item.source_payload if item.source_payload is not None else raw
+        raw_hash = digest(source_payload)
         source_version = item.source_version_id or raw_hash
         source = db.scalar(
             select(SourceRecord).where(
@@ -573,7 +576,7 @@ def import_envelope(
             effective_time=str(item.effective_time) if item.effective_time is not None else None,
             payload_sha256=raw_hash,
             transform_version=envelope.transform_version,
-            original_payload=raw,
+            original_payload=source_payload,
         )
         db.add(source)
         db.flush()
@@ -605,6 +608,26 @@ def import_envelope(
                 db.add(patient)
             db.flush()
             quality_patient_id = patient.id
+        elif item.resource_type == "Medication":
+            existing_medication = db.scalar(
+                select(Medication).where(
+                    Medication.tenant_id == tenant_id,
+                    Medication.source_system == envelope.source_system,
+                    Medication.source_record_id == source_record_id,
+                )
+            )
+            values = dict(
+                tenant_id=tenant_id,
+                site_id=site_id,
+                source_system=envelope.source_system,
+                source_record_id=source_record_id,
+                resource_data=raw,
+            )
+            if existing_medication is None:
+                db.add(Medication(id=str(uuid4()), **values))
+            else:
+                for key, value in values.items():
+                    setattr(existing_medication, key, value)
         else:
             patient_source_id = _patient_source_id(item)
             patient_id = _extract_patient_id(
@@ -712,6 +735,36 @@ def import_envelope(
                     db.add(Observation(id=str(uuid4()), **values))
             elif item.resource_type == "MedicationStatement":
                 period = raw.get("effectivePeriod") or {}
+                medication_id = None
+                medication_reference = raw.get("medicationReference")
+                if isinstance(medication_reference, dict):
+                    reference = medication_reference.get("reference")
+                    if isinstance(reference, str):
+                        if reference.startswith(("http://", "https://", "//")):
+                            raise HTTPException(status_code=422, detail="External FHIR Medication references are not fetched")
+                        parts = reference.split("/")
+                        if len(parts) != 2 or parts[0] != "Medication":
+                            raise HTTPException(status_code=422, detail="Medication reference must be Medication/id")
+                        medication_source = db.scalar(
+                            select(SourceRecord).where(
+                                SourceRecord.tenant_id == tenant_id,
+                                SourceRecord.source_system == envelope.source_system,
+                                SourceRecord.source_resource_type == "Medication",
+                                SourceRecord.source_record_id == parts[1],
+                            )
+                        )
+                        if medication_source is None:
+                            raise HTTPException(status_code=422, detail="Medication reference is unresolved")
+                        medication = db.scalar(
+                            select(Medication).where(
+                                Medication.tenant_id == tenant_id,
+                                Medication.source_system == envelope.source_system,
+                                Medication.source_record_id == medication_source.id,
+                            )
+                        )
+                        if medication is None:
+                            raise HTTPException(status_code=422, detail="Medication reference is unresolved")
+                        medication_id = medication.id
                 medication_projection = db.scalar(
                     select(MedicationStatement).where(
                         MedicationStatement.tenant_id == tenant_id,
@@ -726,6 +779,7 @@ def import_envelope(
                     source_record_id=source_record_id,
                     patient_id=patient_id,
                     encounter_id=encounter_id,
+                    medication_id=medication_id,
                     status=raw.get("status"),
                     effective_start=period.get("start") or raw.get("effectiveDateTime"),
                     effective_end=period.get("end"),
