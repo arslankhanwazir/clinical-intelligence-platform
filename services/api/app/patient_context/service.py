@@ -71,7 +71,7 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
     entries = bundle.get("entry")
     if not isinstance(entries, list) or not entries:
         raise HTTPException(status_code=422, detail="FHIR Bundle must contain entries")
-    resources: list[dict[str, Any]] = []
+    resources: list[ImportResource] = []
     for entry in entries:
         resource = entry.get("resource") if isinstance(entry, dict) else None
         if not isinstance(resource, dict):
@@ -95,19 +95,21 @@ def fhir_envelope(bundle: dict[str, Any], source_system: str) -> ImportEnvelope:
                 raise HTTPException(
                     status_code=422, detail="FHIR patient reference must be Patient/id"
                 )
-        meta = resource.get("meta") if isinstance(resource.get("meta"), dict) else {}
+        meta: dict[str, Any] = (
+            resource.get("meta") if isinstance(resource.get("meta"), dict) else {}
+        )
         effective = resource.get("effectiveDateTime") or resource.get("effectivePeriod")
         recorded = resource.get("recordedDate") or resource.get("dateAsserted")
         resources.append(
-            {
-                "resource_type": kind,
-                "source_record_id": resource["id"],
-                "source_version_id": meta.get("versionId"),
-                "source_last_updated_at": meta.get("lastUpdated"),
-                "source_recorded_at": recorded,
-                "effective_time": effective,
-                "payload": resource,
-            }
+            ImportResource(
+                resource_type=kind,
+                source_record_id=resource["id"],
+                source_version_id=meta.get("versionId"),
+                source_last_updated_at=meta.get("lastUpdated"),
+                source_recorded_at=recorded,
+                effective_time=effective,
+                payload=resource,
+            )
         )
     return ImportEnvelope(
         source_system=source_system,
@@ -128,7 +130,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
         raise HTTPException(
             status_code=422, detail="CSV template is missing required technical columns"
         )
-    resources = []
+    resources: list[ImportResource] = []
     for row in reader:
         source_id = (row.get("source_record_id") or "").strip()
         if not source_id:
@@ -148,15 +150,15 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
         if resource_type != "Patient":
             payload["patient_source_record_id"] = row.get("patient_source_record_id")
         resources.append(
-            {
-                "resource_type": resource_type,
-                "source_record_id": source_id,
-                "source_version_id": row.get("source_version_id") or None,
-                "source_last_updated_at": row.get("source_last_updated_at") or None,
-                "source_recorded_at": row.get("source_recorded_at") or None,
-                "effective_time": row.get("effective_time") or None,
-                "payload": payload,
-            }
+            ImportResource(
+                resource_type=resource_type,
+                source_record_id=source_id,
+                source_version_id=row.get("source_version_id") or None,
+                source_last_updated_at=row.get("source_last_updated_at") or None,
+                source_recorded_at=row.get("source_recorded_at") or None,
+                effective_time=row.get("effective_time") or None,
+                payload=payload,
+            )
         )
     return ImportEnvelope(
         source_system=source_system,
@@ -374,6 +376,7 @@ def import_envelope(
         db.add(source)
         db.flush()
         source_ids[f"{item.resource_type}/{source_id}"] = source_record_id
+        quality_patient_id = patient_id
         if item.resource_type == "Patient":
             patient = db.scalar(
                 select(Patient).where(
@@ -399,14 +402,14 @@ def import_envelope(
                 )
                 db.add(patient)
             db.flush()
-            patient_id = patient.id
+            quality_patient_id = patient.id
         else:
             patient_source_id = _patient_source_id(item)
             patient_id = _extract_patient_id(
                 db, tenant_id, envelope.source_system, patient_source_id
             )
             if item.resource_type == "Encounter":
-                row = db.scalar(
+                encounter_projection = db.scalar(
                     select(Encounter).where(
                         Encounter.tenant_id == tenant_id,
                         Encounter.source_system == envelope.source_system,
@@ -424,9 +427,9 @@ def import_envelope(
                     period_end=(raw.get("period") or {}).get("end"),
                     resource_data=raw,
                 )
-                if row:
+                if encounter_projection:
                     for key, value in values.items():
-                        setattr(row, key, value)
+                        setattr(encounter_projection, key, value)
                 else:
                     db.add(Encounter(id=str(uuid4()), **values))
             elif item.resource_type == "Observation":
@@ -439,7 +442,7 @@ def import_envelope(
                     or raw.get("effectivePeriod")
                     or item.effective_time
                 )
-                row = db.scalar(
+                observation_projection = db.scalar(
                     select(Observation).where(
                         Observation.tenant_id == tenant_id,
                         Observation.source_system == envelope.source_system,
@@ -465,14 +468,14 @@ def import_envelope(
                     normalized_unit=None,
                     resource_data=raw,
                 )
-                if row:
+                if observation_projection:
                     for key, value in values.items():
-                        setattr(row, key, value)
+                        setattr(observation_projection, key, value)
                 else:
                     db.add(Observation(id=str(uuid4()), **values))
             elif item.resource_type == "MedicationStatement":
                 period = raw.get("effectivePeriod") or {}
-                row = db.scalar(
+                medication_projection = db.scalar(
                     select(MedicationStatement).where(
                         MedicationStatement.tenant_id == tenant_id,
                         MedicationStatement.source_system == envelope.source_system,
@@ -491,13 +494,13 @@ def import_envelope(
                     effective_end=period.get("end"),
                     resource_data=raw,
                 )
-                if row:
+                if medication_projection:
                     for key, value in values.items():
-                        setattr(row, key, value)
+                        setattr(medication_projection, key, value)
                 else:
                     db.add(MedicationStatement(id=str(uuid4()), **values))
             elif item.resource_type == "AllergyIntolerance":
-                row = db.scalar(
+                allergy_projection = db.scalar(
                     select(AllergyIntolerance).where(
                         AllergyIntolerance.tenant_id == tenant_id,
                         AllergyIntolerance.source_system == envelope.source_system,
@@ -512,13 +515,13 @@ def import_envelope(
                     patient_id=patient_id,
                     resource_data=raw,
                 )
-                if row:
+                if allergy_projection:
                     for key, value in values.items():
-                        setattr(row, key, value)
+                        setattr(allergy_projection, key, value)
                 else:
                     db.add(AllergyIntolerance(id=str(uuid4()), **values))
             elif item.resource_type == "Condition":
-                row = db.scalar(
+                condition_projection = db.scalar(
                     select(Condition).where(
                         Condition.tenant_id == tenant_id,
                         Condition.source_system == envelope.source_system,
@@ -534,16 +537,16 @@ def import_envelope(
                     encounter_id=None,
                     resource_data=raw,
                 )
-                if row:
+                if condition_projection:
                     for key, value in values.items():
-                        setattr(row, key, value)
+                        setattr(condition_projection, key, value)
                 else:
                     db.add(Condition(id=str(uuid4()), **values))
         db.flush()
         for flag in _quality_flags(
             item,
             source_id,
-            patient_id if item.resource_type != "Patient" else patient.id,
+            quality_patient_id,
             tenant_id,
             source_record_id,
         ):
