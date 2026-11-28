@@ -228,6 +228,8 @@ def test_patient_read_requires_explicit_grant(client, tenant_id):
     )
     assert allowed.status_code == 200
     assert allowed.json()["synthetic"] is True
+    assert allowed.json()["provenance"]["source_system"] == "synthetic-fixture"
+    assert allowed.json()["provenance"]["payload_sha256"]
 
 
 def test_fhir_bundle_rejects_transaction_and_external_reference():
@@ -752,5 +754,60 @@ def test_csv_import_surfaces_unmapped_columns(client, tenant_id):
         )
         assert len(flags) == 1
         assert "unexpected_column" in flags[0].reason
+    finally:
+        db.close()
+
+
+
+def test_changed_source_version_is_preserved_without_overwriting_projection(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id, "Idempotency-Key": "version-first"}
+    first = client.post("/api/v1/patient-context/imports/json", headers=headers, json=_envelope())
+    assert first.status_code == 200
+
+    changed = _envelope()
+    changed["resources"][1]["payload"]["active"] = False
+    second = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "version-second"},
+        json=changed,
+    )
+    assert second.status_code == 200
+
+    db = admin_session()
+    try:
+        patient = db.query(Patient).filter(
+            Patient.tenant_id == tenant_id,
+            Patient.source_patient_id == "p-1",
+        ).one()
+        assert patient.resource_data["active"] is True
+        snapshots = db.query(SourceRecord).filter(
+            SourceRecord.tenant_id == tenant_id,
+            SourceRecord.source_resource_type == "Patient",
+            SourceRecord.source_record_id == "p-1",
+        ).count()
+        assert snapshots == 2
+        flags = db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.flag_code == "conflict",
+            DataQualityFlag.source_record_id != patient.source_record_id,
+        ).count()
+        assert flags == 1
     finally:
         db.close()
