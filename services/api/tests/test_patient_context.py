@@ -6,7 +6,14 @@ from sqlalchemy.exc import DBAPIError
 from app.core.security import get_current_principal
 from app.db.models import UserMembership
 from app.main import app
-from app.patient_context.models import ImportBatch, Patient, PatientAccessGrant, SourceRecord
+from app.patient_context.models import (
+    DataQualityFlag,
+    ImportBatch,
+    Patient,
+    PatientAccessGrant,
+    SourceFreshnessPolicy,
+    SourceRecord,
+)
 from conftest import admin_session, principal_for
 
 
@@ -328,3 +335,112 @@ def test_idempotency_key_cannot_be_reused_for_different_payload(client, tenant_i
     second = client.post("/api/v1/patient-context/imports/json", headers=headers, json=changed)
     assert first.status_code == 200
     assert second.status_code == 409
+
+
+
+def test_conflicting_observations_are_flagged_without_selecting_a_winner(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id, "Idempotency-Key": "conflict-first"}
+    first = _envelope()
+    first["resources"][0]["payload"]["effectiveDateTime"] = "2026-11-28T10:00:00+00:00"
+    first_response = client.post(
+        "/api/v1/patient-context/imports/json", headers=headers, json=first
+    )
+    assert first_response.status_code == 200
+
+    second = {
+        **first,
+        "resources": [
+            {
+                **first["resources"][0],
+                "source_record_id": "obs-2",
+                "payload": {
+                    **first["resources"][0]["payload"],
+                    "id": "obs-2",
+                    "valueQuantity": {"value": 135, "unit": "mmHg"},
+                },
+            },
+            first["resources"][1],
+        ],
+    }
+    second_response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "conflict-second"},
+        json=second,
+    )
+    assert second_response.status_code == 200
+    db = admin_session()
+    try:
+        flags = db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.flag_code == "conflict",
+        ).all()
+        assert len(flags) >= 2
+    finally:
+        db.close()
+
+
+def test_source_specific_freshness_policy_flags_stale_observation(client, tenant_id):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.add(
+            SourceFreshnessPolicy(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                source_system="synthetic-fixture",
+                resource_type="Observation",
+                max_age_seconds=60,
+                policy_version="test-freshness-v1",
+                active=True,
+                updated_by="test-admin",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    envelope = _envelope()
+    envelope["resources"][0]["payload"]["effectiveDateTime"] = "2020-01-01T10:00:00+00:00"
+    response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "stale-observation"},
+        json=envelope,
+    )
+    assert response.status_code == 200
+    db = admin_session()
+    try:
+        stale = db.query(DataQualityFlag).filter(
+            DataQualityFlag.tenant_id == tenant_id,
+            DataQualityFlag.flag_code == "stale",
+        ).all()
+        assert len(stale) == 1
+        assert stale[0].policy_version == "test-freshness-v1"
+    finally:
+        db.close()
