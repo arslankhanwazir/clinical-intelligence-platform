@@ -824,8 +824,6 @@ def test_changed_source_version_is_preserved_without_overwriting_projection(clie
     finally:
         db.close()
 
-
-
 def test_failed_import_is_audited_without_payload_content(client, tenant_id):
     db = admin_session()
     try:
