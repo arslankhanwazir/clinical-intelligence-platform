@@ -61,6 +61,7 @@ def test_all_m5_tables_have_forced_row_level_security():
         "patients",
         "encounters",
         "observations",
+        "medications",
         "medication_statements",
         "allergy_intolerances",
         "conditions",
