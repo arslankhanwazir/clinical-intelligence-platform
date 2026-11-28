@@ -4,7 +4,7 @@
 
 ## Executive conclusion
 
-The project has followed the intended M0-M4 sequence. There is no evidence that clinical rules, real patient data, FHIR clinic integration or the frontend were prematurely built. M0-M3 foundation/design work is recorded; M1/M2 still have external approval gates; M3 design is accepted for synthetic-only work; and M4's secure API implementation and automated verification are complete for synthetic-only development. M5 is the correct next engineering milestone **after the repository visibility and documentation closeout below**.
+The project has followed the intended M0-M4 sequence. There is no evidence that clinical rules, real patient data, FHIR clinic integration or the frontend were prematurely built. M0-M3 foundation/design work is recorded; M1/M2 still have external approval gates; M3 design is accepted for synthetic-only work; and M4's secure API implementation and automated verification are complete for synthetic-only development. PR #10's four CI/security jobs passed and it merged as `c4f2da6`. The owner explicitly authorized temporary public visibility for connected-assistant inspection; this is not permanent publication or open-source approval. M5 contract design is now recorded on the feature branch; patient-context implementation has not yet started.
 
 ## Milestone-by-milestone status
 
@@ -67,7 +67,7 @@ These tools are not all required by M0-M4. Several belong to M9-M11 and are corr
 
 ## Closeout decisions before M5
 
-1. Return the repository to private to match the approved M0/CONTRIBUTING policy if public visibility was only for this review. If it is intentionally to remain public, stop and make a separate written IP/ownership/licensing and public-disclosure decision first; no licence is currently supplied.
-2. Merge the documentation closeout: refresh the README, milestone tracker, M3 package note, M4 acceptance evidence, M4 implementation record, security control matrix and SECURITY status. Do not change application code in this documentation-only closeout.
-3. Keep M1/M2 clinic, clinician, source-rights and regulatory items visible as blocked external dependencies. Do not fabricate approvals.
-4. Then start M5 using synthetic-only patient/context records, beginning with the canonical data model and import contract. No FHIR connection to a real clinic, clinical rules, evidence claims, AI recommendations or EHR write-back in M5.
+1. The owner directed that the repository remain Public temporarily for connected-assistant inspection (2026-11-28). This is not permanent publication or open-source approval; no license file is present. Keep public changes limited and review every diff for secrets, PHI and confidential material.
+2. PR #10 merged with all four checks successful. M4 is complete for synthetic-only API development; production and pre-PHI controls remain separate gates.
+3. M1/M2 clinic, clinician, source-rights and regulatory items remain blocked external dependencies. Do not fabricate approvals.
+4. M5 begins with the canonical data contract and acceptance checklist on `feat/m5-patient-context-contract`. The current branch is documentation-only; implementation has not started. No real clinic FHIR connection, clinical rules, evidence claims, AI recommendations or EHR write-back in M5.
