@@ -585,6 +585,8 @@ def test_tenant_admin_can_configure_source_freshness_policy(client, tenant_id):
 
 def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, tenant_id):
     from app.patient_context.models import (
+        Medication,
+        MedicationStatement,
         AllergyIntolerance,
         Condition,
         Encounter,
@@ -643,14 +645,19 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
             },
             {
                 "resource": {
+                    "resourceType": "Medication",
+                    "id": "fhir-med-product",
+                    "code": {"coding": [{"system": "urn:test", "code": "product-1"}]},
+                }
+            },
+            {
+                "resource": {
                     "resourceType": "MedicationStatement",
                     "id": "fhir-m1",
                     "status": "active",
                     "subject": {"reference": "Patient/fhir-p1"},
                     "context": {"reference": "Encounter/fhir-e1"},
-                    "medicationCodeableConcept": {
-                        "coding": [{"system": "urn:test", "code": "med-1"}]
-                    },
+                    "medicationReference": {"reference": "Medication/fhir-med-product"},
                 }
             },
             {
@@ -678,12 +685,13 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
         json=bundle,
     )
     assert response.status_code == 200, response.text
-    assert response.json()["accepted_count"] == 6
+    assert response.json()["accepted_count"] == 7
 
     db = admin_session()
     try:
         assert db.query(Patient).filter(Patient.tenant_id == tenant_id).count() == 1
         assert db.query(Encounter).filter(Encounter.tenant_id == tenant_id).count() == 1
+        assert db.query(Medication).filter(Medication.tenant_id == tenant_id).count() == 1
         assert db.query(Observation).filter(Observation.tenant_id == tenant_id).count() == 1
         assert (
             db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).count()
@@ -698,6 +706,8 @@ def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, ten
         condition = db.query(Condition).filter(Condition.tenant_id == tenant_id).one()
         assert observation.encounter_id is not None
         assert condition.encounter_id == observation.encounter_id
+        medication_statement = db.query(MedicationStatement).filter(MedicationStatement.tenant_id == tenant_id).one()
+        assert medication_statement.medication_id is not None
     finally:
         db.close()
 
