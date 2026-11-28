@@ -587,11 +587,10 @@ def test_tenant_admin_can_configure_source_freshness_policy(client, tenant_id):
 
 def test_fhir_r4_bundle_round_trips_all_six_supported_resource_types(client, tenant_id):
     from app.patient_context.models import (
-        Medication,
-        MedicationStatement,
         AllergyIntolerance,
         Condition,
         Encounter,
+        Medication,
         MedicationStatement,
         Observation,
     )
