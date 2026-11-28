@@ -217,6 +217,36 @@ class Observation(Base):
     )
 
 
+class Medication(Base):
+    """Medication product definition; not evidence a patient takes it."""
+
+    __tablename__ = "medications"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_medications_tenant_id"),
+        UniqueConstraint(
+            "tenant_id", "source_system", "source_record_id", name="uq_medications_source"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "source_record_id"],
+            ["source_records.tenant_id", "source_records.id"],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_medications_source", "tenant_id", "source_system", "source_record_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    site_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sites.id", ondelete="RESTRICT"), nullable=True
+    )
+    source_system: Mapped[str] = mapped_column(String(120), nullable=False)
+    source_record_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    resource_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
 class MedicationStatement(Base):
     __tablename__ = "medication_statements"
     __table_args__ = (
@@ -237,7 +267,13 @@ class MedicationStatement(Base):
             ["source_records.tenant_id", "source_records.id"],
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "medication_id"],
+            ["medications.tenant_id", "medications.id"],
+            ondelete="RESTRICT",
+        ),
         Index("ix_medication_statements_patient", "tenant_id", "patient_id"),
+        Index("ix_medication_statements_medication", "tenant_id", "medication_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -249,6 +285,7 @@ class MedicationStatement(Base):
     source_record_id: Mapped[str] = mapped_column(String(36), nullable=False)
     patient_id: Mapped[str] = mapped_column(String(36), nullable=False)
     encounter_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    medication_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     status: Mapped[str | None] = mapped_column(String(40), nullable=True)
     effective_start: Mapped[str | None] = mapped_column(String(80), nullable=True)
     effective_end: Mapped[str | None] = mapped_column(String(80), nullable=True)
@@ -417,6 +454,7 @@ M5_TABLES = [
     Patient.__table__,
     Encounter.__table__,
     Observation.__table__,
+    Medication.__table__,
     MedicationStatement.__table__,
     AllergyIntolerance.__table__,
     Condition.__table__,
