@@ -19,7 +19,7 @@
 ## Operating constraints retained after M0
 
 - Keep the repository Public only for the temporary assistant-inspection period explicitly authorized by the owner; do not treat this as open-source or permanent publication approval. Revisit visibility after inspection.
-- Follow the manual feature-branch/PR/no-force-push policy because server-enforced branch protection is unavailable on GitHub Free for this private repository.
+- Follow the manual feature-branch/PR/no-force-push policy because GitHub currently reports `main` as unprotected; do not assume server-side enforcement.
 - Run Gitleaks on changes and resolve findings before merging.
 - Do not commit PHI, real patient data, credentials or confidential third-party material.
 - The workstation report is a snapshot, not production-host qualification. Python is not discoverable through the current PATH/launcher check, Docker is not discoverable, VS Code CLI is not discoverable, and Ollama reported no registered model in the recorded check. Resolve tool availability only when required by a milestone.
