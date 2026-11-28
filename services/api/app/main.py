@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.api.routes import audit, health, security
+from app.api.routes import audit, health, patient_context, security
 from app.core.config import get_settings
 from app.core.rate_limit import increment_request_count
 from app.db.session import engine
@@ -110,3 +110,4 @@ async def safe_validation_error(request: Request, exc: RequestValidationError):
 app.include_router(health.router)
 app.include_router(security.router)
 app.include_router(audit.router)
+app.include_router(patient_context.router)
