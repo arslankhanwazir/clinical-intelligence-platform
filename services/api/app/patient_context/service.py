@@ -434,9 +434,10 @@ def import_envelope(
                     db.add(Encounter(id=str(uuid4()), **values))
             elif item.resource_type == "Observation":
                 code_system, code = _first_coding(raw.get("code"))
-                quantity: dict[str, Any] = (
-                    raw.get("valueQuantity") if isinstance(raw.get("valueQuantity"), dict) else {}
-                )
+                quantity_value = raw.get("valueQuantity")
+                quantity: dict[str, Any] = {}
+                if isinstance(quantity_value, dict):
+                    quantity = quantity_value
                 effective = (
                     raw.get("effectiveDateTime")
                     or raw.get("effectivePeriod")
