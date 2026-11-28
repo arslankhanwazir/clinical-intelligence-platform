@@ -713,7 +713,7 @@ def import_envelope(
     accepted = 0
     duplicates = 0
     for item in ordered:
-        raw = item.payload
+        raw = {key: value for key, value in item.payload.items() if key != "_unmapped_columns"}
         source_id = item.source_record_id
         declared_type = raw.get("resourceType")
         if declared_type is not None and declared_type != item.resource_type:
