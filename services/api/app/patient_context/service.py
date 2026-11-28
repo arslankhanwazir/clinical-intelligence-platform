@@ -269,7 +269,8 @@ def _quality_flags(
                 resource_type=item.resource_type,
                 flag_code="unmapped",
                 field_path=None,
-                reason="CSV columns have no configured canonical mapping: " + ", ".join(str(v) for v in unmapped_columns[:20]),
+                reason="CSV columns have no configured canonical mapping: "
+                + ", ".join(str(v) for v in unmapped_columns[:20]),
                 source_refs=[source_id],
                 policy_version=TRANSFORM_VERSION,
             )
@@ -473,7 +474,9 @@ def import_envelope(
     # Patient records are inserted first so Bundle order cannot cause forward-reference failures.
     ordered = sorted(
         envelope.resources,
-        key=lambda r: 0 if r.resource_type == "Patient" else 1 if r.resource_type == "Encounter" else 2,
+        key=lambda r: (
+            0 if r.resource_type == "Patient" else 1 if r.resource_type == "Encounter" else 2
+        ),
     )
     source_ids: dict[str, str] = {}
     accepted = 0
@@ -568,10 +571,15 @@ def import_envelope(
                 reference = encounter_reference.get("reference")
                 if isinstance(reference, str):
                     if reference.startswith(("http://", "https://", "//")):
-                        raise HTTPException(status_code=422, detail="External FHIR encounter references are not fetched")
+                        raise HTTPException(
+                            status_code=422,
+                            detail="External FHIR encounter references are not fetched",
+                        )
                     parts = reference.split("/")
                     if len(parts) != 2 or parts[0] != "Encounter":
-                        raise HTTPException(status_code=422, detail="Encounter reference must be Encounter/id")
+                        raise HTTPException(
+                            status_code=422, detail="Encounter reference must be Encounter/id"
+                        )
                     encounter_projection = db.scalar(
                         select(Encounter)
                         .join(SourceRecord, SourceRecord.id == Encounter.source_record_id)
