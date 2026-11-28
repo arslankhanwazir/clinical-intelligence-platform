@@ -1578,10 +1578,7 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
     from app.patient_context.service import csv_envelope
 
     cases = {
-        "Patient": (
-            "source_record_id,birthDate,gender,name\n"
-            "csv-p1,2000-01-02,unknown,Synthetic Person\n"
-        ),
+        "Patient": "source_record_id,birthDate,gender,name\ncsv-p1,2000-01-02,unknown,Synthetic Person\n",
         "Encounter": (
             "source_record_id,patient_source_record_id,status,class_code,period_start\n"
             "csv-e1,csv-p1,finished,AMB,2026-11-01T10:00:00+00:00\n"
@@ -1590,10 +1587,7 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
             "source_record_id,patient_source_record_id,code,code_system,value,unit,effective_time\n"
             "csv-o1,csv-p1,bp,urn:test,120,mmHg,2026-11-01T10:00:00+00:00\n"
         ),
-        "Medication": (
-            "source_record_id,code,code_system,form\n"
-            "csv-med1,product-1,urn:test,tablet\n"
-        ),
+        "Medication": "source_record_id,code,code_system,form\ncsv-med1,product-1,urn:test,tablet\n",
         "MedicationStatement": (
             "source_record_id,patient_source_record_id,status,medication,effective_start,dosage\n"
             "csv-ms1,csv-p1,active,synthetic medicine,2026-11-01,once daily\n"
@@ -1627,39 +1621,51 @@ def test_resource_specific_csv_templates_produce_expected_fhir_shapes():
         assert item.payload["id"] == expected_ids[resource_type]
         assert item.source_payload is not None
 
-    encounter = csv_envelope(
-        cases["Encounter"], "Encounter", "synthetic-csv-contract"
-    ).resources[0].payload
+    encounter = (
+        csv_envelope(cases["Encounter"], "Encounter", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert encounter["class"] == {
         "system": "urn:northstar:csv:encounter-class",
         "code": "AMB",
     }
-    observation = csv_envelope(
-        cases["Observation"], "Observation", "synthetic-csv-contract"
-    ).resources[0].payload
+    observation = (
+        csv_envelope(cases["Observation"], "Observation", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert observation["valueQuantity"] == {"value": 120.0, "unit": "mmHg"}
-    medication = csv_envelope(
-        cases["Medication"], "Medication", "synthetic-csv-contract"
-    ).resources[0].payload
+    medication = (
+        csv_envelope(cases["Medication"], "Medication", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert medication["form"] == {"text": "tablet"}
-    statement = csv_envelope(
-        cases["MedicationStatement"], "MedicationStatement", "synthetic-csv-contract"
-    ).resources[0].payload
+    statement = (
+        csv_envelope(cases["MedicationStatement"], "MedicationStatement", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert statement["subject"] == {"reference": "Patient/csv-p1"}
     assert statement["medicationCodeableConcept"] == {"text": "synthetic medicine"}
     assert statement["dosage"] == [{"text": "once daily"}]
-    allergy = csv_envelope(
-        cases["AllergyIntolerance"], "AllergyIntolerance", "synthetic-csv-contract"
-    ).resources[0].payload
+    allergy = (
+        csv_envelope(cases["AllergyIntolerance"], "AllergyIntolerance", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert allergy["patient"] == {"reference": "Patient/csv-p1"}
     assert allergy["code"] == {"text": "synthetic substance"}
     assert allergy["category"] == ["medication"]
     assert allergy["clinicalStatus"] == {"text": "active"}
     assert allergy["verificationStatus"] == {"text": "confirmed"}
     assert allergy["criticality"] == "high"
-    condition = csv_envelope(
-        cases["Condition"], "Condition", "synthetic-csv-contract"
-    ).resources[0].payload
+    condition = (
+        csv_envelope(cases["Condition"], "Condition", "synthetic-csv-contract")
+        .resources[0]
+        .payload
+    )
     assert condition["category"] == [{"text": "problem-list-item"}]
     assert condition["clinicalStatus"] == {"text": "active"}
     assert condition["verificationStatus"] == {"text": "confirmed"}

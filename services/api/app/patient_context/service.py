@@ -284,11 +284,7 @@ def csv_envelope(content: str, resource_type: str, source_system: str) -> Import
             code_concept: dict[str, Any] = {}
             if val("code") or val("code_system"):
                 code_concept["coding"] = [
-                    {
-                        k: v
-                        for k, v in (("code", val("code")), ("system", val("code_system")))
-                        if v
-                    }
+                    {k: v for k, v in (("code", val("code")), ("system", val("code_system"))) if v}
                 ]
             if val("substance") is not None:
                 code_concept["text"] = val("substance")
