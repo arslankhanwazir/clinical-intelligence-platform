@@ -9,9 +9,14 @@ from app.core.authorization import TenantContext, get_tenant_context, require_ro
 from app.core.config import get_settings
 from app.core.identity import Principal
 from app.db.audit import append_audit_event
+from app.db.models import UserMembership
 from app.db.dependencies import get_tenant_db_session
-from app.patient_context.models import SourceFreshnessPolicy
-from app.patient_context.schemas import FreshnessPolicyRequest, ImportEnvelope
+from app.patient_context.models import Patient, PatientAccessGrant, SourceFreshnessPolicy
+from app.patient_context.schemas import (
+    AccessGrantRequest,
+    FreshnessPolicyRequest,
+    ImportEnvelope,
+)
 from app.patient_context.service import (
     csv_envelope,
     fhir_envelope,
@@ -258,3 +263,114 @@ def set_freshness_policy(
         "policy_version": policy.policy_version,
         "active": policy.active,
     }
+
+
+@router.post("/patients/{patient_id}/access-grants")
+def create_patient_access_grant(
+    patient_id: UUID,
+    body: AccessGrantRequest,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("tenant_admin")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    _require_synthetic_purpose(principal)
+    patient = db.scalar(
+        select(Patient).where(
+            Patient.id == str(patient_id),
+            Patient.tenant_id == tenant.tenant_id,
+            Patient.synthetic.is_(True),
+            Patient.site_id == tenant.site_id if tenant.site_id else Patient.site_id.is_(None),
+        )
+    )
+    if patient is None:
+        raise HTTPException(status_code=404, detail="Patient context is unavailable")
+    clinician_membership = db.scalar(
+        select(UserMembership).where(
+            UserMembership.tenant_id == tenant.tenant_id,
+            UserMembership.site_id == tenant.site_id
+            if tenant.site_id
+            else UserMembership.site_id.is_(None),
+            UserMembership.subject == body.subject,
+            UserMembership.role == "clinician",
+            UserMembership.status == "active",
+        )
+    )
+    if clinician_membership is None:
+        raise HTTPException(status_code=422, detail="Target subject has no active clinician membership at this scope")
+    existing = db.scalar(
+        select(PatientAccessGrant).where(
+            PatientAccessGrant.tenant_id == tenant.tenant_id,
+            PatientAccessGrant.patient_id == str(patient_id),
+            PatientAccessGrant.subject == body.subject,
+            PatientAccessGrant.site_id == tenant.site_id
+            if tenant.site_id
+            else PatientAccessGrant.site_id.is_(None),
+            PatientAccessGrant.status == "active",
+        )
+    )
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="An active grant already exists")
+    grant = PatientAccessGrant(
+        id=str(uuid4()),
+        tenant_id=tenant.tenant_id,
+        patient_id=str(patient_id),
+        site_id=tenant.site_id,
+        subject=body.subject,
+        status="active",
+    )
+    db.add(grant)
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.access_grant.create",
+        resource_type="PatientAccessGrant",
+        resource_id=grant.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+    )
+    db.commit()
+    return {
+        "grant_id": grant.id,
+        "patient_id": str(patient_id),
+        "subject": grant.subject,
+        "site_id": grant.site_id,
+        "status": grant.status,
+    }
+
+
+@router.delete("/access-grants/{grant_id}")
+def revoke_patient_access_grant(
+    grant_id: UUID,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("tenant_admin")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    _require_synthetic_purpose(principal)
+    grant = db.scalar(
+        select(PatientAccessGrant).where(
+            PatientAccessGrant.id == str(grant_id),
+            PatientAccessGrant.tenant_id == tenant.tenant_id,
+            PatientAccessGrant.site_id == tenant.site_id
+            if tenant.site_id
+            else PatientAccessGrant.site_id.is_(None),
+            PatientAccessGrant.status == "active",
+        )
+    )
+    if grant is None:
+        raise HTTPException(status_code=404, detail="Active access grant is unavailable")
+    grant.status = "revoked"
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.access_grant.revoke",
+        resource_type="PatientAccessGrant",
+        resource_id=grant.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+    )
+    db.commit()
+    return {"grant_id": grant.id, "status": grant.status}
