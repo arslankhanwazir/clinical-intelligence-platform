@@ -1148,7 +1148,7 @@ def test_observation_technical_missing_and_implausible_flags(client, tenant_id):
         db.close()
 
 
-def test_patient_source_version_cannot_cross_site_scope(client, tenant_id):
+def test_patient_identity_and_read_cannot_cross_site_scope(client, tenant_id):
     from app.db.models import Site
 
     site_a, site_b = str(uuid4()), str(uuid4())
@@ -1216,6 +1216,50 @@ def test_patient_source_version_cannot_cross_site_scope(client, tenant_id):
             .count()
             == 0
         )
+        patient_id = patient.id
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=site_b,
+                subject="test-user-001",
+                role="clinician",
+                status="active",
+            )
+        )
+        db.add(
+            PatientAccessGrant(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                patient_id=patient_id,
+                site_id=site_a,
+                subject="test-user-001",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    site_b_clinician = principal_for(tenant_id, {"clinician"}, site_ids={site_b}).model_copy(
+        update={"purpose_of_use": "synthetic_development"}
+    )
+    app.dependency_overrides[get_current_principal] = lambda: site_b_clinician
+    cross_site_read = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}",
+        headers={"X-Tenant-ID": tenant_id, "X-Site-ID": site_b},
+    )
+    assert cross_site_read.status_code == 404
+    assert patient_id not in cross_site_read.text
+    db = admin_session()
+    try:
+        denied = db.query(AuditEvent).filter(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.action == "patient_context.read",
+            AuditEvent.resource_id == patient_id,
+            AuditEvent.outcome == "denied",
+        ).one()
+        assert denied.metadata_json == {}
     finally:
         db.close()
 
