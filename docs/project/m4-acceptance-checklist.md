@@ -27,14 +27,18 @@
 
 **Evidence:** PR #9 (`fix/m4-hardening`), commits `1045398` and `326afba`, merged to `main` as `6920efa` on 28 November 2026. Three PR checks passed: SQLite API CI, PostgreSQL security CI and Gitleaks.
 
-**M4 API implementation: COMPLETE for synthetic-only development.** The quality checks are now configured and run locally by the closeout script. M4 exits only after the closeout PR passes the new quality job and the existing SQLite, PostgreSQL and Gitleaks jobs. This is not production deployment approval, independent security certification or authorization to process PHI.
+**M4 API implementation and CI quality closeout: COMPLETE for synthetic-only development.** PR #10 passed all four GitHub Actions jobs and merged to `main` as `c4f2da6`. This is not production deployment approval, independent security certification or authorization to process PHI.
 
-## Engineering pipeline alignment — CONFIGURED; PR VERIFICATION PENDING
+## Engineering pipeline alignment — PASSED AND MERGED
 
-- [x] Add Ruff formatting/lint checks to the API CI workflow (`ruff format --check` and `ruff check`).
-- [x] Add Mypy application type checks (`check_untyped_defs`; third-party missing stubs only are ignored).
-- [x] Add pinned `pip-audit` scanning and document finding triage in `docs/security/dependency-audit.md`.
-- [ ] Confirm the M4 closeout PR passes the new quality job plus SQLite, PostgreSQL and Gitleaks jobs before merge.
+- [x] Ruff formatting check and lint job passed in PR #10.
+- [x] Mypy application type-check job passed in PR #10.
+- [x] Pinned `pip-audit` dependency scan passed in PR #10; no known vulnerabilities were reported by the local closeout run.
+- [x] SQLite migration/test job passed in PR #10.
+- [x] PostgreSQL 16 restricted-role RLS/security job passed in PR #10.
+- [x] Gitleaks full repository-history scan passed in PR #10.
+
+**Closeout evidence:** PR #10 (`chore: complete M4 API quality gates`, head `a7ff9c6`) merged 2026-11-28 as `c4f2da6`. GitHub Actions run 8 completed with all three API jobs successful; Secret scan run 21 completed successfully.
 
 ## External deployment / pre-PHI gates — STILL OPEN
 
