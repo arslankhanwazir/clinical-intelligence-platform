@@ -18,6 +18,29 @@ permissions:
   contents: read
 
 jobs:
+  quality-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.txt
+      - name: Install pinned API and quality dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check Python formatting
+        run: python -m ruff format --check app tests
+      - name: Lint Python application and tests
+        run: python -m ruff check app tests
+      - name: Type-check API application
+        run: python -m mypy app --config-file pyproject.toml
+      - name: Audit pinned API dependency set
+        run: python -m pip_audit -r requirements-dev.txt
+
   sqlite-tests:
     runs-on: ubuntu-latest
     env:

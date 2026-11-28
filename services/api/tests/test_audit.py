@@ -39,7 +39,9 @@ def test_audit_rows_cannot_be_updated_or_deleted(client, tenant_id):
         event = db.scalar(select(AuditEvent).where(AuditEvent.tenant_id == tenant_id))
         assert event is not None
         with pytest.raises(DBAPIError):
-            db.execute(update(AuditEvent).where(AuditEvent.id == event.id).values(outcome="changed"))
+            db.execute(
+                update(AuditEvent).where(AuditEvent.id == event.id).values(outcome="changed")
+            )
             db.commit()
         db.rollback()
         with pytest.raises(DBAPIError):

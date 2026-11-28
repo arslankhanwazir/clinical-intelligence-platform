@@ -27,7 +27,11 @@ app = FastAPI(
 @app.middleware("http")
 async def request_context_and_security_headers(request: Request, call_next):
     request_id = request.headers.get("X-Request-ID", "")
-    if not request_id or len(request_id) > 80 or not request_id.replace("-", "").replace("_", "").isalnum():
+    if (
+        not request_id
+        or len(request_id) > 80
+        or not request_id.replace("-", "").replace("_", "").isalnum()
+    ):
         request_id = str(uuid4())
     request.state.request_id = request_id
 
@@ -47,7 +51,10 @@ async def request_context_and_security_headers(request: Request, call_next):
             logger.error("API rate-limit storage unavailable; request denied")
             response = JSONResponse(
                 status_code=503,
-                content={"detail": "API protection is temporarily unavailable", "request_id": request_id},
+                content={
+                    "detail": "API protection is temporarily unavailable",
+                    "request_id": request_id,
+                },
             )
         else:
             limit = settings.api_rate_limit_requests_per_minute
@@ -83,12 +90,19 @@ async def request_context_and_security_headers(request: Request, call_next):
 async def safe_validation_error(request: Request, exc: RequestValidationError):
     # Do not echo rejected input values: request bodies may later contain sensitive data.
     errors = [
-        {"location": [str(part) for part in item.get("loc", [])], "type": item.get("type", "invalid")}
+        {
+            "location": [str(part) for part in item.get("loc", [])],
+            "type": item.get("type", "invalid"),
+        }
         for item in exc.errors()
     ]
     return JSONResponse(
         status_code=422,
-        content={"detail": "Request validation failed", "errors": errors, "request_id": request.state.request_id},
+        content={
+            "detail": "Request validation failed",
+            "errors": errors,
+            "request_id": request.state.request_id,
+        },
         headers={"Cache-Control": "no-store", "X-Request-ID": request.state.request_id},
     )
 

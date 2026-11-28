@@ -23,10 +23,15 @@ def require_roles(*required_roles: str):
         effective_roles = set(principal.roles) & database_roles
 
         if not effective_roles.intersection(required_roles):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient active membership role")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient active membership role"
+            )
 
         if effective_roles.intersection(PRIVILEGED_HUMAN_ROLES):
-            if not settings.oidc_privileged_acr_values or principal.acr not in settings.oidc_privileged_acr_values:
+            if (
+                not settings.oidc_privileged_acr_values
+                or principal.acr not in settings.oidc_privileged_acr_values
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Privileged access requires an approved MFA assurance level",

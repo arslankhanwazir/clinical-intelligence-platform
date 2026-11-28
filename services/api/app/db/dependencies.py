@@ -12,7 +12,9 @@ from app.db.models import Site, Tenant, UserMembership
 from app.db.session import get_db_session
 
 
-def active_memberships(db: Session, tenant: TenantContext, principal: Principal) -> Sequence[UserMembership]:
+def active_memberships(
+    db: Session, tenant: TenantContext, principal: Principal
+) -> Sequence[UserMembership]:
     statement = select(UserMembership).where(
         UserMembership.tenant_id == tenant.tenant_id,
         UserMembership.subject == principal.subject,
@@ -55,7 +57,10 @@ def get_tenant_db_session(
             )
         )
         if site_row is None:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Site does not belong to this tenant or is unavailable")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Site does not belong to this tenant or is unavailable",
+            )
 
     memberships = active_memberships(db, tenant, principal)
     if not memberships and tenant.site_id is None:
@@ -70,16 +75,25 @@ def get_tenant_db_session(
             .limit(1)
         )
         if site_membership is not None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="X-Site-ID is required for this membership")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="X-Site-ID is required for this membership",
+            )
 
     membership_roles = {membership.role for membership in memberships}
     effective_roles = membership_roles & set(principal.roles)
     if not memberships or not effective_roles:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No active tenant/site membership for this identity")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No active tenant/site membership for this identity",
+        )
 
     # Apply the privileged-role MFA policy to every protected tenant API route, not only admin routes.
     if effective_roles.intersection(PRIVILEGED_HUMAN_ROLES):
-        if not settings.oidc_privileged_acr_values or principal.acr not in settings.oidc_privileged_acr_values:
+        if (
+            not settings.oidc_privileged_acr_values
+            or principal.acr not in settings.oidc_privileged_acr_values
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Privileged access requires an approved MFA assurance level",

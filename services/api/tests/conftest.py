@@ -8,13 +8,17 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.identity import Principal
 from app.core.security import get_current_principal
-from app.db.models import Site, Tenant, UserMembership
+from app.db.models import Tenant, UserMembership
 from app.db.session import SessionLocal
 from app.main import app
 
 _ADMIN_URL = os.getenv("NORTHSTAR_TEST_ADMIN_DATABASE_URL")
 _ADMIN_ENGINE = create_engine(_ADMIN_URL, pool_pre_ping=True) if _ADMIN_URL else None
-_ADMIN_SESSION = sessionmaker(bind=_ADMIN_ENGINE, autoflush=False, expire_on_commit=False) if _ADMIN_ENGINE else None
+_ADMIN_SESSION = (
+    sessionmaker(bind=_ADMIN_ENGINE, autoflush=False, expire_on_commit=False)
+    if _ADMIN_ENGINE
+    else None
+)
 
 
 def admin_session():

@@ -19,17 +19,23 @@ def get_tenant_context(
     x_site_id: str | None = Header(default=None, alias="X-Site-ID"),
 ) -> TenantContext:
     if not principal.tenant_ids:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tenant scope assigned")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="No tenant scope assigned"
+        )
 
     if x_tenant_id is None:
         if len(principal.tenant_ids) != 1:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="X-Tenant-ID is required")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="X-Tenant-ID is required"
+            )
         tenant_id = next(iter(principal.tenant_ids))
     else:
         try:
             tenant_id = str(UUID(x_tenant_id))
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tenant identifier") from exc
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid tenant identifier"
+            ) from exc
 
     if tenant_id not in principal.tenant_ids:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant access denied")
@@ -39,7 +45,9 @@ def get_tenant_context(
         try:
             site_id = str(UUID(x_site_id))
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid site identifier") from exc
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid site identifier"
+            ) from exc
         if site_id not in principal.site_ids:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Site access denied")
 

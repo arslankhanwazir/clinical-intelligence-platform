@@ -18,7 +18,9 @@ def _utc_iso(value: datetime) -> str:
 
 
 def _canonical_event(payload: dict) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
 
 
 def append_audit_event(
@@ -48,7 +50,7 @@ def append_audit_event(
     previous_hash = previous.event_hash if previous else ZERO_HASH
     event_id = str(uuid4())
     occurred_at = datetime.now(timezone.utc)
-    payload = {
+    payload: dict[str, object] = {
         "id": event_id,
         "tenant_id": tenant_id,
         "actor_sub": actor_sub,

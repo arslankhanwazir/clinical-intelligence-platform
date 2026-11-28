@@ -38,11 +38,16 @@ def test_expired_rate_limit_buckets_are_pruned_across_clients():
     stale_hash = client_key_hash(stale_client)
 
     increment_request_count(
-        engine, client_host=stale_client, now=now - (2 * window_seconds),
+        engine,
+        client_host=stale_client,
+        now=now - (2 * window_seconds),
         window_seconds=window_seconds,
     )
     increment_request_count(
-        engine, client_host=active_client, now=now, window_seconds=window_seconds,
+        engine,
+        client_host=active_client,
+        now=now,
+        window_seconds=window_seconds,
     )
 
     with engine.connect() as connection:
