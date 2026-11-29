@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from app.clinical_rules.engine import pack_manifest_sha256
-from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
+from app.clinical_rules.models import RulePackVersion
 from app.clinical_rules.schemas import RulePackManifest
 from app.clinical_rules.workflow import (
     current_workflow_state,
