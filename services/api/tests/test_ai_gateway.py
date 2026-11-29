@@ -327,7 +327,9 @@ def test_verifier_rejects_clinical_action_question():
                 text="Synthetic policy lists quarterly visits.",
                 evidence_support=(
                     EvidenceSupport(
-                        citation_id=evidence_citation_id(_citation("Synthetic policy lists quarterly visits.")),
+                        citation_id=evidence_citation_id(
+                            _citation("Synthetic policy lists quarterly visits.")
+                        ),
                         exact_quote="Synthetic policy lists quarterly visits",
                     ),
                 ),
