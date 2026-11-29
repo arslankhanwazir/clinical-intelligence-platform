@@ -847,11 +847,29 @@ def search_approved_evidence(
         matching.sort(key=lambda item: (-item[0], item[1], item[2], item[3]))
         citations = [(item[4], item[5], item[6], item[0]) for item in matching[:limit]]
 
+    # Approval state is not enough: validate the complete immutable event chain
+    # before allowing any source version to contribute a citation.
+    verified_rows = []
+    checked_source_ids: set[str] = set()
+    integrity_failed_source_ids: set[str] = set()
+    for section, source, blob in rows:
+        if source.id not in checked_source_ids:
+            source_events = list_source_workflow_events(
+                db, tenant_id=tenant.tenant_id, source_version_id=source.id
+            )
+            if not verify_source_event_chain(source_events):
+                integrity_failed_source_ids.add(source.id)
+            checked_source_ids.add(source.id)
+        if source.id not in integrity_failed_source_ids:
+            verified_rows.append((section, source, blob))
+
     # Rebuild output list separately so no mutable global state is used.
     evidence_citations = []
     from app.evidence.schemas import EvidenceCitation
 
     for section, source, blob, _score in citations:
+        if source.id in integrity_failed_source_ids:
+            continue
         evidence_citations.append(
             EvidenceCitation(
                 source_id=source.source_id,
@@ -873,6 +891,7 @@ def search_approved_evidence(
                 review_due_date=source.review_due_date,
             )
         )
+    integrity_failed = bool(integrity_failed_source_ids)
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -880,13 +899,22 @@ def search_approved_evidence(
         action="evidence.search",
         resource_type="EvidenceLibrary",
         resource_id=None,
-        outcome="success" if evidence_citations else "not_found",
+        outcome=(
+            "integrity_failure"
+            if integrity_failed
+            else ("success" if evidence_citations else "not_found")
+        ),
         correlation_id=request.state.request_id if request is not None else "evidence-search",
     )
     db.commit()
+    reason_codes = []
+    if integrity_failed:
+        reason_codes.append("source_workflow_history_integrity_failed")
+    if not evidence_citations and not integrity_failed:
+        reason_codes.append("no_approved_evidence_match")
     return EvidenceLibrarySearchResult(
         status="available" if evidence_citations else "not_found",
-        reason_codes=() if evidence_citations else ("no_approved_evidence_match",),
+        reason_codes=tuple(reason_codes),
         jurisdiction=jurisdiction,
         as_of=as_of,
         citations=tuple(evidence_citations),
