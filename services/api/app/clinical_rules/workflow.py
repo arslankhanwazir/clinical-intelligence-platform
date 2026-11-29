@@ -1,0 +1,365 @@
+"""Governed, append-only rule-pack lifecycle transitions.
+
+This workflow records approval evidence references; it does not itself establish a clinician's
+professional registration, verify a signature, or validate a publisher licence. The identity
+provider must only grant the reviewer role after the institution has verified credentials.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+from uuid import uuid4
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
+from app.db.audit import append_audit_event
+
+WorkflowState = Literal["draft", "in_review", "approved", "active", "rejected", "retired"]
+
+
+def current_workflow_state(db: Session, pack: RulePackVersion) -> WorkflowState:
+    latest = db.scalar(
+        select(RulePackWorkflowEvent)
+        .where(
+            RulePackWorkflowEvent.tenant_id == pack.tenant_id,
+            RulePackWorkflowEvent.rule_pack_version_id == pack.id,
+        )
+        .order_by(
+            RulePackWorkflowEvent.occurred_at.desc(),
+            RulePackWorkflowEvent.id.desc(),
+        )
+        .limit(1)
+    )
+    if latest is None:
+        return "draft"
+    return latest.to_state  # type: ignore[return-value]
+
+
+def list_workflow_events(
+    db: Session, *, tenant_id: str, pack_id: str
+) -> list[RulePackWorkflowEvent]:
+    return db.scalars(
+        select(RulePackWorkflowEvent)
+        .where(
+            RulePackWorkflowEvent.tenant_id == tenant_id,
+            RulePackWorkflowEvent.rule_pack_version_id == pack_id,
+        )
+        .order_by(
+            RulePackWorkflowEvent.occurred_at.asc(),
+            RulePackWorkflowEvent.id.asc(),
+        )
+    ).all()
+
+
+def _lock_tenant_lifecycle(db: Session, tenant_id: str) -> None:
+    # Serialize state transitions per tenant so replacement/rollback cannot create two active
+    # versions through concurrent requests. SQLite remains suitable for tests, not concurrency.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:tenant_id, 0))"),
+            {"tenant_id": tenant_id},
+        )
+
+
+def _iso_date(value: object) -> date | None:
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _manifest_sources_cleared(manifest: dict) -> bool:
+    sources = manifest.get("evidence_sources")
+    if not isinstance(sources, list) or not sources:
+        return False
+    for source in sources:
+        if not isinstance(source, dict):
+            return False
+        if source.get("rights_state") != "cleared":
+            return False
+        if source.get("jurisdiction") != manifest.get("jurisdiction"):
+            return False
+        for key in ("source_id", "title", "version", "locator"):
+            value = source.get(key)
+            if not isinstance(value, str) or not value.strip():
+                return False
+    return True
+
+
+def _assert_approvable(pack: RulePackVersion, approval_reference: str | None) -> None:
+    manifest = pack.manifest_json
+    if not isinstance(manifest, dict):
+        raise ValueError("rule pack manifest is invalid")
+    if _iso_date(manifest.get("effective_from")) is None:
+        raise ValueError("rule pack effective start date is required")
+    effective_to = _iso_date(manifest.get("effective_to"))
+    if effective_to is None:
+        raise ValueError("rule pack effective end date is required")
+    if not _manifest_sources_cleared(manifest):
+        raise ValueError("all source rights and jurisdiction must be verified before approval")
+    if not isinstance(manifest.get("required_inputs"), list) or not manifest["required_inputs"]:
+        raise ValueError("required input specification is missing")
+    if not isinstance(manifest.get("rules"), list) or not manifest["rules"]:
+        raise ValueError("deterministic rule specification is missing")
+    if not approval_reference:
+        raise ValueError("a SHA-256 reference to the signed review artifact is required")
+
+
+def _record_event(
+    db: Session,
+    *,
+    pack: RulePackVersion,
+    actor_sub: str,
+    correlation_id: str,
+    event_type: str,
+    from_state: WorkflowState,
+    to_state: WorkflowState,
+    approval_reference: str | None = None,
+    reason: str | None = None,
+) -> RulePackWorkflowEvent:
+    event = RulePackWorkflowEvent(
+        id=str(uuid4()),
+        tenant_id=pack.tenant_id,
+        rule_pack_version_id=pack.id,
+        event_type=event_type,
+        from_state=from_state,
+        to_state=to_state,
+        manifest_sha256=pack.manifest_sha256,
+        actor_sub=actor_sub,
+        approval_reference=approval_reference,
+        reason=reason,
+    )
+    db.add(event)
+    db.flush()
+    append_audit_event(
+        db,
+        tenant_id=pack.tenant_id,
+        actor_sub=actor_sub,
+        action=f"clinical_rules.rule_pack.{event_type}",
+        resource_type="rule_pack_version",
+        resource_id=pack.id,
+        outcome="success",
+        correlation_id=correlation_id,
+    )
+    return event
+
+
+def transition_rule_pack(
+    db: Session,
+    *,
+    pack: RulePackVersion,
+    actor_sub: str,
+    correlation_id: str,
+    action: Literal["submit", "approve", "reject", "activate", "rollback", "retire"],
+    expected_manifest_sha256: str,
+    approval_reference: str | None = None,
+    reason: str | None = None,
+) -> list[RulePackWorkflowEvent]:
+    """Apply a guarded transition and return every resulting lifecycle event.
+
+    The immutable rule_pack_versions row is never updated. All status changes are represented by
+    tenant-scoped append-only events and a parallel tamper-evident audit-chain event.
+    """
+    if pack.manifest_sha256 != expected_manifest_sha256:
+        raise ValueError("manifest hash does not match the immutable version")
+    if not actor_sub.strip() or not correlation_id.strip():
+        raise ValueError("actor and correlation identifiers are required")
+
+    _lock_tenant_lifecycle(db, pack.tenant_id)
+    current = current_workflow_state(db, pack)
+    created: list[RulePackWorkflowEvent] = []
+
+    if action == "submit":
+        if current != "draft":
+            raise ValueError("only a draft version can be submitted for review")
+        manifest = pack.manifest_json
+        if (
+            not isinstance(manifest, dict)
+            or not isinstance(manifest.get("required_inputs"), list)
+            or not manifest["required_inputs"]
+            or not isinstance(manifest.get("rules"), list)
+            or not manifest["rules"]
+            or not isinstance(manifest.get("evidence_sources"), list)
+            or not manifest["evidence_sources"]
+        ):
+            raise ValueError("a review submission requires inputs, rules and source references")
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="submitted_for_review",
+                from_state="draft",
+                to_state="in_review",
+            )
+        )
+        return created
+
+    if action == "approve":
+        if current != "in_review":
+            raise ValueError("only an in-review version can be approved")
+        if actor_sub == pack.created_by:
+            raise ValueError("the pack author cannot approve their own rule-pack version")
+        _assert_approvable(pack, approval_reference)
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="approved",
+                from_state="in_review",
+                to_state="approved",
+                approval_reference=approval_reference,
+            )
+        )
+        return created
+
+    if action == "reject":
+        if current != "in_review":
+            raise ValueError("only an in-review version can be rejected")
+        if not reason:
+            raise ValueError("a rejection reason is required")
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="rejected",
+                from_state="in_review",
+                to_state="rejected",
+                reason=reason,
+            )
+        )
+        return created
+
+    if action == "activate":
+        if current != "approved":
+            raise ValueError("only an approved rule-pack version can be activated")
+        if not _manifest_sources_cleared(pack.manifest_json):
+            raise ValueError("source permissions must remain cleared before activation")
+        manifest = pack.manifest_json
+        today = date.today()
+        start = _iso_date(manifest.get("effective_from"))
+        end = _iso_date(manifest.get("effective_to"))
+        if start is None or end is None or not start <= today <= end:
+            raise ValueError("rule pack is not within its approved effective-date window")
+
+        # Only one active pack is allowed for a tenant, jurisdiction and care pathway. The
+        # tenant-level transaction lock serializes this replacement sequence.
+        candidates = db.scalars(
+            select(RulePackVersion)
+            .where(
+                RulePackVersion.tenant_id == pack.tenant_id,
+                RulePackVersion.jurisdiction == pack.jurisdiction,
+                RulePackVersion.care_pathway == pack.care_pathway,
+                RulePackVersion.id != pack.id,
+            )
+        ).all()
+        for previous in candidates:
+            if current_workflow_state(db, previous) == "active":
+                created.append(
+                    _record_event(
+                        db,
+                        pack=previous,
+                        actor_sub=actor_sub,
+                        correlation_id=correlation_id,
+                        event_type="deactivated_for_replacement",
+                        from_state="active",
+                        to_state="approved",
+                        reason=f"replaced_by:{pack.id}",
+                    )
+                )
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="activated",
+                from_state="approved",
+                to_state="active",
+            )
+        )
+        return created
+
+    if action == "rollback":
+        if current != "approved":
+            raise ValueError("rollback target must be an approved inactive version")
+        prior_activation = db.scalar(
+            select(RulePackWorkflowEvent.id)
+            .where(
+                RulePackWorkflowEvent.tenant_id == pack.tenant_id,
+                RulePackWorkflowEvent.rule_pack_version_id == pack.id,
+                RulePackWorkflowEvent.event_type.in_(("activated", "rolled_back")),
+            )
+            .limit(1)
+        )
+        if prior_activation is None:
+            raise ValueError("rollback target has no prior activation history")
+        candidates = db.scalars(
+            select(RulePackVersion).where(
+                RulePackVersion.tenant_id == pack.tenant_id,
+                RulePackVersion.jurisdiction == pack.jurisdiction,
+                RulePackVersion.care_pathway == pack.care_pathway,
+                RulePackVersion.id != pack.id,
+            )
+        ).all()
+        active = [item for item in candidates if current_workflow_state(db, item) == "active"]
+        if len(active) != 1:
+            raise ValueError("rollback requires exactly one currently active version")
+        created.append(
+            _record_event(
+                db,
+                pack=active[0],
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="deactivated_for_rollback",
+                from_state="active",
+                to_state="approved",
+                reason=f"rolled_back_to:{pack.id}",
+            )
+        )
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="rolled_back",
+                from_state="approved",
+                to_state="active",
+                reason=reason or "approved prior version reactivated",
+            )
+        )
+        return created
+
+    if action == "retire":
+        if current not in {"approved", "active"}:
+            raise ValueError("only approved or active versions can be retired")
+        if not reason:
+            raise ValueError("a retirement reason is required")
+        created.append(
+            _record_event(
+                db,
+                pack=pack,
+                actor_sub=actor_sub,
+                correlation_id=correlation_id,
+                event_type="retired",
+                from_state=current,
+                to_state="retired",
+                reason=reason,
+            )
+        )
+        return created
+
+    raise ValueError("unsupported rule-pack lifecycle action")
