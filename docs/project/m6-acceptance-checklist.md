@@ -1,8 +1,8 @@
 # M6 acceptance checklist — deterministic clinical rule pack
 
 **Blueprint:** `01_clinical_intelligence_milestone_plan.pdf`, M6 (Weeks 7-9).  
-**Current state:** Technical foundation implemented in PR #15; clinical-rule acceptance remains blocked.  
-**Last updated:** 29 November 2026.  
+**Current state:** Synthetic engineering workflow implemented in PR #15; the plan's clinician-signed rule-pack acceptance remains blocked.  
+**Last updated:** 30 November 2026.  
 **Data boundary:** Synthetic fixtures only. No PHI or live clinical use.
 
 ## M6 target from the approved plan
@@ -26,9 +26,9 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [x] PostgreSQL ENABLE/FORCE RLS with tenant policy; restricted app role has SELECT/INSERT only.
 - [x] Database triggers reject update/delete; version changes require a new immutable row.
 - [x] Draft-only repository method writes the manifest and audit event in one transaction.
-- [x] Secured API routes list and register draft metadata only; tenant-level clinical safety reviewer or administrator role is required, including the existing MFA policy.
+- [x] Secured registry API lists and registers drafts; tenant-level reviewer/admin role is required with existing privileged-role MFA assurance.
 - [x] API rejects approved/non-draft submissions; duplicate version conflicts and denied actions are audited.
-- [x] No clinical evaluation endpoint or approval/activation route is exposed.
+- [x] Workflow API supports submit, reviewer-only approve/reject, activation, replacement, rollback, retirement and ordered history; no clinical evaluation endpoint is exposed.
 - [x] GitHub Actions passed on code head `46c076587ca185b88d6af10a8ac2959238478b7d`: Ruff format/lint, Mypy, pip-audit; SQLite (102 passed, 9 skipped); PostgreSQL restricted-role/RLS (111 passed); Gitleaks. API CI run: `46293596699`; secret scan run: `46293596691`.
 
 ## Still required before M6 can be accepted
@@ -63,7 +63,7 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 
 ## Current release decision
 
-**M6 is not complete and no clinical rule pack is active.** PR #15 provides the technical registry, neutral input gate and generic synthetic-only applicability/exclusion evaluator. The API can create and list drafts, not approve, activate or evaluate clinical rules. The PR is open and unmerged; `main` remains unchanged. M6 clinical logic remains blocked by M1/M2 intended-use, source-rights and qualified clinical approval requirements.
+**M6 is not yet clinically complete and no clinical rule pack is active.** PR #15 now provides the technical registry, neutral input gate, generic synthetic evaluator, result/source lineage and governed reviewer lifecycle. The workflow records approval evidence references but does not verify clinician credentials, signatures or source licences. No hypertension thresholds or patient-care decisions exist. The PR is open and unmerged; `main` remains unchanged. M6 acceptance still requires M1/M2 intended-use, licensed sources, qualified clinical approval and independently adjudicated expected outputs.
 
 Do not convert pending checklist items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
 
@@ -108,3 +108,20 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 **Important scope boundary:** these remain generic synthetic condition results. There is no clinical rule execution, no patient-value persistence, no clinical evaluation API and no real clinician/source approval. The fingerprint is a development reproducibility digest, not a privacy control for future PHI.
 
 **Verification note - 30 November 2026:** the result-lineage evaluator and its new tests were committed after the last recorded passing Actions run. A new Actions result for these latest commits has not been confirmed in the current check view. The earlier 29 November passing counts do not validate these later changes. Do not mark the new change as CI-passed until the latest commit has a green run.
+
+
+## Additional M6 workflow and lineage engineering — 30 November 2026
+
+- [x] Result lineage includes immutable pack ID/version/hash, effective window, evaluation date and exact source-version locators.
+- [x] Canonical input-snapshot SHA-256 is returned without echoing submitted values; malformed/non-canonicalizable contexts abstain.
+- [x] Immutable `rule_pack_workflow_events` table and migration `0008_m6_rule_pack_workflow`.
+- [x] Submit, independent reviewer approve/reject, activate, replacement, rollback, retire and workflow-history endpoints.
+- [x] Approval guard requires author != reviewer, matching manifest hash, SHA-256 reference to the signed-review artifact, complete effective window, source records marked cleared with jurisdiction match, and a non-empty rule/input contract.
+- [x] Activate/rollback checks source metadata and current effective window; replacement/rollback are paired lifecycle events.
+- [x] Per-version sequence and event hash chain; verifier tests changed content and broken sequence.
+- [x] PostgreSQL forced RLS and update/delete triggers; SQLite update/delete triggers; restricted app role SELECT/INSERT only.
+- [x] Tests cover lifecycle, rights/effective-window failure, second-person API gate, terminal rejection, audit chain, tenant isolation and immutability.
+
+**Trust boundary:** the hash reference does not verify the signer's identity or the signature itself. The reviewer role must be issued by a verified institutional identity process; the code does not validate PM&DC registration. Source `cleared` metadata must come from a trusted permission review, not user input. The current API deliberately rejects client-asserted clearance.
+
+**Latest check result available before the most recent fixes:** Actions run `46301821836` on head `5572904f61d832a54b9a86016d52ca1af33c10ba`: SQLite 122 passed / 12 skipped; PostgreSQL 133 passed / 1 failed (the `FOR UPDATE` read attempted a privilege not granted to the immutable app role); Ruff formatting failed for 8 files; Gitleaks `46301821841` passed. The later fixes are committed through `10cd90b4c3e6052888551eded34b6a3d79bc416f`; a green Actions run on that head is still required.
