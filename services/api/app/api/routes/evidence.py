@@ -459,7 +459,20 @@ def download_evidence_pdf(
     events = list_source_workflow_events(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
-    if not events or not verify_source_event_chain(events):
+    if not events:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_history_missing",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(status_code=404, detail="Original evidence document not found")
+    if not verify_source_event_chain(events):
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
