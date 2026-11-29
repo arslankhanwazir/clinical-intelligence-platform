@@ -159,6 +159,30 @@ class DraftVerification(SyntheticContract):
     reason_codes: tuple[str, ...] = ()
 
 
+class RuleSourceLineage(SyntheticContract):
+    source_id: str
+    source_version_id: str = Field(min_length=36, max_length=36)
+    document_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    title: str
+    version: str
+    jurisdiction: str
+    locator: str
+
+
+class M6RuleEvaluationTrace(SyntheticContract):
+    status: Literal["blocked", "not_evaluable", "not_applicable", "excluded", "applicable"]
+    pack_id: str | None = None
+    pack_version: str | None = None
+    pack_sha256: str | None = None
+    rule_id: str | None = None
+    result_code: str | None = None
+    input_snapshot_sha256: str | None = None
+    approval_event_id: str | None = None
+    approval_event_sha256: str | None = None
+    evidence_sources: tuple[RuleSourceLineage, ...] = ()
+    reason_codes: tuple[str, ...] = ()
+
+
 class SyntheticDraftResponse(SyntheticContract):
     status: Literal["draft", "abstained"]
     case_id: str
@@ -168,7 +192,11 @@ class SyntheticDraftResponse(SyntheticContract):
     missing_fields: tuple[SyntheticMissingField, ...] = ()
     clinician_questions: tuple[DraftQuestion, ...] = ()
     evidence: tuple[RetrievedEvidence, ...] = ()
-    rule_results_status: Literal["not_provided"] = "not_provided"
+    patient_context_snapshot_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    m6_rule_evaluation: M6RuleEvaluationTrace
+    rule_results_status: Literal[
+        "blocked", "not_evaluable", "not_applicable", "excluded", "applicable"
+    ]
     verification: DraftVerification
     provider: Literal["ollama"] = "ollama"
     model: str | None = None

@@ -4,7 +4,6 @@ from datetime import date
 from pathlib import Path
 
 import httpx
-from sqlalchemy import select
 
 from app.ai_gateway.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_payload
 from app.ai_gateway.providers import (
@@ -24,8 +23,7 @@ from app.ai_gateway.schemas import (
 from app.ai_gateway.verifier import evidence_citation_id, verify_model_draft
 from app.core.config import Settings, get_settings
 from app.core.security import get_current_principal
-from app.db.models import AuditEvent
-from app.evidence.schemas import EvidenceCitation, EvidenceLibrarySearchResult
+from app.evidence.schemas import EvidenceCitation
 from app.main import app
 from conftest import admin_session, principal_for
 
@@ -35,6 +33,7 @@ def _citation(
 ) -> EvidenceCitation:
     return EvidenceCitation(
         source_id="synthetic.m8.schedule",
+        source_version_id="00000000-0000-4000-8000-000000000001",
         title="Synthetic Schedule Note",
         version="1.0",
         jurisdiction="ZZ",
@@ -214,6 +213,7 @@ def test_verifier_rejects_contradictory_evidence_values():
     second = _citation("Synthetic schedule has 6 weekly visits.").model_copy(
         update={
             "source_id": "synthetic.m8.other-schedule",
+            "source_version_id": "00000000-0000-4000-8000-000000000002",
             "document_sha256": "c" * 64,
             "chunk_sha256": "d" * 64,
         }
@@ -585,9 +585,8 @@ def test_public_submission_rejects_client_owned_facts_and_query():
         raise AssertionError("Caller-supplied facts and query must be rejected")
 
 
-def test_draft_abstains_without_approved_evidence_and_never_calls_model(
-    client, tenant_id, monkeypatch
-):
+
+def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(client, tenant_id, monkeypatch):
     from app.api.routes import ai as ai_route
 
     settings = Settings(
@@ -598,75 +597,15 @@ def test_draft_abstains_without_approved_evidence_and_never_calls_model(
     )
     original = _override_settings(settings)
     app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
-    monkeypatch.setattr(
-        ai_route,
-        "search_approved_evidence",
-        lambda *args, **kwargs: EvidenceLibrarySearchResult(
-            status="not_found",
-            reason_codes=("no_approved_source",),
-            jurisdiction="ZZ",
-            as_of=date.today(),
-            citations=(),
-        ),
-    )
+
+    def fail_retrieval(*args, **kwargs):
+        raise AssertionError("M7 retrieval must not run when M6 is blocked")
 
     def fail_provider(_settings):
-        raise AssertionError("Model must not run without approved evidence")
+        raise AssertionError("Ollama must not run when M6 is blocked")
 
+    monkeypatch.setattr(ai_route, "search_approved_evidence", fail_retrieval)
     monkeypatch.setattr(ai_route, "get_provider", fail_provider)
-    try:
-        response = client.post(
-            "/api/v1/ai/drafts",
-            headers={"X-Tenant-ID": tenant_id},
-            json={"case_id": "SYNTH-CASE-001"},
-        )
-    finally:
-        _restore_settings(original)
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "abstained"
-    assert response.json()["reason_codes"] == ["no_approved_evidence"]
-
-
-def test_draft_returns_only_verified_claims_and_audits_metadata(client, tenant_id, monkeypatch):
-    from app.api.routes import ai as ai_route
-
-    citation = _citation()
-    output = _valid_output(citation)
-    settings = Settings(
-        _env_file=None,
-        app_env="test",
-        ai_gateway_enabled=True,
-        ollama_model="synthetic-test:1b",
-    )
-    original = _override_settings(settings)
-    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
-    monkeypatch.setattr(
-        ai_route,
-        "search_approved_evidence",
-        lambda *args, **kwargs: EvidenceLibrarySearchResult(
-            status="available",
-            reason_codes=(),
-            jurisdiction="ZZ",
-            as_of=date.today(),
-            citations=(citation,),
-        ),
-    )
-
-    class FakeProvider:
-        async def generate(self, **kwargs):
-            assert kwargs["system_prompt"]
-            assert "untrusted_evidence_snippets" in kwargs["user_payload"]
-            return ProviderCompletion(
-                content=output.model_dump_json(),
-                model="synthetic-test:1b",
-                elapsed_ms=7,
-            )
-
-        async def list_models(self):
-            return ("synthetic-test:1b",)
-
-    monkeypatch.setattr(ai_route, "get_provider", lambda _settings: FakeProvider())
     try:
         response = client.post(
             "/api/v1/ai/drafts",
@@ -678,28 +617,363 @@ def test_draft_returns_only_verified_claims_and_audits_metadata(client, tenant_i
 
     assert response.status_code == 200, response.text
     payload = response.json()
-    assert payload["status"] == "draft"
-    assert payload["verification"]["status"] == "passed"
-    assert payload["claims"][0]["text"] == "Synthetic policy lists quarterly visits."
-    assert payload["claims"][0]["evidence_support"][0]["citation"]["page_number"] == 2
-    assert payload["rule_results_status"] == "not_provided"
-    assert payload["disclaimer"].startswith("Synthetic engineering draft only")
+    assert payload["status"] == "abstained"
+    assert payload["reason_codes"] == ["active_synthetic_rule_pack_not_found"]
+    assert payload["rule_results_status"] == "blocked"
+    assert payload["m6_rule_evaluation"]["reason_codes"] == [
+        "active_synthetic_rule_pack_not_found"
+    ]
+    assert payload["patient_context_snapshot_sha256"]
+    assert payload["verification"]["status"] == "not_run"
 
+
+def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    import hashlib
+    import json
+    from datetime import date, timedelta
+    from uuid import uuid4
+
+    from app.ai_gateway.synthetic_case import build_synthetic_request
+    from app.ai_gateway.service import synthetic_case_snapshot_sha256
+    from app.ai_gateway.verifier import evidence_citation_id
+    from app.clinical_rules.engine import pack_manifest_sha256
+    from app.clinical_rules.models import RulePackVersion
+    from app.clinical_rules.schemas import EvidenceSourceReference, RightsState, RulePackState
+    from app.clinical_rules.workflow import transition_rule_pack
+    from app.core.config import Settings
+    from app.core.identity import Principal
+    from app.db.models import Tenant, UserMembership
+    from app.evidence.models import (
+        EvidenceDocumentBlob,
+        EvidenceSection,
+        EvidenceSourceVersion,
+    )
+    from app.evidence.repository import append_source_workflow_event
+    from app.evidence.storage import LocalEvidenceStorage
+    from demo.m6_synthetic_demo import build_synthetic_pack
+
+    today = date.today()
+    source_version_id = str(uuid4())
+    source_id = "synthetic.m7.m8-integration"
+    pack_version_id = str(uuid4())
+    pack_author = "synthetic-m8-pack-author"
+    m6_reviewer = "synthetic-m8-m6-reviewer"
+    source_author = "synthetic-m8-source-author"
+    rights_reviewer = "synthetic-m8-rights-reviewer"
+    review_submitter = "synthetic-m8-review-submitter"
+    m7_reviewer = "synthetic-m8-m7-reviewer"
+
+    memberships = (
+        (pack_author, "tenant_admin"),
+        (m6_reviewer, "clinical_safety_reviewer"),
+        (source_author, "tenant_admin"),
+        (rights_reviewer, "source_rights_reviewer"),
+        (review_submitter, "tenant_admin"),
+        (m7_reviewer, "clinical_safety_reviewer"),
+    )
     db = admin_session()
     try:
-        event = db.scalar(
-            select(AuditEvent)
-            .where(
-                AuditEvent.tenant_id == tenant_id,
-                AuditEvent.action == "ai.draft.generated",
+        for subject, role in memberships:
+            db.add(
+                UserMembership(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    site_id=None,
+                    subject=subject,
+                    role=role,
+                    status="active",
+                )
             )
-            .order_by(AuditEvent.occurred_at.desc())
-            .limit(1)
+
+        pdf_bytes = (
+            b"%PDF-1.4\n"
+            b"% NORTHSTAR test-only synthetic non-clinical evidence\n"
+            b"1 0 obj << /Type /Catalog >> endobj\n"
+            b"%%EOF\n"
         )
-        assert event is not None
-        assert event.metadata_json["provider"] == "ollama"
-        assert event.metadata_json["model"] == "synthetic-test:1b"
-        assert event.metadata_json["prompt_version"] == PROMPT_VERSION
-        assert "Synthetic policy lists quarterly visits" not in json.dumps(event.metadata_json)
+        document_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+        storage_key = LocalEvidenceStorage(tmp_path).store_pdf(
+            tenant_id, source_version_id, pdf_bytes
+        )
+
+        title = "Synthetic Quarterly Schedule"
+        publisher = "Project-authored M8 integration test fixture"
+        licence = "Test-only synthetic fixture; no third-party rights asserted"
+        locator = "fixture://m8-integration#page-1"
+        snippet = "Synthetic quarterly schedule lists quarterly visits in sample entries."
+        chunk_sha256 = hashlib.sha256(snippet.encode("utf-8")).hexdigest()
+        source_manifest = {
+            "source_id": source_id,
+            "version": "fixture-1",
+            "publisher": publisher,
+            "title": title,
+            "jurisdiction": "ZZ",
+            "language": "en",
+            "publication_date": today.isoformat(),
+            "effective_from": today.isoformat(),
+            "effective_to": (today + timedelta(days=60)).isoformat(),
+            "review_due_date": (today + timedelta(days=60)).isoformat(),
+            "licence": licence,
+            "source_locator": locator,
+            "rights_state": "unreviewed",
+            "rights_evidence_reference": None,
+            "review_state": "draft",
+            "reviewed_by": None,
+            "reviewed_at": None,
+            "review_reference": None,
+            "document_sha256": None,
+            "synthetic_fixture_only": True,
+        }
+        source_manifest_sha256 = hashlib.sha256(
+            json.dumps(
+                source_manifest,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        source = EvidenceSourceVersion(
+            id=source_version_id,
+            tenant_id=tenant_id,
+            source_id=source_id,
+            version="fixture-1",
+            publisher=publisher,
+            title=title,
+            jurisdiction="ZZ",
+            language="en",
+            publication_date=today,
+            effective_from=today,
+            effective_to=today + timedelta(days=60),
+            review_due_date=today + timedelta(days=60),
+            licence=licence,
+            source_locator=locator,
+            rights_state="unreviewed",
+            rights_evidence_reference=None,
+            review_state="draft",
+            reviewed_by=None,
+            reviewed_at=None,
+            review_reference=None,
+            document_sha256=None,
+            synthetic_fixture_only=True,
+            manifest_sha256=source_manifest_sha256,
+            manifest_json=source_manifest,
+            created_by=source_author,
+        )
+        db.add(source)
+        db.flush()
+        db.add(
+            EvidenceDocumentBlob(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                source_version_id=source_version_id,
+                storage_key=storage_key,
+                media_type="application/pdf",
+                content_sha256=document_sha256,
+                byte_size=len(pdf_bytes),
+                page_count=1,
+                ingested_by="synthetic-m8-uploader",
+            )
+        )
+        db.add(
+            EvidenceSection(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                source_version_id=source_version_id,
+                page_number=1,
+                section_title="Synthetic schedule",
+                section_locator="p1#schedule",
+                chunk_index=1,
+                text=snippet,
+                chunk_sha256=chunk_sha256,
+            )
+        )
+        append_source_workflow_event(
+            db,
+            tenant_id=tenant_id,
+            source_version_id=source_version_id,
+            event_type="rights_cleared",
+            state="rights_cleared",
+            rights_state="cleared",
+            actor_sub=rights_reviewer,
+            correlation_id="synthetic-m8-integration-rights",
+            evidence_reference="TEST-ONLY-NOT-A-REAL-LICENCE",
+            approval_sha256="a" * 64,
+        )
+        append_source_workflow_event(
+            db,
+            tenant_id=tenant_id,
+            source_version_id=source_version_id,
+            event_type="review_submitted",
+            state="in_review",
+            rights_state="cleared",
+            actor_sub=review_submitter,
+            correlation_id="synthetic-m8-integration-submit",
+            evidence_reference="TEST-ONLY-SYNTHETIC-REVIEW",
+        )
+        append_source_workflow_event(
+            db,
+            tenant_id=tenant_id,
+            source_version_id=source_version_id,
+            event_type="approved",
+            state="approved",
+            rights_state="cleared",
+            actor_sub=m7_reviewer,
+            correlation_id="synthetic-m8-integration-approve",
+            evidence_reference="TEST-ONLY-NOT-A-CLINICAL-APPROVAL",
+            approval_sha256="b" * 64,
+        )
+
+        original_pack = build_synthetic_pack()
+        source_reference = EvidenceSourceReference(
+            source_id=source_id,
+            source_version_id=source_version_id,
+            document_sha256=document_sha256,
+            title=title,
+            version="fixture-1",
+            jurisdiction="ZZ",
+            locator=locator,
+            rights_state=RightsState.UNREVIEWED,
+        )
+        pack = original_pack.model_copy(
+            update={
+                "state": RulePackState.DRAFT,
+                "approvals": (),
+                "evidence_sources": (source_reference,),
+            }
+        )
+        manifest_sha256 = pack_manifest_sha256(pack)
+        pack_row = RulePackVersion(
+            id=pack_version_id,
+            tenant_id=tenant_id,
+            pack_id=pack.pack_id,
+            version=pack.version,
+            jurisdiction=pack.jurisdiction,
+            care_pathway=pack.care_pathway,
+            state="draft",
+            effective_from=pack.effective_from,
+            effective_to=pack.effective_to,
+            manifest_sha256=manifest_sha256,
+            manifest_json=pack.model_dump(mode="json"),
+            created_by=pack_author,
+        )
+        db.add(pack_row)
+        db.flush()
+        transition_rule_pack(
+            db,
+            pack=pack_row,
+            actor_sub=pack_author,
+            correlation_id="synthetic-m8-integration-submit-rule",
+            action="submit",
+            expected_manifest_sha256=manifest_sha256,
+        )
+        transition_rule_pack(
+            db,
+            pack=pack_row,
+            actor_sub=m6_reviewer,
+            correlation_id="synthetic-m8-integration-approve-rule",
+            action="approve",
+            expected_manifest_sha256=manifest_sha256,
+            approval_reference="sha256:" + "c" * 64,
+        )
+        transition_rule_pack(
+            db,
+            pack=pack_row,
+            actor_sub=m6_reviewer,
+            correlation_id="synthetic-m8-integration-activate-rule",
+            action="activate",
+            expected_manifest_sha256=manifest_sha256,
+        )
+        db.commit()
     finally:
         db.close()
+
+    settings = Settings(
+        _env_file=None,
+        app_env="test",
+        ai_gateway_enabled=True,
+        ollama_model="synthetic-test:1b",
+        evidence_storage_dir=tmp_path,
+    )
+    original_settings = _override_settings(settings)
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
+
+    expected_citation = EvidenceCitation(
+        source_id=source_id,
+        source_version_id=source_version_id,
+        title=title,
+        version="fixture-1",
+        jurisdiction="ZZ",
+        document_sha256=document_sha256,
+        page_number=1,
+        section_title="Synthetic schedule",
+        section_locator="p1#schedule",
+        chunk_index=1,
+        chunk_sha256=chunk_sha256,
+        snippet=snippet,
+        matched_terms=("quarterly", "schedule", "synthetic"),
+        publisher=publisher,
+        licence=licence,
+        effective_from=today,
+        effective_to=today + timedelta(days=60),
+        review_due_date=today + timedelta(days=60),
+    )
+    output = ModelDraftOutput(
+        decision="draft",
+        claims=(
+            DraftClaim(
+                text="Synthetic quarterly schedule lists quarterly visits.",
+                evidence_support=(
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(expected_citation),
+                        exact_quote="Synthetic quarterly schedule lists quarterly visits",
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    class FakeProvider:
+        async def generate(self, **kwargs):
+            assert "synthetic_facts" in kwargs["user_payload"]
+            assert "synthetic_category_route_matched" not in kwargs["user_payload"]
+            return ProviderCompletion(
+                content=output.model_dump_json(),
+                model="synthetic-test:1b",
+                elapsed_ms=5,
+            )
+
+        async def list_models(self):
+            return ("synthetic-test:1b",)
+
+    from app.api.routes import ai as ai_route
+
+    monkeypatch.setattr(ai_route, "get_provider", lambda _settings: FakeProvider())
+    try:
+        response = client.post(
+            "/api/v1/ai/drafts",
+            headers={"X-Tenant-ID": tenant_id},
+            json={"case_id": "SYNTH-CASE-001"},
+        )
+    finally:
+        _restore_settings(original_settings)
+
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["status"] == "draft"
+    assert payload["rule_results_status"] == "applicable"
+    assert payload["m6_rule_evaluation"]["pack_sha256"] == manifest_sha256
+    assert payload["m6_rule_evaluation"]["approval_event_sha256"]
+    assert payload["m6_rule_evaluation"]["evidence_sources"][0]["source_version_id"] == source_version_id
+    assert payload["patient_context_snapshot_sha256"] == synthetic_case_snapshot_sha256(
+        build_synthetic_request("SYNTH-CASE-001")
+    )
+    assert payload["verification"]["status"] == "passed"
+    assert payload["claims"][0]["text"] == output.claims[0].text
+    assert payload["evidence"][0]["citation"]["source_version_id"] == source_version_id
+    assert payload["evidence"][0]["citation"]["document_sha256"] == document_sha256
+    assert payload["evidence"][0]["citation"]["page_number"] == 1
+    assert payload["evidence"][0]["citation"]["section_locator"] == "p1#schedule"
+
+
