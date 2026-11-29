@@ -81,3 +81,19 @@ GitHub Actions passed on code head `46c076587ca185b88d6af10a8ac2959238478b7d`:
 Synthetic tests cover lifecycle/rights/effective-date gates, missing and quality-flagged inputs, exact-unit and numeric type handling, per-expression unit binding/mismatch abstention, applicability/exclusion outcomes, immutable storage, same-tenant version uniqueness, audit insertion, role restrictions, rejected approval states, duplicate version conflicts and cross-tenant isolation.
 
 These tests prove software behaviour on synthetic fixtures only. They do not prove clinical correctness, analytical or clinical validation, source licensing, regulatory conformity or readiness for patient care.
+
+ 
+## Fail-closed draft trust boundary — 2026-11-29
+
+The draft repository now rejects all client-supplied approval records and refuses any source entry whose rights state is not `unreviewed`. The API cannot be used to self-assert clinician approval or commercial rights clearance. The rejection is audited and no rule-pack version is stored. Trusted approval/rights workflows remain unimplemented pending verified reviewer identity, evidence custody and external permission documents.
+
+Latest verified code commit: `dfeba6b5c87de9933717c220b241e974f18a4648`.
+
+Latest GitHub Actions verification:
+- API CI run `46295398056`: all jobs passed.
+- Ruff formatting/lint, Mypy and pip-audit: passed.
+- SQLite: 106 passed, 9 skipped.
+- PostgreSQL restricted-role/RLS: 115 passed.
+- Gitleaks run `46295398070`: passed.
+
+The prior run on the preceding commit failed due to a test helper omission and a formatting issue; both were corrected. The final counts above are from the succeeding run on the current code head. Tests remain synthetic-only and do not prove clinical correctness, clinician acceptance, source rights, regulatory status or readiness for patient care.
