@@ -484,7 +484,11 @@ def submit_source_for_clinical_review(
     latest = latest_source_workflow_event(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
-    if latest is None or latest.state != "rights_cleared" or latest.rights_state != "cleared":
+    if (
+        latest is None
+        or latest.state not in {"rights_cleared", "rejected"}
+        or latest.rights_state != "cleared"
+    ):
         raise HTTPException(status_code=409, detail="Rights must be cleared before clinical review")
     prior_events = list_source_workflow_events(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
@@ -493,7 +497,12 @@ def submit_source_for_clinical_review(
         raise HTTPException(
             status_code=409, detail="Evidence source review history failed integrity verification"
         )
-    if principal.subject in {source.created_by, latest.actor_sub}:
+    rights_reviewers = {
+        event.actor_sub
+        for event in prior_events
+        if event.event_type in {"rights_cleared", "rights_rejected"}
+    }
+    if principal.subject == source.created_by or principal.subject in rights_reviewers:
         raise HTTPException(
             status_code=403,
             detail="Author and rights reviewer cannot submit the source as its independent reviewer",
@@ -791,7 +800,7 @@ def search_approved_evidence(
         ).all()
         matching = []
         for section, source, blob in rows:
-            text_terms = set(section.text.casefold().split())
+            text_terms = set(re.findall(r"[a-z0-9]+", section.text.casefold()))
             matched = terms.intersection(text_terms)
             if terms.issubset(text_terms):
                 matching.append(
