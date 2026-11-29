@@ -1,7 +1,7 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 
 export function StatusBadge({ status }: { status: string }) {
-  const variant =
+  const variant: BadgeProps["variant"] =
     status === "Applicable" || status === "Approved demo fixture" || status === "Completed"
       ? "success"
       : status === "Awaiting local model" || status === "Needs review"
