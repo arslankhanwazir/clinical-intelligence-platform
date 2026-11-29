@@ -584,8 +584,6 @@ def test_public_submission_rejects_client_owned_facts_and_query():
     else:
         raise AssertionError("Caller-supplied facts and query must be rejected")
 
-
-
 def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(
     client, tenant_id, monkeypatch
 ):
@@ -978,5 +976,3 @@ def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
     assert payload["evidence"][0]["citation"]["document_sha256"] == document_sha256
     assert payload["evidence"][0]["citation"]["page_number"] == 1
     assert payload["evidence"][0]["citation"]["section_locator"] == "p1#schedule"
-
-
