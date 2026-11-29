@@ -1,35 +1,55 @@
-# M6 technical preparation — inactive rule-pack gate
+# M6 technical preparation — versioned draft rule-pack registry and inactive gate
 
-**Status:** Technical scaffold only. The clinician-approved hypertension rule pack is not implemented or approved.  
+**Status:** Engineering preparation implemented in open PR #15. The clinician-approved hypertension rule pack is not implemented or approved.  
 **Data:** Synthetic fixtures only.  
-**Date:** 29 November 2026.
+**Last verified code head:** `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c` (29 November 2026).
 
-## What this change provides
+## What this implementation provides
+
+### Rule-pack contract and inactive input gate
 
 - Strict Pydantic metadata contracts for a future versioned rule-pack manifest.
-- Explicit rule-pack lifecycle states: draft, in review, approved, retired.
-- Evidence-source metadata with jurisdiction, version, locator and rights state.
+- Explicit lifecycle states: draft, in review, approved and retired.
+- Jurisdiction, care pathway, source/version/locator and rights-state metadata.
 - Approval metadata shape with reviewer subject, role, scope, timestamp and reference.
-- Effective-date checks and a canonical SHA-256 hash of the complete manifest.
-- A pure input gate that blocks non-approved, expired, rights-uncleared or incomplete packs.
-- Required-field presence checks, declared value-type checks and data-quality abstention.
-- Optional exact-unit contracts: a required measurement value can name its unit field and an explicit allow-list of unit tokens. Matching is exact and case-sensitive; no unit conversion or interpretation occurs.
-- Unit-bearing inputs must be declared numeric; the gate rejects booleans, strings, NaN and infinity as measurement values.
-- Explicit result categories for missing values, invalid value types, missing units, unlisted units and quality flags on either the value or its unit.
-- A successful result means only that metadata gates, required-field presence, configured value types and exact-unit checks passed. It is not a clinical result, diagnosis, risk category, treatment recommendation or clearance to act.
+- Effective-date checks and canonical SHA-256 manifest identity.
+- Required-field presence and declared value-type checks.
+- Abstention for missing, invalid, stale, conflicting or otherwise quality-flagged required inputs.
+- Optional exact-unit contracts: a required measurement value can name its unit field and an explicit allow-list of unit tokens. Matching is exact and case-sensitive.
+- Unit-bearing inputs must be declared numeric; booleans, strings, NaN and infinity are rejected.
+- No conversion, normalization, dimensional analysis, range interpretation or clinical scoring.
+- The result always records `clinical_rule_logic_executed=false`; success means only neutral input-contract checks passed.
+
+### Versioned, tenant-scoped storage
+
+- Alembic migration `0007_m6_rule_pack_versions` creates the `rule_pack_versions` table.
+- A tenant can store a pack identifier and version only once; the persisted row includes the canonical manifest JSON, its SHA-256 digest, jurisdiction, pathway, state, effective dates, creator and timestamp.
+- Rows are immutable: a new version is a new row; database triggers reject update/delete.
+- PostgreSQL RLS is enabled and forced with the `app.tenant_id` policy.
+- The restricted API database role is granted SELECT/INSERT only on this table; it cannot update or delete versions.
+- The draft repository method writes the version and its append-only audit event in the same transaction. It accepts draft state only.
+
+### Secured draft registry API
+
+- `GET /api/v1/clinical-rules/rule-packs` lists tenant-scoped rule-pack version metadata.
+- `POST /api/v1/clinical-rules/rule-packs` registers a new draft version.
+- Both endpoints require an active tenant-level `clinical_safety_reviewer` or `tenant_admin` membership; the existing privileged-role MFA assurance policy is applied.
+- Duplicate tenant/pack/version registrations return a conflict; rejected role/state and conflict attempts are audited.
+- The API deliberately has no approval, activation, retirement or clinical-evaluation endpoint in this slice.
 
 ## What this does NOT provide
 
 - No hypertension threshold, diagnostic criterion, treatment target, medication, dose, triage or urgency rule.
-- No clinical interpretation, range check, dimensional analysis or unit conversion.
-- No persistence, API endpoint, UI, role enforcement, audit integration, signature verification or credential verification for approvals yet.
-- No automatic source-rights verification. The cleared state is metadata that must later be backed by recorded evidence of permission/licence.
-- No clinical or regulatory approval and no authorization for PHI or live care.
-- No inference that a source is commercially reusable merely because its URL is public.
+- No diagnosis or clinical decision support result. No rule-evaluation record or evaluation API exists yet.
+- No evidence ingestion or retrieval service; source references in a manifest are metadata only.
+- No automatic verification of source licences/permissions, clinician credentials, signatures or authority.
+- No approval transition endpoint. Approval fields are not proof of a real approval, and the API can register drafts only.
+- No frontend/UI, no patient values, no PHI and no live clinical use.
+- No clinical or regulatory approval and no authorization for patient care.
 
-The approval metadata model is not proof that a real qualified clinician approved anything. The pure engine can validate that an approval record is present and scoped to the pathway; a future authenticated workflow must derive the approver identity and authority from trusted server-side identity/membership and retain the supporting signed record. The API must never accept client-supplied approval status as authoritative. The synthetic test fixture uses placeholder approval metadata only and is not a real approval.
+The approval metadata model only checks the shape of metadata in the pure gate. It does not verify a real reviewer or documentary evidence. The source-rights state is also metadata; `cleared` must later be backed by verifiable permission/licence evidence. The API does not accept an approved pack state for registration.
 
-## Execution contract
+## Input-gate execution contract
 
 The function `evaluate_input_requirements(pack, context, as_of=...)` accepts:
 - `values`: a nested dictionary of input values;
@@ -39,31 +59,23 @@ A `RequiredInput` declares a `value_type` (`any`, `number`, `string`, `boolean`,
 - `unit_path`: the dotted path to the corresponding unit field;
 - `accepted_units`: a non-empty allow-list of exact unit tokens.
 
-The unit path and allow-list must be supplied together and the unit path must differ from the value path. Duplicate, blank or untrimmed tokens are rejected by schema validation. Numeric unit-bearing values must be finite; booleans are not accepted as numbers. The engine does not normalize case, convert units or infer equivalence. Real clinical unit tokens and conversions remain unconfigured until an approved rule specification and source mapping exist.
+The unit path and allow-list must be supplied together and the unit path must differ from the value path. Duplicate, blank or untrimmed tokens are rejected. Numeric unit-bearing values must be finite; booleans are not accepted as numbers. The engine does not normalize case, convert units or infer equivalence. Real clinical unit tokens and conversions remain unconfigured until an approved specification and mapping exist.
 
 The engine returns one of:
-- `blocked`: pack lifecycle, effective dates, source rights or approval metadata does not satisfy the gate;
+- `blocked`: lifecycle, effective dates, source-rights metadata or approval metadata does not satisfy the gate;
 - `not_evaluable`: a required value/unit is absent, has an invalid declared type, a unit is not explicitly allowed, or required data has a quality flag;
-- `input_requirements_satisfied`: all neutral metadata, presence, declared value-type and exact-unit checks passed.
+- `input_requirements_satisfied`: neutral metadata, presence, declared value-type and exact-unit checks passed.
 
-The returned `clinical_rule_logic_executed` field is always `false`. Patient values are never copied into the result.
+Patient values are never copied into the gate result or stored in the rule-pack manifest.
 
-## Tests
+## Automated verification
 
-Synthetic unit tests cover:
-- draft-pack blocking;
-- source-rights blocking;
-- missing-input abstention;
-- stale/conflicting input blocking;
-- zero and false as present values;
-- expired-pack blocking;
-- deterministic manifest hashing;
-- exact allow-listed unit token handling;
-- missing and unlisted unit abstention;
-- quality flags on required unit fields;
-- nonnumeric, boolean and non-finite measurement rejection;
-- malformed quality-flag contract rejection;
-- invalid unit-contract schema rejection, including identical value/unit paths;
-- ensuring submitted values do not appear in gate results.
+GitHub Actions passed on code head `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c`:
+- Ruff formatting and lint, Mypy and pip-audit: passed.
+- SQLite: 83 passed, 9 skipped.
+- PostgreSQL restricted-role/RLS: 92 passed.
+- Gitleaks secret scan: passed.
 
-These tests prove only deterministic software behavior on synthetic fixtures. They do not prove clinical correctness, analytical validation for a medical purpose, clinical validation, or regulatory conformity.
+Synthetic tests cover lifecycle/rights/effective-date gates, missing and quality-flagged inputs, exact-unit and numeric type handling, immutable storage, same-tenant version uniqueness, audit insertion, role restrictions, rejected approval states, duplicate version conflicts and cross-tenant isolation.
+
+These tests prove software behaviour on synthetic fixtures only. They do not prove clinical correctness, analytical or clinical validation, source licensing, regulatory conformity or readiness for patient care.
