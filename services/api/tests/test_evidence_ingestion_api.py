@@ -127,7 +127,13 @@ def _rights_clear(client, tenant_id: str, source_version_id: str, subject: str) 
 
 
 def _upload_and_submit(
-    client, tenant_id: str, source_version_id: str, tmp_path, monkeypatch
+    client,
+    tenant_id: str,
+    source_version_id: str,
+    tmp_path,
+    monkeypatch,
+    *,
+    pdf_text: str = "NORTHSTAR synthetic evidence retrieval policy page one",
 ) -> bytes:
     settings = SimpleNamespace(
         evidence_storage_dir=tmp_path,
@@ -136,7 +142,7 @@ def _upload_and_submit(
         evidence_max_chunk_chars=1200,
     )
     monkeypatch.setattr("app.api.routes.evidence.get_settings", lambda: settings)
-    pdf_bytes = _make_pdf("NORTHSTAR synthetic evidence retrieval policy page one")
+    pdf_bytes = _make_pdf(pdf_text)
     _set_actor(tenant_id, "uploader-admin", "tenant_admin")
     uploaded = client.post(
         f"/api/v1/evidence/sources/{source_version_id}/document",
@@ -196,6 +202,13 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
     assert before.status_code == 200
     assert before.json()["status"] == "not_found"
 
+    # Clinicians may open only approved, rights-cleared originals.
+    draft_download = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert draft_download.status_code == 404
+
     # The person who submitted the source for review cannot be its approver.
     _set_actor(tenant_id, "clinical-submitter", "clinical_safety_reviewer")
     self_review = client.post(
@@ -227,6 +240,13 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
     assert citation["document_sha256"] == sha256(pdf_bytes).hexdigest()
     assert len(citation["chunk_sha256"]) == 64
 
+    clinician_download = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert clinician_download.status_code == 200
+    assert clinician_download.content == pdf_bytes
+
     _set_actor(tenant_id, "uploader-admin", "tenant_admin")
     downloaded = client.get(
         f"/api/v1/evidence/sources/{source_id}/document",
@@ -246,6 +266,60 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
         "in_review",
         "approved",
     ]
+
+
+def test_retrieval_requires_all_query_terms_and_returns_exact_citations(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    alpha_id = _create_source(client, tenant_id, "synthetic.m7.alpha")
+    _rights_clear(client, tenant_id, alpha_id, "rights-reviewer-alpha")
+    alpha_pdf = _upload_and_submit(
+        client,
+        tenant_id,
+        alpha_id,
+        tmp_path,
+        monkeypatch,
+        pdf_text="Synthetic policy alpha beta is supported by this exact source page.",
+    )
+    _approve(client, tenant_id, alpha_id)
+
+    gamma_id = _create_source(client, tenant_id, "synthetic.m7.gamma")
+    _rights_clear(client, tenant_id, gamma_id, "rights-reviewer-gamma")
+    _upload_and_submit(
+        client,
+        tenant_id,
+        gamma_id,
+        tmp_path,
+        monkeypatch,
+        pdf_text="Synthetic policy alpha gamma is a different source page.",
+    )
+    _approve(client, tenant_id, gamma_id)
+
+    _set_actor(tenant_id, "retrieval-quality-clinician", "clinician")
+    exact = client.get(
+        "/api/v1/evidence/search",
+        headers={"X-Tenant-ID": tenant_id},
+        params={"q": "alpha beta", "jurisdiction": "ZZ"},
+    )
+    assert exact.status_code == 200, exact.text
+    exact_body = exact.json()
+    assert exact_body["status"] == "available"
+    assert len(exact_body["citations"]) == 1
+    citation = exact_body["citations"][0]
+    assert citation["source_id"] == "synthetic.m7.alpha"
+    assert citation["snippet"] == (
+        "Synthetic policy alpha beta is supported by this exact source page."
+    )
+    assert citation["document_sha256"] == sha256(alpha_pdf).hexdigest()
+
+    unsupported = client.get(
+        "/api/v1/evidence/search",
+        headers={"X-Tenant-ID": tenant_id},
+        params={"q": "alpha delta", "jurisdiction": "ZZ"},
+    )
+    assert unsupported.status_code == 200, unsupported.text
+    assert unsupported.json()["status"] == "not_found"
+    assert unsupported.json()["citations"] == []
 
 
 def test_upload_requires_rights_clearance_and_pdf_content_type(
