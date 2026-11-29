@@ -32,7 +32,7 @@ class InputGateResult(BaseModel):
     clinical_rule_logic_executed: Literal[False] = False
 
 
-def _pack_digest(pack: RulePackManifest) -> str:
+def pack_manifest_sha256(pack: RulePackManifest) -> str:
     canonical = json.dumps(
         pack.model_dump(mode="json"),
         sort_keys=True,
@@ -147,7 +147,7 @@ def evaluate_input_requirements(
     makes that input unusable. Values are never copied into the result.
     """
     evaluation_date = as_of or date.today()
-    digest = _pack_digest(pack)
+    digest = pack_manifest_sha256(pack)
     source_ids = tuple(source.source_id for source in pack.evidence_sources)
     blockers = _pack_blockers(pack, evaluation_date)
 
