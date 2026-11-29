@@ -501,16 +501,16 @@ def _trusted_workflow_events(pack, tenant_id: str, pack_version_id: str):
             previous_event_sha256=previous_hash,
         )
         event_hash = _hash_workflow_event(payload)
-        events.append(SimpleNamespace(**payload, event_sha256=event_hash))
+        event = SimpleNamespace(**payload, event_sha256=event_hash)
+        event.occurred_at = occurred_at
+        events.append(event)
         previous_hash = event_hash
     return events
 
 
 def test_trusted_evaluator_requires_manifest_bound_approval_and_exact_m7_source():
     source_pack = _approved_synthetic_pack()
-    pack = source_pack.model_copy(
-        update={"state": RulePackState.DRAFT, "approvals": ()}
-    )
+    pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
     trusted_sources = tuple(
         item.model_copy(update={"rights_state": RightsState.CLEARED})
         for item in pack.evidence_sources
@@ -583,9 +583,7 @@ def test_trusted_evaluator_rejects_unreviewed_m7_rights_or_wrong_source_hash():
     assert "m7_source_rights_not_cleared" in result.reason_codes
 
     wrong_hash = tuple(
-        item.model_copy(
-            update={"rights_state": RightsState.CLEARED, "document_sha256": "d" * 64}
-        )
+        item.model_copy(update={"rights_state": RightsState.CLEARED, "document_sha256": "d" * 64})
         for item in pack.evidence_sources
     )
     mismatch = evaluate_rule_conditions(

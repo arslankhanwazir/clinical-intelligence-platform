@@ -179,9 +179,7 @@ def _trusted_workflow_blockers(
         or not pack_version_id
     ):
         return (("trusted_approval_context_missing",), None)
-    if not verify_workflow_event_chain(
-        workflow_events, expected_manifest_sha256=manifest_sha256
-    ):
+    if not verify_workflow_event_chain(workflow_events, expected_manifest_sha256=manifest_sha256):
         return (("rule_pack_workflow_history_integrity_failed",), None)
     if any(
         event.tenant_id != tenant_id or event.rule_pack_version_id != pack_version_id
@@ -192,7 +190,8 @@ def _trusted_workflow_blockers(
         return (("rule_pack_not_active",), None)
 
     approvals = [
-        event for event in workflow_events
+        event
+        for event in workflow_events
         if event.event_type == "approved"
         and event.from_state == "in_review"
         and event.to_state == "approved"

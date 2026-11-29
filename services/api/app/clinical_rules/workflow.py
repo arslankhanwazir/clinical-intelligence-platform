@@ -80,7 +80,14 @@ def _manifest_sources_versioned(manifest: dict) -> bool:
             return False
         if source.get("jurisdiction") != manifest.get("jurisdiction"):
             return False
-        for key in ("source_id", "source_version_id", "document_sha256", "title", "version", "locator"):
+        for key in (
+            "source_id",
+            "source_version_id",
+            "document_sha256",
+            "title",
+            "version",
+            "locator",
+        ):
             value = source.get(key)
             if not isinstance(value, str) or not value.strip():
                 return False
@@ -183,7 +190,10 @@ def verify_workflow_event_chain(
             return False
         if event.tenant_id != tenant_id or event.rule_pack_version_id != pack_id:
             return False
-        if expected_manifest_sha256 is not None and event.manifest_sha256 != expected_manifest_sha256:
+        if (
+            expected_manifest_sha256 is not None
+            and event.manifest_sha256 != expected_manifest_sha256
+        ):
             return False
         if event.previous_event_sha256 != previous_hash:
             return False
