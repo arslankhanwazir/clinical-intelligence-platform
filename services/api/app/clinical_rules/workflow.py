@@ -264,6 +264,7 @@ def _record_event(
     )
     return event
 
+
 def transition_rule_pack(
     db: Session,
     *,
@@ -370,8 +371,7 @@ def transition_rule_pack(
         # Only one active pack is allowed for a tenant, jurisdiction and care pathway. The
         # tenant-level transaction lock serializes this replacement sequence.
         candidates = db.scalars(
-            select(RulePackVersion)
-            .where(
+            select(RulePackVersion).where(
                 RulePackVersion.tenant_id == pack.tenant_id,
                 RulePackVersion.jurisdiction == pack.jurisdiction,
                 RulePackVersion.care_pathway == pack.care_pathway,
@@ -418,7 +418,9 @@ def transition_rule_pack(
             or end is None
             or not start <= today <= end
         ):
-            raise ValueError("rollback target is outside its approved rights or effective-date window")
+            raise ValueError(
+                "rollback target is outside its approved rights or effective-date window"
+            )
         prior_activation = db.scalar(
             select(RulePackWorkflowEvent.id)
             .where(
