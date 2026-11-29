@@ -193,15 +193,14 @@ def verify_model_draft(
         ]
         if not matched_quotes:
             reasons.append("claim_contains_unsupported_terms")
-        else:
-            matched_numbers = {
-                token
-                for quote in matched_quotes
-                for token in _tokens(quote)
-                if any(char.isdigit() for char in token)
-            }
-            if not claim_numbers.issubset(matched_numbers):
-                reasons.append("claim_contains_unsupported_numeric_value")
+        matched_numbers = {
+            token
+            for quote in support_quotes
+            for token in _tokens(quote)
+            if any(char.isdigit() for char in token)
+        }
+        if not claim_numbers.issubset(matched_numbers):
+            reasons.append("claim_contains_unsupported_numeric_value")
 
         support_polarities = {_is_negative(quote) for quote in support_quotes}
         if len(support_polarities) > 1:
