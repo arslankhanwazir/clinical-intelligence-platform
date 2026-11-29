@@ -87,12 +87,20 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
 
         with pytest.raises(ValueError, match="cannot approve their own"):
             _transition(
-                db, first, "approve", "pack-author", first_hash,
+                db,
+                first,
+                "approve",
+                "pack-author",
+                first_hash,
                 approval_reference="sha256:" + "a" * 64,
             )
 
         _transition(
-            db, first, "approve", "reviewer-1", first_hash,
+            db,
+            first,
+            "approve",
+            "reviewer-1",
+            first_hash,
             approval_reference="sha256:" + "a" * 64,
         )
         _transition(db, first, "activate", "reviewer-1", first_hash)
@@ -100,12 +108,14 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
 
         _transition(db, second, "submit", "pack-author", second_hash)
         _transition(
-            db, second, "approve", "reviewer-2", second_hash,
+            db,
+            second,
+            "approve",
+            "reviewer-2",
+            second_hash,
             approval_reference="sha256:" + "b" * 64,
         )
-        replacement_events = _transition(
-            db, second, "activate", "reviewer-2", second_hash
-        )
+        replacement_events = _transition(db, second, "activate", "reviewer-2", second_hash)
         assert [event.event_type for event in replacement_events] == [
             "deactivated_for_replacement",
             "activated",
@@ -114,7 +124,11 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
         assert current_workflow_state(db, second) == "active"
 
         rollback_events = _transition(
-            db, first, "rollback", "reviewer-1", first_hash,
+            db,
+            first,
+            "rollback",
+            "reviewer-1",
+            first_hash,
             reason="Synthetic rollback test",
         )
         assert [event.event_type for event in rollback_events] == [
@@ -139,7 +153,12 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
             range(1, len(second_history) + 1)
         )
         assert [event.to_state for event in first_history] == [
-            "in_review", "approved", "active", "approved", "active", "retired"
+            "in_review",
+            "approved",
+            "active",
+            "approved",
+            "active",
+            "retired",
         ]
         assert all(event.manifest_sha256 == first_hash for event in first_history)
         assert verify_workflow_event_chain(first_history)
@@ -172,7 +191,11 @@ def test_rule_pack_approval_fails_closed_when_any_source_is_not_cleared(tenant_i
         _transition(db, pack, "submit", "pack-author", digest)
         with pytest.raises(ValueError, match="source rights"):
             _transition(
-                db, pack, "approve", "reviewer-1", digest,
+                db,
+                pack,
+                "approve",
+                "reviewer-1",
+                digest,
                 approval_reference="sha256:" + "c" * 64,
             )
         assert current_workflow_state(db, pack) == "in_review"
@@ -212,7 +235,6 @@ def test_rule_pack_workflow_requires_reason_for_rejection_and_retirement(tenant_
         db.close()
 
 
-
 def test_rule_pack_workflow_rejection_is_terminal_for_that_immutable_version(tenant_id):
     pack_id, digest = _create_fixture_pack(tenant_id, version="rejected-1.0")
     db = tenant_scoped_session(tenant_id)
@@ -239,7 +261,6 @@ def test_rule_pack_workflow_rejection_is_terminal_for_that_immutable_version(ten
         db.close()
 
 
-
 def test_rule_pack_workflow_hash_chain_detects_event_content_or_order_changes(tenant_id):
     pack_id, digest = _create_fixture_pack(tenant_id, version="hash-chain-1.0")
     db = tenant_scoped_session(tenant_id)
@@ -248,7 +269,11 @@ def test_rule_pack_workflow_hash_chain_detects_event_content_or_order_changes(te
         assert pack is not None
         _transition(db, pack, "submit", "pack-author", digest)
         _transition(
-            db, pack, "reject", "reviewer-1", digest,
+            db,
+            pack,
+            "reject",
+            "reviewer-1",
+            digest,
             reason="Synthetic hash-chain test rejection",
         )
         history = list_workflow_events(db, tenant_id=tenant_id, pack_id=pack_id)
