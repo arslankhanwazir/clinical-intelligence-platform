@@ -309,3 +309,113 @@ def test_non_finite_numeric_input_abstains_even_for_any_type():
     )
 
     assert result.status == "not_evaluable"
+
+
+def _unit_bound_synthetic_pack(unit_token: str | None) -> RulePackManifest:
+    """Two allowed synthetic unit labels prove that each expression must select one exact token."""
+    rule = RuleDefinition(
+        rule_id="synthetic.unit-bound-comparison",
+        description="Synthetic numeric comparison with explicit unit binding",
+        result_code="synthetic_unit_bound_match",
+        applicability=(
+            RuleExpression(
+                expression_id="synthetic.unit-bound-greater-than",
+                input_path="context.measurement",
+                operator="greater_than",
+                expected_value=10,
+                unit_token=unit_token,
+            ),
+        ),
+    )
+    return RulePackManifest(
+        pack_id="synthetic.unit-bound-pack",
+        version="0.0.1-test",
+        jurisdiction="XX",
+        care_pathway="synthetic-unit-binding-tests-only",
+        state=RulePackState.APPROVED,
+        effective_from=date(2026, 1, 1),
+        effective_to=date(2027, 1, 1),
+        evidence_sources=(
+            EvidenceSourceReference(
+                source_id="synthetic-unit-evidence",
+                title="Synthetic unit evidence fixture",
+                version="test-only",
+                jurisdiction="XX",
+                locator="section:test-only",
+                rights_state=RightsState.CLEARED,
+            ),
+        ),
+        approvals=(
+            ApprovalRecord(
+                approver_subject="synthetic-reviewer",
+                approver_role="qualified_clinician",
+                approval_scope="synthetic-unit-binding-tests-only",
+                approved_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                approval_reference="test-fixture-not-an-approval",
+            ),
+        ),
+        required_inputs=(
+            RequiredInput(
+                requirement_id="synthetic-measurement",
+                input_path="context.measurement",
+                description="Synthetic numeric test value; no clinical meaning",
+                value_type="number",
+                unit_path="context.unit",
+                accepted_units=("unit.fixture.alpha", "unit.fixture.beta"),
+            ),
+        ),
+        rules=(rule,),
+    )
+
+
+def test_rule_condition_requires_and_matches_one_exact_declared_unit():
+    pack = _unit_bound_synthetic_pack("unit.fixture.alpha")
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.unit-bound-comparison",
+        {
+            "values": {
+                "context": {
+                    "measurement": 11.5,
+                    "unit": "unit.fixture.alpha",
+                }
+            },
+            "quality_flags": {},
+        },
+        as_of=date(2026, 6, 1),
+    )
+
+    assert result.status == "applicable"
+    assert result.result_code == "synthetic_unit_bound_match"
+    assert result.clinical_rule_logic_executed is False
+
+
+def test_other_allowed_unit_abstains_instead_of_converting():
+    pack = _unit_bound_synthetic_pack("unit.fixture.alpha")
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.unit-bound-comparison",
+        {
+            "values": {
+                "context": {
+                    "measurement": 11.5,
+                    "unit": "unit.fixture.beta",
+                }
+            },
+            "quality_flags": {},
+        },
+        as_of=date(2026, 6, 1),
+    )
+
+    assert result.status == "not_evaluable"
+    assert result.result_code is None
+
+
+def test_unit_bearing_rule_expression_without_exact_unit_is_rejected():
+    with pytest.raises(ValidationError, match="exact unit_token"):
+        _unit_bound_synthetic_pack(None)
+
+
+def test_rule_expression_unit_must_be_in_required_input_allow_list():
+    with pytest.raises(ValidationError, match="accepted_units"):
+        _unit_bound_synthetic_pack("unit.fixture.gamma")
