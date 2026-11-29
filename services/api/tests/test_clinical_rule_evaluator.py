@@ -20,6 +20,7 @@ def _approved_synthetic_pack(
     *,
     value_type: str = "string",
     rule: RuleDefinition | None = None,
+    input_path_override: str | None = None,
 ) -> RulePackManifest:
     if rule is None:
         rule = RuleDefinition(
@@ -35,7 +36,9 @@ def _approved_synthetic_pack(
                 ),
             ),
         )
-    input_path = "context.score" if value_type == "number" else "context.category"
+    input_path = input_path_override or (
+        "context.score" if value_type == "number" else "context.category"
+    )
     return RulePackManifest(
         pack_id="synthetic.expression-pack",
         version="0.0.1-test",
@@ -199,19 +202,10 @@ def test_numeric_condition_rejects_boolean_actual_value():
             ),
         ),
     )
-    base_pack = _approved_synthetic_pack(value_type="any", rule=rule)
-    pack = RulePackManifest.model_validate(
-        {
-            **base_pack.model_dump(mode="python"),
-            "required_inputs": (
-                RequiredInput(
-                    requirement_id="synthetic-score",
-                    input_path="context.score",
-                    description="Synthetic numeric test input",
-                    value_type="any",
-                ),
-            ),
-        }
+    pack = _approved_synthetic_pack(
+        value_type="any",
+        rule=rule,
+        input_path_override="context.score",
     )
     result = evaluate_rule_conditions(
         pack,
