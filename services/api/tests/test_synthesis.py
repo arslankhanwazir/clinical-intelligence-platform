@@ -13,7 +13,7 @@ from app.db.models import AuditEvent
 from app.main import app
 from app.synthesis.coordinator import SynthesisCoordinator
 from app.synthesis.provider import ModelProviderError, ModelResponse, OllamaChatProvider
-from app.synthesis.schemas import ModelSelection
+from app.synthesis.schemas import FactQuality, ModelSelection
 from app.synthesis.synthetic_context import build_m8_synthetic_context
 from app.api.routes.synthesis import get_synthesis_provider
 from conftest import admin_session, principal_for
@@ -101,9 +101,7 @@ async def test_no_approved_evidence_abstains_before_calling_model():
 @pytest.mark.anyio
 async def test_expired_or_unreviewed_evidence_abstains_before_model():
     context = _valid_context()
-    expired = context.evidence[0].model_copy(
-        update={"effective_to": date(2026, 11, 29)}
-    )
+    expired = context.evidence[0].model_copy(update={"effective_to": date(2026, 11, 29)})
     expired_context = context.model_copy(update={"evidence": (expired,)})
     provider = StubProvider(json.dumps({}))
 
@@ -146,16 +144,14 @@ async def test_non_cleared_source_wrong_jurisdiction_and_overdue_source_abstain(
 async def test_stale_conflicting_missing_facts_and_missing_information_abstain():
     context = _valid_context()
     provider = StubProvider(json.dumps({}))
-    stale_fact = context.facts[0].model_copy(update={"quality": "stale"})
+    stale_fact = context.facts[0].model_copy(update={"quality": FactQuality.STALE})
     stale = context.model_copy(update={"facts": (stale_fact, *context.facts[1:])})
     stale_result = await SynthesisCoordinator().create_draft(stale, provider)
     assert stale_result.status == "abstain"
     assert "required_fact_stale" in stale_result.reason_codes
 
-    conflicting_fact = context.facts[0].model_copy(update={"quality": "conflicting"})
-    conflicting = context.model_copy(
-        update={"facts": (conflicting_fact, *context.facts[1:])}
-    )
+    conflicting_fact = context.facts[0].model_copy(update={"quality": FactQuality.CONFLICTING})
+    conflicting = context.model_copy(update={"facts": (conflicting_fact, *context.facts[1:])})
     conflicting_result = await SynthesisCoordinator().create_draft(conflicting, provider)
     assert "required_fact_conflicting" in conflicting_result.reason_codes
 
@@ -308,7 +304,11 @@ async def test_local_ollama_adapter_uses_schema_and_exposes_no_tools():
             200,
             json={
                 "model": "llama3.2:1b",
-                "message": {"content": json.dumps({"selected_fact_ids": [], "selected_evidence": [], "question_codes": []})},
+                "message": {
+                    "content": json.dumps(
+                        {"selected_fact_ids": [], "selected_evidence": [], "question_codes": []}
+                    )
+                },
             },
         )
 
@@ -339,11 +339,7 @@ def test_remote_ollama_endpoints_are_rejected():
         Settings(ollama_base_url="http://127.0.0.1:11434/api")
 
 
-def test_m8_route_only_returns_auditably_verified_synthetic_preview(
-    client, tenant_id
-):
-    from app.db.models import AuditEvent
-
+def test_m8_route_only_returns_auditably_verified_synthetic_preview(client, tenant_id):
     context = _valid_context()
     selection = _valid_selection(context)
     provider = StubProvider(json.dumps(selection))
@@ -373,7 +369,10 @@ def test_m8_route_only_returns_auditably_verified_synthetic_preview(
         assert event.metadata_json["model_name"] == "stub-model-1"
         assert event.metadata_json["prompt_version"] == "m8-extractive-evidence-selector/1.0.0"
         assert event.metadata_json["data_classification"] == "synthetic"
-        assert event.metadata_json["evidence_versions"][0]["source_id"] == context.evidence[0].source_id
+        assert (
+            event.metadata_json["evidence_versions"][0]["source_id"]
+            == context.evidence[0].source_id
+        )
         assert event.metadata_json["draft_sha256"] == result["draft_sha256"]
         assert "Synthetic category" not in json.dumps(event.metadata_json)
         events = (
