@@ -1,6 +1,6 @@
 # M6 technical preparation — inactive rule-pack gate
 
-**Status:** Technical scaffold only. M6 clinical rule pack is not implemented or approved.  
+**Status:** Technical scaffold only. The clinician-approved hypertension rule pack is not implemented or approved.  
 **Data:** Synthetic fixtures only.  
 **Date:** 29 November 2026.
 
@@ -11,31 +11,39 @@
 - Evidence-source metadata with jurisdiction, version, locator and rights state.
 - Approval metadata shape with reviewer subject, role, scope, timestamp and reference.
 - Effective-date checks and a canonical SHA-256 hash of the complete manifest.
-- A pure input-presence gate that blocks non-approved, expired, unlicensed or incomplete packs.
-- A not-evaluable result when required inputs are missing or have quality flags.
-- A successful result only means neutral required-input presence checks passed. It is not a clinical result, diagnosis, risk category, treatment recommendation or clearance to act.
+- A pure input gate that blocks non-approved, expired, rights-uncleared or incomplete packs.
+- Required-field presence checks with data-quality abstention.
+- Optional exact-unit contracts: a required measurement value can name its unit field and an explicit allow-list of unit tokens. Matching is exact and case-sensitive; no unit conversion or interpretation occurs.
+- Explicit result categories for missing units, unlisted units and quality flags on either the value or its unit.
+- A successful result means only that metadata gates, required-field presence and configured exact-unit checks passed. It is not a clinical result, diagnosis, risk category, treatment recommendation or clearance to act.
 
 ## What this does NOT provide
 
 - No hypertension threshold, diagnostic criterion, treatment target, medication, dose, triage or urgency rule.
-- No clinical interpretation of values, units or trends.
+- No clinical interpretation, range check, dimensional analysis or unit conversion.
 - No persistence, API endpoint, UI, role enforcement, audit integration, signature verification or credential verification for approvals yet.
 - No automatic source-rights verification. The cleared state is metadata that must later be backed by recorded evidence of permission/licence.
 - No clinical or regulatory approval and no authorization for PHI or live care.
 - No inference that a source is commercially reusable merely because its URL is public.
 
-The approval metadata model is not proof that a real qualified clinician approved anything. The pure engine can validate that an approval record is present and scoped to the pathway; a future authenticated workflow must derive the approver identity and authority from trusted server-side identity/membership and retain the supporting signed record. The API must never accept client-supplied approval status as authoritative.
+The approval metadata model is not proof that a real qualified clinician approved anything. The pure engine can validate that an approval record is present and scoped to the pathway; a future authenticated workflow must derive the approver identity and authority from trusted server-side identity/membership and retain the supporting signed record. The API must never accept client-supplied approval status as authoritative. The synthetic test fixture uses placeholder approval metadata only and is not a real approval.
 
 ## Execution contract
 
 The function `evaluate_input_requirements(pack, context, as_of=...)` accepts:
 - `values`: a nested dictionary of input values;
-- `quality_flags`: a mapping from dotted input path to one or more quality flags.
+- `quality_flags`: a mapping from dotted input path to a list of non-empty flag codes.
 
-It returns one of:
+A `RequiredInput` may optionally declare:
+- `unit_path`: the dotted path to the corresponding unit field;
+- `accepted_units`: a non-empty allow-list of exact unit tokens.
+
+The unit path and allow-list must be supplied together. Duplicate, blank or untrimmed tokens are rejected by schema validation. The engine does not normalize case, convert units or infer equivalence. Real clinical unit tokens and conversions remain unconfigured until an approved rule specification and source mapping exist.
+
+The engine returns one of:
 - `blocked`: pack lifecycle, effective dates, source rights or approval metadata does not satisfy the gate;
-- `not_evaluable`: a required input is absent, empty, or has a data-quality flag;
-- `input_requirements_satisfied`: all neutral presence checks passed.
+- `not_evaluable`: a required value/unit is absent, a unit is not explicitly allowed, or required data has a quality flag;
+- `input_requirements_satisfied`: all neutral metadata, presence and exact-unit checks passed.
 
 The returned `clinical_rule_logic_executed` field is always `false`. Patient values are never copied into the result.
 
@@ -48,6 +56,12 @@ Synthetic unit tests cover:
 - stale/conflicting input blocking;
 - zero and false as present values;
 - expired-pack blocking;
-- deterministic manifest hashing.
+- deterministic manifest hashing;
+- exact allow-listed unit token handling;
+- missing and unlisted unit abstention;
+- quality flags on required unit fields;
+- malformed quality-flag contract rejection;
+- invalid unit-contract schema rejection;
+- ensuring submitted values do not appear in gate results.
 
 These tests prove only deterministic software behavior on synthetic fixtures. They do not prove clinical correctness, analytical validation for a medical purpose, clinical validation, or regulatory conformity.
