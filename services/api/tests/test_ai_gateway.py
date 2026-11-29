@@ -208,6 +208,39 @@ def test_verifier_rejects_unsupported_numeric_values():
     assert "claim_contains_unsupported_numeric_value" in outcome.reason_codes
 
 
+def test_verifier_rejects_contradictory_evidence_values():
+    request = _request()
+    first = _citation("Synthetic schedule has 4 weekly visits.")
+    second = _citation("Synthetic schedule has 6 weekly visits.").model_copy(
+        update={
+            "source_id": "synthetic.m8.other-schedule",
+            "document_sha256": "c" * 64,
+            "chunk_sha256": "d" * 64,
+        }
+    )
+    output = ModelDraftOutput(
+        decision="draft",
+        claims=(
+            DraftClaim(
+                text="Synthetic schedule has 4 weekly visits.",
+                evidence_support=(
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(first),
+                        exact_quote="Synthetic schedule has 4 weekly visits",
+                    ),
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(second),
+                        exact_quote="Synthetic schedule has 6 weekly visits",
+                    ),
+                ),
+            ),
+        ),
+    )
+    outcome = verify_model_draft(output, request=request, citations=(first, second))
+    assert outcome.passed is False
+    assert "contradictory_support_values" in outcome.reason_codes
+
+
 def test_verifier_rejects_use_of_quality_flagged_fact():
     request = SyntheticDraftRequest(
         case_id="SYNTH-CASE-002",
@@ -461,6 +494,39 @@ def test_ollama_adapter_uses_loopback_structured_non_streaming_chat_without_tool
     assert seen["body"]["format"]["type"] == "object"
     assert seen["body"]["options"]["temperature"] == 0
     assert "tools" not in seen["body"]
+
+
+def test_verifier_rejects_contradictory_evidence_values():
+    request = _request()
+    first = _citation("Synthetic schedule has 4 weekly visits.")
+    second = _citation("Synthetic schedule has 6 weekly visits.").model_copy(
+        update={
+            "source_id": "synthetic.m8.other-schedule",
+            "document_sha256": "c" * 64,
+            "chunk_sha256": "d" * 64,
+        }
+    )
+    output = ModelDraftOutput(
+        decision="draft",
+        claims=(
+            DraftClaim(
+                text="Synthetic schedule has 4 weekly visits.",
+                evidence_support=(
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(first),
+                        exact_quote="Synthetic schedule has 4 weekly visits",
+                    ),
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(second),
+                        exact_quote="Synthetic schedule has 6 weekly visits",
+                    ),
+                ),
+            ),
+        ),
+    )
+    outcome = verify_model_draft(output, request=request, citations=(first, second))
+    assert outcome.passed is False
+    assert "contradictory_support_values" in outcome.reason_codes
 
 
 def test_ollama_adapter_rejects_remote_host():
