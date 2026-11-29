@@ -3,6 +3,8 @@ from hashlib import sha256
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
+
 from app.core.identity import Principal
 from app.core.security import get_current_principal
 from app.db.models import UserMembership
@@ -355,6 +357,7 @@ def test_retrieval_requires_all_query_terms_and_returns_exact_citations(
     assert len(exact_body["citations"]) == 1
     citation = exact_body["citations"][0]
     assert citation["source_id"] == "synthetic.m7.alpha"
+    assert citation["source_version_id"] == alpha_id
     assert citation["snippet"] == (
         "Synthetic policy alpha beta is supported by this exact source page."
     )
@@ -450,3 +453,77 @@ def test_withdrawn_expired_and_wrong_jurisdiction_sources_are_not_retrieved(
     )
     assert wrong_jurisdiction.status_code == 200
     assert wrong_jurisdiction.json()["status"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    ["historical_event", "previous_event_hash", "latest_approval_event"],
+)
+def test_pdf_download_fails_closed_on_corrupted_approval_history(
+    client, tenant_id, tmp_path, monkeypatch, tamper
+):
+    from types import SimpleNamespace
+
+    from app.api.routes import evidence as evidence_route
+
+    source_id = _create_source(client, tenant_id, f"synthetic.m7.download-{tamper}")
+    _rights_clear(client, tenant_id, source_id, f"rights-reviewer-{tamper}")
+    pdf_bytes = _upload_and_submit(client, tenant_id, source_id, tmp_path, monkeypatch)
+    _approve(client, tenant_id, source_id)
+
+    original_list_events = evidence_route.list_source_workflow_events
+
+    def corrupted_events(db, *, tenant_id: str, source_version_id: str):
+        events = original_list_events(db, tenant_id=tenant_id, source_version_id=source_version_id)
+        copies = [
+            SimpleNamespace(
+                **{column.name: getattr(event, column.name) for column in event.__table__.columns}
+            )
+            for event in events
+        ]
+        if tamper == "historical_event":
+            copies[0].event_sha256 = "f" * 64
+        elif tamper == "previous_event_hash":
+            copies[1].previous_event_sha256 = "e" * 64
+        else:
+            copies[-1].state = "withdrawn"
+        return copies
+
+    monkeypatch.setattr(evidence_route, "list_source_workflow_events", corrupted_events)
+    _set_actor(tenant_id, f"download-clinician-{tamper}", "clinician")
+    response = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert response.status_code == 503
+    assert response.content != pdf_bytes
+    assert b"%PDF-" not in response.content
+
+
+def test_pdf_download_denies_rights_uncleared_source(client, tenant_id):
+    source_id = _create_source(client, tenant_id, "synthetic.m7.download-rights-uncleared")
+    _set_actor(tenant_id, "rights-uncleared-reviewer", "tenant_admin")
+    response = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert response.status_code == 404
+    assert b"%PDF-" not in response.content
+
+
+def test_pdf_download_denies_cross_tenant_access(
+    client, tenant_id, other_tenant_id, tmp_path, monkeypatch
+):
+    source_id = _create_source(client, tenant_id, "synthetic.m7.download-cross-tenant")
+    _rights_clear(client, tenant_id, source_id, "cross-tenant-rights-reviewer")
+    pdf_bytes = _upload_and_submit(client, tenant_id, source_id, tmp_path, monkeypatch)
+    _approve(client, tenant_id, source_id)
+
+    _set_actor(other_tenant_id, "other-tenant-clinician", "clinician")
+    response = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": other_tenant_id},
+    )
+    assert response.status_code == 404
+    assert response.content != pdf_bytes
+    assert b"%PDF-" not in response.content

@@ -23,18 +23,12 @@ WorkflowState = Literal["draft", "in_review", "approved", "active", "rejected", 
 
 
 def current_workflow_state(db: Session, pack: RulePackVersion) -> WorkflowState:
-    latest = db.scalar(
-        select(RulePackWorkflowEvent)
-        .where(
-            RulePackWorkflowEvent.tenant_id == pack.tenant_id,
-            RulePackWorkflowEvent.rule_pack_version_id == pack.id,
-        )
-        .order_by(RulePackWorkflowEvent.sequence_no.desc())
-        .limit(1)
-    )
-    if latest is None:
+    events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
+    if not events:
         return "draft"
-    return latest.to_state  # type: ignore[return-value]
+    if not verify_workflow_event_chain(events, expected_manifest_sha256=pack.manifest_sha256):
+        raise ValueError("rule_pack_workflow_history_integrity_failed")
+    return events[-1].to_state  # type: ignore[return-value]
 
 
 def list_workflow_events(
@@ -73,23 +67,39 @@ def _iso_date(value: object) -> date | None:
     return None
 
 
-def _manifest_sources_cleared(manifest: dict) -> bool:
+def _manifest_sources_versioned(manifest: dict) -> bool:
+    """Require immutable M7 identities and hashes, never trust rights claims in this manifest."""
     if not isinstance(manifest, dict):
         return False
     sources = manifest.get("evidence_sources")
     if not isinstance(sources, list) or not sources:
         return False
+    source_version_ids: set[str] = set()
     for source in sources:
         if not isinstance(source, dict):
             return False
-        if source.get("rights_state") != "cleared":
-            return False
         if source.get("jurisdiction") != manifest.get("jurisdiction"):
             return False
-        for key in ("source_id", "title", "version", "locator"):
+        for key in (
+            "source_id",
+            "source_version_id",
+            "document_sha256",
+            "title",
+            "version",
+            "locator",
+        ):
             value = source.get(key)
             if not isinstance(value, str) or not value.strip():
                 return False
+        if len(source["source_version_id"]) != 36:
+            return False
+        if len(source["document_sha256"]) != 64 or any(
+            character not in "0123456789abcdef" for character in source["document_sha256"]
+        ):
+            return False
+        if source["source_version_id"] in source_version_ids:
+            return False
+        source_version_ids.add(source["source_version_id"])
     return True
 
 
@@ -102,8 +112,8 @@ def _assert_approvable(pack: RulePackVersion, approval_reference: str | None) ->
     effective_to = _iso_date(manifest.get("effective_to"))
     if effective_to is None:
         raise ValueError("rule pack effective end date is required")
-    if not _manifest_sources_cleared(manifest):
-        raise ValueError("all source rights and jurisdiction must be verified before approval")
+    if not _manifest_sources_versioned(manifest):
+        raise ValueError("exact M7 source-version IDs and document hashes are required")
     if not isinstance(manifest.get("required_inputs"), list) or not manifest["required_inputs"]:
         raise ValueError("required input specification is missing")
     if not isinstance(manifest.get("rules"), list) or not manifest["rules"]:
@@ -164,12 +174,26 @@ def _hash_workflow_event(payload: dict) -> str:
     return hashlib.sha256(canonical).hexdigest()
 
 
-def verify_workflow_event_chain(events: list[RulePackWorkflowEvent]) -> bool:
-    """Verify sequence, previous hash and each event's canonical content digest."""
+def verify_workflow_event_chain(
+    events: list[RulePackWorkflowEvent],
+    *,
+    expected_manifest_sha256: str | None = None,
+) -> bool:
+    """Verify sequence, tenant/version identity, immutable manifest binding and every event hash."""
     previous_hash = _ZERO_WORKFLOW_HASH
     expected_sequence = 1
-    for event in sorted(events, key=lambda item: item.sequence_no):
+    ordered = sorted(events, key=lambda item: item.sequence_no)
+    tenant_id = ordered[0].tenant_id if ordered else None
+    pack_id = ordered[0].rule_pack_version_id if ordered else None
+    for event in ordered:
         if event.sequence_no != expected_sequence:
+            return False
+        if event.tenant_id != tenant_id or event.rule_pack_version_id != pack_id:
+            return False
+        if (
+            expected_manifest_sha256 is not None
+            and event.manifest_sha256 != expected_manifest_sha256
+        ):
             return False
         if event.previous_event_sha256 != previous_hash:
             return False
@@ -188,8 +212,7 @@ def verify_workflow_event_chain(events: list[RulePackWorkflowEvent]) -> bool:
             occurred_at=event.occurred_at,
             previous_event_sha256=event.previous_event_sha256,
         )
-        calculated_hash = _hash_workflow_event(payload)
-        if event.event_sha256 != calculated_hash:
+        if event.event_sha256 != _hash_workflow_event(payload):
             return False
         previous_hash = event.event_sha256
         expected_sequence += 1
@@ -208,15 +231,12 @@ def _record_event(
     approval_reference: str | None = None,
     reason: str | None = None,
 ) -> RulePackWorkflowEvent:
-    previous = db.scalar(
-        select(RulePackWorkflowEvent)
-        .where(
-            RulePackWorkflowEvent.tenant_id == pack.tenant_id,
-            RulePackWorkflowEvent.rule_pack_version_id == pack.id,
-        )
-        .order_by(RulePackWorkflowEvent.sequence_no.desc())
-        .limit(1)
-    )
+    existing_events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
+    if not verify_workflow_event_chain(
+        existing_events, expected_manifest_sha256=pack.manifest_sha256
+    ):
+        raise ValueError("rule_pack_workflow_history_integrity_failed")
+    previous = existing_events[-1] if existing_events else None
     sequence_no = (previous.sequence_no if previous else 0) + 1
     previous_hash = previous.event_sha256 if previous else _ZERO_WORKFLOW_HASH
     event_id = str(uuid4())
@@ -289,6 +309,9 @@ def transition_rule_pack(
         raise ValueError("actor and correlation identifiers are required")
 
     _lock_tenant_lifecycle(db, pack.tenant_id)
+    prior_events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
+    if not verify_workflow_event_chain(prior_events, expected_manifest_sha256=pack.manifest_sha256):
+        raise ValueError("rule_pack_workflow_history_integrity_failed")
     current = current_workflow_state(db, pack)
     created: list[RulePackWorkflowEvent] = []
 
@@ -361,7 +384,7 @@ def transition_rule_pack(
     if action == "activate":
         if current != "approved":
             raise ValueError("only an approved rule-pack version can be activated")
-        if not _manifest_sources_cleared(pack.manifest_json):
+        if not _manifest_sources_versioned(pack.manifest_json):
             raise ValueError("source permissions must remain cleared before activation")
         manifest = pack.manifest_json
         today = date.today()
@@ -415,7 +438,7 @@ def transition_rule_pack(
         start = _iso_date(manifest.get("effective_from"))
         end = _iso_date(manifest.get("effective_to"))
         if (
-            not _manifest_sources_cleared(manifest)
+            not _manifest_sources_versioned(manifest)
             or start is None
             or end is None
             or not start <= today <= end

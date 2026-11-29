@@ -50,6 +50,8 @@ def _approved_synthetic_pack(
         evidence_sources=(
             EvidenceSourceReference(
                 source_id="synthetic-evidence",
+                source_version_id="00000000-0000-4000-8000-000000000001",
+                document_sha256="a" * 64,
                 title="Synthetic evidence metadata fixture",
                 version="test-only",
                 jurisdiction="XX",
@@ -338,6 +340,8 @@ def _unit_bound_synthetic_pack(unit_token: str | None) -> RulePackManifest:
         evidence_sources=(
             EvidenceSourceReference(
                 source_id="synthetic-unit-evidence",
+                source_version_id="00000000-0000-4000-8000-000000000002",
+                document_sha256="b" * 64,
                 title="Synthetic unit evidence fixture",
                 version="test-only",
                 jurisdiction="XX",
@@ -419,3 +423,205 @@ def test_unit_bearing_rule_expression_without_exact_unit_is_rejected():
 def test_rule_expression_unit_must_be_in_required_input_allow_list():
     with pytest.raises(ValidationError, match="accepted_units"):
         _unit_bound_synthetic_pack("unit.fixture.gamma")
+
+
+@pytest.mark.parametrize(
+    ("operator", "expected_value", "actual", "value_type", "input_path"),
+    [
+        ("equals", "alpha", "alpha", "string", "context.category"),
+        ("not_equals", "beta", "alpha", "string", "context.category"),
+        ("one_of", ("alpha", "beta"), "alpha", "string", "context.category"),
+        ("not_one_of", ("beta", "gamma"), "alpha", "string", "context.category"),
+        ("greater_than", 10, 11, "number", "context.score"),
+        ("greater_than_or_equal", 10, 10, "number", "context.score"),
+        ("less_than", 10, 9, "number", "context.score"),
+        ("less_than_or_equal", 10, 10, "number", "context.score"),
+    ],
+)
+def test_all_declared_rule_expression_operators_execute_deterministically(
+    operator, expected_value, actual, value_type, input_path
+):
+    rule = RuleDefinition(
+        rule_id="synthetic.operator-matrix",
+        description="Synthetic operator coverage; no clinical meaning",
+        result_code="synthetic_operator_matched",
+        applicability=(
+            RuleExpression(
+                expression_id=f"synthetic.{operator}",
+                input_path=input_path,
+                operator=operator,
+                expected_value=expected_value,
+            ),
+        ),
+    )
+    pack = _approved_synthetic_pack(value_type=value_type, rule=rule)
+    key = input_path.split(".")[-1]
+    context = {
+        "values": {"context": {key: actual}},
+        "quality_flags": {},
+    }
+    result = evaluate_rule_conditions(pack, rule.rule_id, context, as_of=date(2026, 6, 1))
+    assert result.status == "applicable"
+    assert result.result_code == "synthetic_operator_matched"
+    assert result.condition_expressions_evaluated is True
+
+
+def _trusted_workflow_events(pack, tenant_id: str, pack_version_id: str):
+    from types import SimpleNamespace
+
+    from app.clinical_rules.engine import pack_manifest_sha256
+    from app.clinical_rules.workflow import _hash_workflow_event, _workflow_event_payload
+
+    manifest_sha256 = pack_manifest_sha256(pack)
+    transitions = (
+        ("submitted_for_review", "draft", "in_review", "pack-author", None),
+        ("approved", "in_review", "approved", "trusted-reviewer", "sha256:" + "c" * 64),
+        ("activated", "approved", "active", "trusted-reviewer", None),
+    )
+    events = []
+    previous_hash = "0" * 64
+    occurred_at = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    for sequence_no, (event_type, from_state, to_state, actor_sub, approval_reference) in enumerate(
+        transitions, start=1
+    ):
+        event_id = f"synthetic-event-{sequence_no}"
+        payload = _workflow_event_payload(
+            event_id=event_id,
+            tenant_id=tenant_id,
+            pack_id=pack_version_id,
+            sequence_no=sequence_no,
+            event_type=event_type,
+            from_state=from_state,
+            to_state=to_state,
+            manifest_sha256=manifest_sha256,
+            actor_sub=actor_sub,
+            approval_reference=approval_reference,
+            reason=None,
+            occurred_at=occurred_at,
+            previous_event_sha256=previous_hash,
+        )
+        event_hash = _hash_workflow_event(payload)
+        event = SimpleNamespace(**payload, event_sha256=event_hash)
+        event.occurred_at = occurred_at
+        events.append(event)
+        previous_hash = event_hash
+    return events
+
+
+def test_trusted_evaluator_requires_manifest_bound_approval_and_exact_m7_source():
+    source_pack = _approved_synthetic_pack()
+    pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
+    trusted_sources = tuple(
+        item.model_copy(update={"rights_state": RightsState.CLEARED})
+        for item in pack.evidence_sources
+    )
+    events = _trusted_workflow_events(pack, "tenant-trusted", "rule-version-001")
+    context = {
+        "values": {"context": {"category": "alpha"}},
+        "quality_flags": {},
+    }
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        context,
+        as_of=date(2026, 6, 1),
+        trusted_workflow_events=events,
+        trusted_reviewer_subjects=frozenset({"trusted-reviewer"}),
+        trusted_source_references=trusted_sources,
+        pack_author="pack-author",
+        tenant_id="tenant-trusted",
+        pack_version_id="rule-version-001",
+    )
+    assert result.status == "applicable"
+    assert result.approval_event_id == "synthetic-event-2"
+    assert result.approval_event_sha256 == events[1].event_sha256
+    assert result.evidence_sources == trusted_sources
+
+
+def test_trusted_evaluator_rejects_tampered_approval_event():
+    source_pack = _approved_synthetic_pack()
+    pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
+    trusted_sources = tuple(
+        item.model_copy(update={"rights_state": RightsState.CLEARED})
+        for item in pack.evidence_sources
+    )
+    events = _trusted_workflow_events(pack, "tenant-trusted", "rule-version-001")
+    events[1].approval_reference = "sha256:" + "f" * 64
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        {"values": {"context": {"category": "alpha"}}, "quality_flags": {}},
+        trusted_workflow_events=events,
+        trusted_reviewer_subjects=frozenset({"trusted-reviewer"}),
+        trusted_source_references=trusted_sources,
+        pack_author="pack-author",
+        tenant_id="tenant-trusted",
+        pack_version_id="rule-version-001",
+    )
+    assert result.status == "blocked"
+    assert "rule_pack_workflow_history_integrity_failed" in result.reason_codes
+
+
+def test_trusted_evaluator_rejects_unreviewed_m7_rights_or_wrong_source_hash():
+    source_pack = _approved_synthetic_pack()
+    pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
+    events = _trusted_workflow_events(pack, "tenant-trusted", "rule-version-001")
+    unreviewed = tuple(
+        item.model_copy(update={"rights_state": RightsState.UNREVIEWED})
+        for item in pack.evidence_sources
+    )
+    context = {"values": {"context": {"category": "alpha"}}, "quality_flags": {}}
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        context,
+        trusted_workflow_events=events,
+        trusted_reviewer_subjects=frozenset({"trusted-reviewer"}),
+        trusted_source_references=unreviewed,
+        pack_author="pack-author",
+        tenant_id="tenant-trusted",
+        pack_version_id="rule-version-001",
+    )
+    assert result.status == "blocked"
+    assert "m7_source_rights_not_cleared" in result.reason_codes
+
+    wrong_hash = tuple(
+        item.model_copy(update={"rights_state": RightsState.CLEARED, "document_sha256": "d" * 64})
+        for item in pack.evidence_sources
+    )
+    mismatch = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        context,
+        trusted_workflow_events=events,
+        trusted_reviewer_subjects=frozenset({"trusted-reviewer"}),
+        trusted_source_references=wrong_hash,
+        pack_author="pack-author",
+        tenant_id="tenant-trusted",
+        pack_version_id="rule-version-001",
+    )
+    assert mismatch.status == "blocked"
+    assert "m7_source_reference_mismatch" in mismatch.reason_codes
+
+
+def test_trusted_evaluator_rejects_reviewer_without_trusted_membership():
+    source_pack = _approved_synthetic_pack()
+    pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
+    events = _trusted_workflow_events(pack, "tenant-trusted", "rule-version-001")
+    trusted_sources = tuple(
+        item.model_copy(update={"rights_state": RightsState.CLEARED})
+        for item in pack.evidence_sources
+    )
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        {"values": {"context": {"category": "alpha"}}, "quality_flags": {}},
+        trusted_workflow_events=events,
+        trusted_reviewer_subjects=frozenset(),
+        trusted_source_references=trusted_sources,
+        pack_author="pack-author",
+        tenant_id="tenant-trusted",
+        pack_version_id="rule-version-001",
+    )
+    assert result.status == "blocked"
+    assert "rule_pack_approval_reviewer_not_trusted" in result.reason_codes

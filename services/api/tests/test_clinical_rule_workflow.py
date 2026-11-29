@@ -184,7 +184,7 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
         audit.close()
 
 
-def test_rule_pack_approval_fails_closed_when_any_source_is_not_cleared(tenant_id):
+def test_rule_pack_approval_binds_manifest_without_trusting_embedded_rights(tenant_id):
     pack_id, digest = _create_fixture_pack(
         tenant_id, version="rights-pending", rights_state="unreviewed"
     )
@@ -193,21 +193,21 @@ def test_rule_pack_approval_fails_closed_when_any_source_is_not_cleared(tenant_i
         pack = db.scalar(select(RulePackVersion).where(RulePackVersion.id == pack_id))
         assert pack is not None
         _transition(db, pack, "submit", "pack-author", digest)
-        with pytest.raises(ValueError, match="source rights"):
-            _transition(
-                db,
-                pack,
-                "approve",
-                "reviewer-1",
-                digest,
-                approval_reference="sha256:" + "c" * 64,
-            )
-        assert current_workflow_state(db, pack) == "in_review"
-        assert [
-            event.event_type
-            for event in list_workflow_events(db, tenant_id=tenant_id, pack_id=pack_id)
-        ] == ["submitted_for_review"]
-        db.rollback()
+        approved = _transition(
+            db,
+            pack,
+            "approve",
+            "reviewer-1",
+            digest,
+            approval_reference="sha256:" + "c" * 64,
+        )
+        assert approved[0].manifest_sha256 == digest
+        assert approved[0].actor_sub == "reviewer-1"
+        assert current_workflow_state(db, pack) == "approved"
+        # Rights are not inferred from the manifest. M8 must resolve the exact M7 version/hash
+        # against the source registry's trusted rights and approval history before evaluation.
+        assert pack.manifest_json["evidence_sources"][0]["rights_state"] == "unreviewed"
+        db.commit()
     finally:
         db.close()
 

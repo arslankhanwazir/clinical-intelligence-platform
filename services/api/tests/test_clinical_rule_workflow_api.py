@@ -50,6 +50,8 @@ def _workflow_pack_body() -> dict:
         "evidence_sources": [
             {
                 "source_id": "synthetic.source",
+                "source_version_id": "00000000-0000-4000-8000-000000000011",
+                "document_sha256": "a" * 64,
                 "title": "Original synthetic metadata",
                 "version": "fixture-1",
                 "jurisdiction": "ZZ",
@@ -75,7 +77,7 @@ def _workflow_pack_body() -> dict:
     }
 
 
-def test_api_workflow_requires_second_person_and_cleared_source_rights(client, tenant_id):
+def test_api_workflow_requires_second_person_and_records_exact_manifest_approval(client, tenant_id):
     _add_membership(tenant_id, "test-user-001", "clinical_safety_reviewer")
     app.dependency_overrides[get_current_principal] = lambda: principal_for(
         tenant_id, {"clinical_safety_reviewer"}
@@ -112,10 +114,11 @@ def test_api_workflow_requires_second_person_and_cleared_source_rights(client, t
     assert self_approval.status_code == status.HTTP_409_CONFLICT
     assert "author" in self_approval.json()["detail"]
 
-    # A different reviewer can reach the approval boundary, but the API refuses unverified rights.
+    # A different tenant-level reviewer records a separate approval event bound to the exact
+    # immutable manifest digest. M7 source permissions are independently checked at evaluation.
     _add_membership(tenant_id, "reviewer-2", "clinical_safety_reviewer")
     app.dependency_overrides[get_current_principal] = lambda: _reviewer(tenant_id)
-    rights_blocked = client.post(
+    approved = client.post(
         f"/api/v1/clinical-rules/rule-packs/{version_id}/approve",
         headers=headers,
         json={
@@ -123,16 +126,22 @@ def test_api_workflow_requires_second_person_and_cleared_source_rights(client, t
             "approval_reference": "sha256:" + "b" * 64,
         },
     )
-    assert rights_blocked.status_code == status.HTTP_409_CONFLICT
-    assert "source rights" in rights_blocked.json()["detail"]
+    assert approved.status_code == status.HTTP_200_OK, approved.text
+    approval_event = approved.json()["events"][0]
+    assert approval_event["event_type"] == "approved"
+    assert approval_event["manifest_sha256"] == digest
+    assert approval_event["actor_sub"] == "reviewer-2"
 
     history = client.get(
         f"/api/v1/clinical-rules/rule-packs/{version_id}/history",
         headers=headers,
     )
     assert history.status_code == status.HTTP_200_OK, history.text
-    assert history.json()["workflow_state"] == "in_review"
-    assert [event["event_type"] for event in history.json()["events"]] == ["submitted_for_review"]
+    assert history.json()["workflow_state"] == "approved"
+    assert [event["event_type"] for event in history.json()["events"]] == [
+        "submitted_for_review",
+        "approved",
+    ]
 
     db = admin_session()
     try:
@@ -144,7 +153,9 @@ def test_api_workflow_requires_second_person_and_cleared_source_rights(client, t
             .filter(RulePackWorkflowEvent.rule_pack_version_id == version_id)
             .all()
         )
-        assert len(workflow_events) == 1
+        assert len(workflow_events) == 2
+        assert workflow_events[-1].manifest_sha256 == digest
+        assert workflow_events[-1].approval_reference == "sha256:" + "b" * 64
         denials = (
             db.query(AuditEvent)
             .filter(
@@ -154,7 +165,7 @@ def test_api_workflow_requires_second_person_and_cleared_source_rights(client, t
             )
             .count()
         )
-        assert denials == 2
+        assert denials == 1
     finally:
         db.close()
 

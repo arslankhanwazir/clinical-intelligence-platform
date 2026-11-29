@@ -456,17 +456,15 @@ def download_evidence_pdf(
         raise HTTPException(status_code=403, detail="Evidence document access is not permitted")
 
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
-    latest = latest_source_workflow_event(
+    events = list_source_workflow_events(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
-    if not roles.intersection(_EVIDENCE_MANAGER_ROLES) and (
-        latest is None or latest.state != "approved" or latest.rights_state != "cleared"
-    ):
+    if not events:
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
             actor_sub=principal.subject,
-            action="evidence.document.download_unapproved_denied",
+            action="evidence.document.download_history_missing",
             resource_type="evidence_source_version",
             resource_id=source.id,
             outcome="denied",
@@ -474,6 +472,61 @@ def download_evidence_pdf(
         )
         db.commit()
         raise HTTPException(status_code=404, detail="Original evidence document not found")
+    if not verify_source_event_chain(events):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_integrity_failed",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="integrity_failure",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=503, detail="Evidence approval history failed integrity verification"
+        )
+
+    latest = events[-1]
+    is_manager = bool(roles.intersection(_EVIDENCE_MANAGER_ROLES))
+    # Reviewers/admins may inspect a staged original, but only while a trusted rights-clearance
+    # event remains the latest rights decision. Client-supplied metadata is never enough.
+    if latest.rights_state != "cleared":
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_rights_denied",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(status_code=404, detail="Original evidence document not found")
+
+    if not is_manager:
+        today = date.today()
+        source_is_current = (
+            (source.effective_from is None or source.effective_from <= today)
+            and (source.effective_to is None or source.effective_to >= today)
+            and source.review_due_date >= today
+        )
+        if latest.state != "approved" or not source_is_current:
+            append_audit_event(
+                db,
+                tenant_id=tenant.tenant_id,
+                actor_sub=principal.subject,
+                action="evidence.document.download_unapproved_denied",
+                resource_type="evidence_source_version",
+                resource_id=source.id,
+                outcome="denied",
+                correlation_id=request.state.request_id,
+            )
+            db.commit()
+            raise HTTPException(status_code=404, detail="Original evidence document not found")
+
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
     if blob is None:
         raise HTTPException(status_code=404, detail="Original evidence document not found")
@@ -869,6 +922,7 @@ def search_approved_evidence(
         evidence_citations.append(
             EvidenceCitation(
                 source_id=source.source_id,
+                source_version_id=source.id,
                 title=source.title,
                 version=source.version,
                 jurisdiction=source.jurisdiction,

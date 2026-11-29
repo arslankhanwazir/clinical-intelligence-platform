@@ -57,6 +57,10 @@ def build_synthetic_pack() -> RulePackManifest:
         evidence_sources=(
             EvidenceSourceReference(
                 source_id="demo.synthetic-fixture",
+                source_version_id="00000000-0000-4000-8000-000000000006",
+                document_sha256=hashlib.sha256(
+                    b"synthetic M6 fixture only; not a real guideline"
+                ).hexdigest(),
                 title="Original synthetic test fixture; contains no clinical guidance",
                 version="fixture-1",
                 jurisdiction="ZZ",

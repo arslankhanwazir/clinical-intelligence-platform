@@ -55,9 +55,15 @@ def _approval_metadata_present(pack: RulePackManifest) -> bool:
     return False
 
 
-def _pack_blockers(pack: RulePackManifest, as_of: date) -> list[str]:
+def _pack_blockers(
+    pack: RulePackManifest,
+    as_of: date,
+    *,
+    trusted_workflow_approval: bool = False,
+    trusted_source_clearance: bool = False,
+) -> list[str]:
     blockers: list[str] = []
-    if pack.state != RulePackState.APPROVED:
+    if pack.state != RulePackState.APPROVED and not trusted_workflow_approval:
         blockers.append("rule_pack_not_approved")
     if pack.effective_from is None:
         blockers.append("effective_start_date_missing")
@@ -69,9 +75,11 @@ def _pack_blockers(pack: RulePackManifest, as_of: date) -> list[str]:
         blockers.append("rule_pack_expired")
     if not pack.evidence_sources:
         blockers.append("evidence_sources_missing")
-    elif any(source.rights_state != RightsState.CLEARED for source in pack.evidence_sources):
+    elif not trusted_source_clearance and any(
+        source.rights_state != RightsState.CLEARED for source in pack.evidence_sources
+    ):
         blockers.append("evidence_rights_not_cleared")
-    if not _approval_metadata_present(pack):
+    if not trusted_workflow_approval and not _approval_metadata_present(pack):
         blockers.append("qualified_clinician_approval_metadata_missing")
     if not pack.required_inputs:
         blockers.append("required_input_contract_missing")
@@ -130,6 +138,8 @@ def evaluate_input_requirements(
     context: dict[str, Any],
     *,
     as_of: date | None = None,
+    trusted_workflow_approval: bool = False,
+    trusted_source_clearance: bool = False,
 ) -> InputGateResult:
     """Gate a pack and check field presence, declared value types and exact unit tokens.
 
@@ -149,7 +159,12 @@ def evaluate_input_requirements(
     evaluation_date = as_of or date.today()
     digest = pack_manifest_sha256(pack)
     source_ids = tuple(source.source_id for source in pack.evidence_sources)
-    blockers = _pack_blockers(pack, evaluation_date)
+    blockers = _pack_blockers(
+        pack,
+        evaluation_date,
+        trusted_workflow_approval=trusted_workflow_approval,
+        trusted_source_clearance=trusted_source_clearance,
+    )
 
     if blockers:
         return InputGateResult(
