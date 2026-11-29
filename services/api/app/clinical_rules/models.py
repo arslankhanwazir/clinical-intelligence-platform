@@ -117,6 +117,8 @@ class RulePackWorkflowEvent(Base):
             name="valid_to_state",
         ),
         CheckConstraint("length(manifest_sha256) = 64", name="manifest_hash_length"),
+        CheckConstraint("length(previous_event_sha256) = 64", name="previous_event_hash_length"),
+        CheckConstraint("length(event_sha256) = 64", name="event_hash_length"),
         CheckConstraint("sequence_no > 0", name="positive_sequence_no"),
         Index(
             "ix_rule_pack_workflow_events_tenant_pack_time",
@@ -134,6 +136,8 @@ class RulePackWorkflowEvent(Base):
     from_state: Mapped[str] = mapped_column(String(20), nullable=False)
     to_state: Mapped[str] = mapped_column(String(20), nullable=False)
     manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    previous_event_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    event_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     actor_sub: Mapped[str] = mapped_column(String(255), nullable=False)
     approval_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
