@@ -111,6 +111,23 @@ def test_evidence_citation_id_is_stable_and_version_bound():
     assert evidence_citation_id(citation) != evidence_citation_id(changed)
 
 
+def test_draft_claim_requires_approved_evidence_citation():
+    try:
+        DraftClaim(
+            text="A synthetic statement without an evidence citation.",
+            fact_support=(
+                FactSupport(
+                    fact_id="visit-frequency",
+                    exact_quote="Visit frequency quarterly",
+                ),
+            ),
+        )
+    except ValueError as exc:
+        assert "approved evidence citation" in str(exc)
+    else:
+        raise AssertionError("A fact-only draft claim must be rejected")
+
+
 def test_verifier_accepts_exact_source_and_quote_support():
     request = _request()
     citation = _citation()
@@ -216,6 +233,12 @@ def test_verifier_rejects_use_of_quality_flagged_fact():
                         exact_quote="Visit frequency quarterly",
                     ),
                 ),
+                evidence_support=(
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(_citation("Visit frequency quarterly")),
+                        exact_quote="Visit frequency quarterly",
+                    ),
+                ),
             ),
         ),
     )
@@ -301,10 +324,10 @@ def test_verifier_rejects_clinical_action_question():
         claims=(
             DraftClaim(
                 text="Synthetic policy lists quarterly visits.",
-                fact_support=(
-                    FactSupport(
-                        fact_id="visit-frequency",
-                        exact_quote="Visit frequency quarterly",
+                evidence_support=(
+                    EvidenceSupport(
+                        citation_id=evidence_citation_id(_citation("Synthetic policy lists quarterly visits.")),
+                        exact_quote="Synthetic policy lists quarterly visits",
                     ),
                 ),
             ),
