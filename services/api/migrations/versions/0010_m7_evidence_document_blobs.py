@@ -1,7 +1,7 @@
 """M7 immutable original evidence document blob records.
 
 Revision ID: 0010_m7_evidence_document_blobs
-Revises: 0008_m7_evidence_registry
+Revises: 0009_m7_evidence_registry
 """
 
 from alembic import op
