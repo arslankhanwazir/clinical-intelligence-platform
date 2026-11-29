@@ -73,3 +73,10 @@ M7 provides a versioned evidence registry, ingestion, original-document and chun
 - [x] Gitleaks history scan #723 / `46313564698`: passed.
 
 **Remaining M7 gates:** The event ledger stores permission/reviewer references and digests; it does not independently authenticate licences, rights-holder authority, clinician credentials/signatures or institutional/regulatory authorization. No real guideline, PHI or patient record is included. OCR, production object storage, malware scanning, retention and backup/restore remain outside M7.
+
+
+## Exact source-version citation identity — 30 November 2026
+
+- [x] Every server-produced evidence citation includes the immutable M7 `source_version_id` in addition to publisher source ID, version, jurisdiction, document SHA-256, page, section and chunk hash.
+- [x] Citation objects remain server-produced; clients cannot supply source-version IDs or citation hashes.
+- [x] Canonical M8 binds citation identifiers to the M7 source-version UUID as well as the original-document and evidence-chunk hashes.

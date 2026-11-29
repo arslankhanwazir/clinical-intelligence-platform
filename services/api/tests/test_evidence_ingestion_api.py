@@ -357,6 +357,7 @@ def test_retrieval_requires_all_query_terms_and_returns_exact_citations(
     assert len(exact_body["citations"]) == 1
     citation = exact_body["citations"][0]
     assert citation["source_id"] == "synthetic.m7.alpha"
+    assert citation["source_version_id"] == alpha_id
     assert citation["snippet"] == (
         "Synthetic policy alpha beta is supported by this exact source page."
     )

@@ -922,6 +922,7 @@ def search_approved_evidence(
         evidence_citations.append(
             EvidenceCitation(
                 source_id=source.source_id,
+                source_version_id=source.id,
                 title=source.title,
                 version=source.version,
                 jurisdiction=source.jurisdiction,
