@@ -642,8 +642,7 @@ def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
     from app.clinical_rules.schemas import EvidenceSourceReference, RightsState, RulePackState
     from app.clinical_rules.workflow import transition_rule_pack
     from app.core.config import Settings
-    from app.core.identity import Principal
-    from app.db.models import Tenant, UserMembership
+    from app.db.models import UserMembership
     from app.evidence.models import (
         EvidenceDocumentBlob,
         EvidenceSection,
