@@ -10,6 +10,7 @@ from app.clinical_rules.workflow import (
     current_workflow_state,
     list_workflow_events,
     transition_rule_pack,
+    verify_workflow_event_chain,
 )
 from app.db.models import AuditEvent
 from app.db.audit import verify_audit_chain
@@ -141,6 +142,8 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
             "in_review", "approved", "active", "approved", "active", "retired"
         ]
         assert all(event.manifest_sha256 == first_hash for event in first_history)
+        assert verify_workflow_event_chain(first_history)
+        assert verify_workflow_event_chain(second_history)
         db.commit()
     finally:
         db.close()
@@ -232,5 +235,33 @@ def test_rule_pack_workflow_rejection_is_terminal_for_that_immutable_version(ten
         assert [event.to_state for event in history] == ["in_review", "rejected"]
         assert history[-1].reason == "Synthetic reviewer rejection fixture"
         db.commit()
+    finally:
+        db.close()
+
+
+
+def test_rule_pack_workflow_hash_chain_detects_event_content_or_order_changes(tenant_id):
+    pack_id, digest = _create_fixture_pack(tenant_id, version="hash-chain-1.0")
+    db = tenant_scoped_session(tenant_id)
+    try:
+        pack = db.scalar(select(RulePackVersion).where(RulePackVersion.id == pack_id))
+        assert pack is not None
+        _transition(db, pack, "submit", "pack-author", digest)
+        _transition(
+            db, pack, "reject", "reviewer-1", digest,
+            reason="Synthetic hash-chain test rejection",
+        )
+        history = list_workflow_events(db, tenant_id=tenant_id, pack_id=pack_id)
+        assert verify_workflow_event_chain(history)
+
+        tampered = history.copy()
+        tampered[-1].reason = "changed after the event was recorded"
+        assert not verify_workflow_event_chain(tampered)
+        tampered[-1].reason = history[-1].reason
+        tampered.reverse()
+        assert verify_workflow_event_chain(tampered)  # verifier orders by the immutable sequence
+        tampered[-1].sequence_no = 99
+        assert not verify_workflow_event_chain(tampered)
+        db.rollback()
     finally:
         db.close()
