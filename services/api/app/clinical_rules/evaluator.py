@@ -24,6 +24,8 @@ class RuleConditionResult(BaseModel):
     result_code: str | None = None
     condition_expressions_evaluated: bool = False
     clinical_rule_logic_executed: Literal[False] = False
+    clinical_recommendation_generated: Literal[False] = False
+    clinical_rule_logic_executed: Literal[False] = False
 
 
 class _RuleConditionMetadata(TypedDict):
