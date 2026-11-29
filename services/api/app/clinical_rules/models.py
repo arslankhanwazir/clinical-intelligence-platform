@@ -82,7 +82,6 @@ class RulePackVersion(Base):
     )
 
 
-
 class RulePackWorkflowEvent(Base):
     """Append-only, tenant-scoped lifecycle event bound to an immutable manifest hash."""
 
