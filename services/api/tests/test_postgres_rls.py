@@ -7,7 +7,7 @@ from sqlalchemy import delete, select, text, update
 
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
-from app.evidence.models import EvidenceSourceVersion
+from app.evidence.models import EvidenceSourceVersion, EvidenceSourceWorkflowEvent
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -795,3 +795,42 @@ def test_evidence_source_versions_reject_update_and_delete(tenant_id):
     finally:
         admin.close()
 
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 evidence workflow RLS test"
+)
+def test_evidence_source_workflow_events_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'evidence_source_workflow_events'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 evidence workflow privilege test"
+)
+def test_application_role_cannot_update_or_delete_evidence_workflow_events():
+    db = SessionLocal()
+    try:
+        can_select, can_insert, can_update, can_delete = db.execute(
+            text(
+                "SELECT "
+                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'SELECT'), "
+                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'INSERT'), "
+                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'UPDATE'), "
+                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'DELETE')"
+            )
+        ).one()
+        assert can_select is True
+        assert can_insert is True
+        assert can_update is False
+        assert can_delete is False
+    finally:
+        db.close()
