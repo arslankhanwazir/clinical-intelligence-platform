@@ -8,6 +8,7 @@ ALLOWED_ROLES = {
     "tenant_admin",
     "clinician",
     "clinical_safety_reviewer",
+    "source_rights_reviewer",
     "records_support",
     "security_auditor",
     "integration_service",
