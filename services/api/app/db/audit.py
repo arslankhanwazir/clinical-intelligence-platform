@@ -33,6 +33,7 @@ def append_audit_event(
     resource_id: str | None,
     outcome: str,
     correlation_id: str,
+    metadata: dict[str, object] | None = None,
 ) -> AuditEvent:
     # Serialize per-tenant hash-chain appends on PostgreSQL to avoid concurrent forks.
     if db.get_bind().dialect.name == "postgresql":
@@ -50,6 +51,7 @@ def append_audit_event(
     previous_hash = previous.event_hash if previous else ZERO_HASH
     event_id = str(uuid4())
     occurred_at = datetime.now(timezone.utc)
+    safe_metadata = metadata or {}
     payload: dict[str, object] = {
         "id": event_id,
         "tenant_id": tenant_id,
@@ -61,7 +63,7 @@ def append_audit_event(
         "correlation_id": correlation_id,
         "occurred_at": _utc_iso(occurred_at),
         "previous_hash": previous_hash,
-        "metadata": {},
+        "metadata": safe_metadata,
     }
     event_hash = hashlib.sha256(_canonical_event(payload)).hexdigest()
     row = AuditEvent(
@@ -76,7 +78,7 @@ def append_audit_event(
         occurred_at=occurred_at,
         previous_hash=previous_hash,
         event_hash=event_hash,
-        metadata_json={},
+        metadata_json=safe_metadata,
     )
     db.add(row)
     db.flush()
