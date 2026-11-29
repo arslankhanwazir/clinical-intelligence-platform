@@ -132,9 +132,7 @@ def test_api_workflow_requires_second_person_and_cleared_source_rights(client, t
     )
     assert history.status_code == status.HTTP_200_OK, history.text
     assert history.json()["workflow_state"] == "in_review"
-    assert [event["event_type"] for event in history.json()["events"]] == [
-        "submitted_for_review"
-    ]
+    assert [event["event_type"] for event in history.json()["events"]] == ["submitted_for_review"]
 
     db = admin_session()
     try:
