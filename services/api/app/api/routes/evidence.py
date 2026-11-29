@@ -1,4 +1,5 @@
 from datetime import date
+import re
 from hashlib import sha256
 from uuid import UUID, uuid4
 
@@ -640,7 +641,7 @@ def get_evidence_source_history(
 def search_approved_evidence(
     q: str = Query(min_length=1, max_length=500),
     jurisdiction: str = Query(min_length=2, max_length=120),
-    request: Request = None,
+    request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(get_current_principal),
     db: Session = Depends(get_tenant_db_session),
@@ -650,7 +651,7 @@ def search_approved_evidence(
     if not roles.intersection(_EVIDENCE_READER_ROLES):
         raise HTTPException(status_code=403, detail="Evidence search is not permitted for this role")
     as_of = date.today()
-    terms = set(q.casefold().split())
+    terms = set(re.findall(r"[a-z0-9]+", q.casefold()))
     if not terms:
         return EvidenceLibrarySearchResult(
             status="not_found", reason_codes=("query_has_no_searchable_terms",),
@@ -727,31 +728,6 @@ def search_approved_evidence(
                 matching.append((len(matched), section.page_number, section.section_locator, section.chunk_index, section, source, blob))
         matching.sort(key=lambda item: (-item[0], item[1], item[2], item[3]))
         citations = [(item[4], item[5], item[6], item[0]) for item in matching[:limit]]
-
-    for section, source, blob, _score in citations:
-        citations_out = {
-            "source_id": source.source_id,
-            "title": source.title,
-            "version": source.version,
-            "jurisdiction": source.jurisdiction,
-            "document_sha256": blob.content_sha256,
-            "page_number": section.page_number,
-            "section_title": section.section_title,
-            "section_locator": section.section_locator,
-            "chunk_index": section.chunk_index,
-            "chunk_sha256": section.chunk_sha256,
-            "snippet": section.text,
-            "matched_terms": tuple(sorted(terms)),
-            "publisher": source.publisher,
-            "licence": source.licence,
-            "effective_from": source.effective_from,
-            "effective_to": source.effective_to,
-            "review_due_date": source.review_due_date,
-        }
-        from app.evidence.schemas import EvidenceCitation
-
-        # Build output below after collecting records.
-        citations_out_list.append(citations_out) if False else None
 
     # Rebuild output list separately so no mutable global state is used.
     evidence_citations = []
