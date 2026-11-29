@@ -55,3 +55,21 @@ M7 provides a versioned evidence registry, ingestion, original-document and chun
 - [ ] M1 intended-use, M2 regulatory/legal and institutional gates are closed before patient-facing use.
 
 **M7 engineering completion is not M6 clinical acceptance, a regulatory determination, security certification or authorization to use real patient data.**
+
+## Verification close-out — 30 November 2026
+
+**Final PR head:** `4c1598595c076fa21b659c5b73bc2724e4cc3379`.
+
+- [x] M7 search now verifies the complete append-only source approval-history hash chain before returning citations. A source with invalid history is excluded and the search is audited as an integrity failure.
+- [x] Integration test corrupts the approval event digest and confirms search returns `not_found` with no citations.
+- [x] Review managers/admins can access a rights-cleared staged original for review; clinician access still requires latest approved + rights-cleared state.
+- [x] Exact all-term retrieval and unsupported-search tests confirm no fabricated citation is returned.
+- [x] NORTHSTAR API CI run #558 / `46313564755`: all three jobs passed.
+- [x] SQLite: 154 passed, 17 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 171 passed.
+- [x] Ruff format: 65 files already formatted; Ruff lint passed.
+- [x] Mypy: no issues in 40 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks history scan #723 / `46313564698`: passed.
+
+**Remaining M7 gates:** The event ledger stores permission/reviewer references and digests; it does not independently authenticate licences, rights-holder authority, clinician credentials/signatures or institutional/regulatory authorization. No real guideline, PHI or patient record is included. OCR, production object storage, malware scanning, retention and backup/restore remain outside M7.
