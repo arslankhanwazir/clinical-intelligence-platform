@@ -5,7 +5,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 from app.clinical_rules.engine import evaluate_input_requirements
-from app.clinical_rules.schemas import RuleDefinition, RuleExpression, RulePackManifest
+from app.clinical_rules.schemas import RuleExpression, RulePackManifest
 
 _MISSING = object()
 
