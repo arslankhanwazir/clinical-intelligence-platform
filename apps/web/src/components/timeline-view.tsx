@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookOpenCheck, CalendarClock, CircleCheck, FileClock, GitBranch, ShieldAlert } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,9 +86,9 @@ export function TimelineView() {
               <CardDescription>Move between the linked M6–M8 engineering screens.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
-              <a href="/encounter" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Encounter workspace →</a>
-              <a href="/evidence" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Evidence ledger →</a>
-              <a href="/reviews" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Review queue →</a>
+              <Link href="/encounter" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Encounter workspace →</Link>
+              <Link href="/evidence" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Evidence ledger →</Link>
+              <Link href="/reviews" className="block rounded-lg p-2 font-semibold text-blue-700 hover:bg-blue-50">Review queue →</Link>
             </CardContent>
           </Card>
         </div>
