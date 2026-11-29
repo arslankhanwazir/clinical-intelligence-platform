@@ -149,7 +149,9 @@ def append_source_workflow_event(
     related_source_version_id: str | None = None,
 ) -> EvidenceSourceWorkflowEvent:
     """Append a hash-linked transition. It never edits the immutable source version."""
-    if not all((tenant_id.strip(), source_version_id.strip(), actor_sub.strip(), correlation_id.strip())):
+    if not all(
+        (tenant_id.strip(), source_version_id.strip(), actor_sub.strip(), correlation_id.strip())
+    ):
         raise ValueError("tenant, source, actor and correlation identifiers are required")
 
     # Serialize transitions for one source version; the unique sequence constraint is the final guard.
