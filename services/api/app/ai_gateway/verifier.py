@@ -146,21 +146,43 @@ def verify_model_draft(
             reasons.append("claim_without_resolved_quote")
             continue
 
-        support_text = " ".join(support_quotes)
         claim_tokens = _meaningful_tokens(claim.text)
-        support_tokens = _tokens(support_text)
-        if not claim_tokens.issubset(support_tokens):
-            reasons.append("claim_contains_unsupported_terms")
         claim_numbers = {token for token in claim_tokens if any(char.isdigit() for char in token)}
-        support_numbers = {token for token in support_tokens if any(char.isdigit() for char in token)}
-        if not claim_numbers.issubset(support_numbers):
-            reasons.append("claim_contains_unsupported_numeric_value")
+        matched_quotes = [
+            quote for quote in support_quotes if claim_tokens.issubset(_tokens(quote))
+        ]
+        if not matched_quotes:
+            reasons.append("claim_contains_unsupported_terms")
+        else:
+            matched_numbers = {
+                token
+                for quote in matched_quotes
+                for token in _tokens(quote)
+                if any(char.isdigit() for char in token)
+            }
+            if not claim_numbers.issubset(matched_numbers):
+                reasons.append("claim_contains_unsupported_numeric_value")
 
         support_polarities = {_is_negative(quote) for quote in support_quotes}
         if len(support_polarities) > 1:
             reasons.append("contradictory_support_polarity")
         elif support_polarities and _is_negative(claim.text) not in support_polarities:
             reasons.append("claim_polarity_conflicts_with_support")
+
+        # If independent support excerpts describe the same anchors but disagree on
+        # numeric values, refuse to combine them into a single claim.
+        for index, left in enumerate(support_quotes):
+            left_tokens = _meaningful_tokens(left)
+            left_numbers = {t for t in left_tokens if any(c.isdigit() for c in t)}
+            left_anchors = left_tokens - left_numbers
+            for right in support_quotes[index + 1 :]:
+                right_tokens = _meaningful_tokens(right)
+                right_numbers = {t for t in right_tokens if any(c.isdigit() for c in t)}
+                right_anchors = right_tokens - right_numbers
+                if len(left_anchors.intersection(right_anchors)) >= 2 and (
+                    left_numbers and right_numbers and left_numbers != right_numbers
+                ):
+                    reasons.append("contradictory_support_values")
 
     if reasons:
         return VerificationOutcome(
