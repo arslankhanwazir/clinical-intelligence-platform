@@ -36,7 +36,9 @@ class SynthesisFact(BaseModel):
 
     @model_validator(mode="after")
     def validate_value(self) -> "SynthesisFact":
-        if isinstance(self.value, float) and (self.value != self.value or abs(self.value) == float("inf")):
+        if isinstance(self.value, float) and (
+            self.value != self.value or abs(self.value) == float("inf")
+        ):
             raise ValueError("fact value must be finite")
         if isinstance(self.value, str) and (not self.value.strip() or len(self.value) > 240):
             raise ValueError("fact text value must be non-empty and at most 240 characters")
@@ -71,7 +73,9 @@ class SynthesisEvidence(BaseModel):
     chunk_index: int = Field(ge=1)
     chunk_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     snippet: str = Field(min_length=1, max_length=5000)
-    rights_state: Literal["cleared", "unreviewed", "permission_required", "not_permitted"] = "cleared"
+    rights_state: Literal["cleared", "unreviewed", "permission_required", "not_permitted"] = (
+        "cleared"
+    )
     review_state: Literal["approved", "draft", "in_review", "withdrawn", "expired"] = "approved"
     effective_from: date | None = None
     effective_to: date | None = None
