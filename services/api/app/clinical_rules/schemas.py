@@ -50,7 +50,7 @@ class ApprovalRecord(BaseModel):
 
 
 class RequiredInput(BaseModel):
-    """A neutral data-presence and exact-unit requirement, not a clinical decision rule."""
+    """A neutral type/presence and exact-unit requirement, not a clinical decision rule."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -61,6 +61,7 @@ class RequiredInput(BaseModel):
         pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$",
     )
     description: str = Field(min_length=1, max_length=500)
+    value_type: Literal["any", "number", "string", "boolean", "object", "array"] = "any"
     unit_path: str | None = Field(
         default=None,
         min_length=1,
@@ -75,6 +76,10 @@ class RequiredInput(BaseModel):
             raise ValueError("accepted_units requires unit_path")
         if self.unit_path is not None and not self.accepted_units:
             raise ValueError("unit_path requires at least one accepted unit token")
+        if self.unit_path is not None and self.value_type != "number":
+            raise ValueError("unit-bearing inputs must declare value_type='number'")
+        if self.unit_path == self.input_path:
+            raise ValueError("unit_path must be different from input_path")
         if any(not unit or unit != unit.strip() or len(unit) > 80 for unit in self.accepted_units):
             raise ValueError(
                 "unit tokens must be non-empty, trimmed strings of at most 80 characters"
