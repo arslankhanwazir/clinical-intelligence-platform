@@ -98,6 +98,7 @@ def build_synthetic_context(
     evidence: tuple[SynthesisEvidence, ...],
     rule_results: Sequence[SynthesisRuleResult],
     missing_information_codes: tuple[str, ...] = (),
+    conflict_codes: tuple[str, ...] = (),
 ) -> SynthesisContext:
     """Central constructor for a synthetic-only M8 context."""
     return SynthesisContext(
@@ -109,4 +110,5 @@ def build_synthetic_context(
         evidence=evidence,
         rule_results=tuple(rule_results),
         missing_information_codes=missing_information_codes,
+        conflict_codes=conflict_codes,
     )
