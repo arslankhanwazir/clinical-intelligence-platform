@@ -565,6 +565,8 @@ def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_w
                     from_state="draft",
                     to_state="in_review",
                     manifest_sha256="e" * 64,
+                    previous_event_sha256="0" * 64,
+                    event_sha256="0" * 64,
                     actor_sub="synthetic-test-reviewer",
                 )
             )
@@ -595,6 +597,8 @@ def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_w
                 from_state="in_review",
                 to_state="approved",
                 manifest_sha256="e" * 64,
+                previous_event_sha256="0" * 64,
+                event_sha256="0" * 64,
                 actor_sub="cross-tenant-attempt",
             )
         )
