@@ -1,7 +1,7 @@
 from datetime import date
 import re
 from hashlib import sha256
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
@@ -19,7 +19,6 @@ from app.evidence.models import (
     EvidenceDocumentBlob,
     EvidenceSection,
     EvidenceSourceVersion,
-    EvidenceSourceWorkflowEvent,
 )
 from app.evidence.pdf_ingestion import ingest_pdf_document
 from app.evidence.repository import (
