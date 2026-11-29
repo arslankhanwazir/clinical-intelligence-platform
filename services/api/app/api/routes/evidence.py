@@ -309,9 +309,9 @@ async def upload_evidence_pdf(
     if raw_length:
         try:
             if int(raw_length) > settings.evidence_max_upload_bytes:
-                raise HTTPException(
-                    status_code=413, detail="Evidence PDF exceeds the configured size limit"
-                )
+                    raise HTTPException(
+                        status_code=413, detail="Evidence PDF exceeds the configured size limit"
+                    )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Invalid Content-Length header") from exc
 
@@ -494,9 +494,9 @@ def submit_source_for_clinical_review(
         )
     if principal.subject in {source.created_by, latest.actor_sub}:
         raise HTTPException(
-                status_code=403,
-                detail="Author and rights reviewer cannot submit the source as its independent reviewer",
-            )
+            status_code=403,
+            detail="Author and rights reviewer cannot submit the source as its independent reviewer",
+        )
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
     section_count = db.scalar(
         select(func.count(EvidenceSection.id)).where(
@@ -630,8 +630,12 @@ def supersede_evidence_source(
         raise HTTPException(
             status_code=422, detail="Replacement must be another version of the same source"
         )
-    latest_old = latest_source_workflow_event(db, tenant_id=tenant.tenant_id, source_version_id=source.id)
-    latest_new = latest_source_workflow_event(db, tenant_id=tenant.tenant_id, source_version_id=replacement.id)
+    latest_old = latest_source_workflow_event(
+        db, tenant_id=tenant.tenant_id, source_version_id=source.id
+    )
+    latest_new = latest_source_workflow_event(
+        db, tenant_id=tenant.tenant_id, source_version_id=replacement.id
+    )
     if latest_old is None or latest_old.state != "approved":
         raise HTTPException(
             status_code=409, detail="Only an approved source version can be superseded"
