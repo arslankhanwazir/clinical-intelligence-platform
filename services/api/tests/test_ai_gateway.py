@@ -550,27 +550,38 @@ def _restore_settings(original):
     else:
         app.dependency_overrides[get_settings] = original
 
-def test_public_draft_endpoint_rejects_caller_supplied_facts_and_query(client, tenant_id):
-    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
-    response = client.post(
-        "/api/v1/ai/drafts",
-        headers={"X-Tenant-ID": tenant_id},
-        json={
-            "case_id": "SYNTH-CASE-001",
-            "evidence_query": "patient blood pressure and medication",
-            "facts": [
-                {
-                    "fact_id": "bp",
-                    "label": "Patient blood pressure",
-                    "value": "180/120",
-                    "source_reference": "SYNTH-SRC-REAL-PATIENT",
-                    "quality_state": "valid",
-                }
-            ],
-        },
-    )
-    assert response.status_code == 422
-    assert response.json()["detail"] == "Request validation failed"
+def test_public_submission_rejects_client_owned_facts_and_query():
+    from pydantic import ValidationError
+
+    from app.ai_gateway.schemas import SyntheticDraftSubmission
+    from app.ai_gateway.synthetic_case import build_synthetic_request
+
+    fixture = build_synthetic_request("SYNTH-CASE-001")
+    assert fixture.jurisdiction == "ZZ"
+    assert fixture.evidence_query == "synthetic quarterly schedule"
+    assert fixture.facts[0].value == "quarterly"
+    assert fixture.facts[0].source_reference == "SYNTH-SRC-CASE-001"
+
+    try:
+        SyntheticDraftSubmission.model_validate(
+            {
+                "case_id": "SYNTH-CASE-001",
+                "evidence_query": "patient blood pressure and medication",
+                "facts": [
+                    {
+                        "fact_id": "bp",
+                        "label": "Patient blood pressure",
+                        "value": "180/120",
+                        "source_reference": "SYNTH-SRC-REAL-PATIENT",
+                        "quality_state": "valid",
+                    }
+                ],
+            }
+        )
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("Caller-supplied facts and query must be rejected")
 
 
 def test_draft_abstains_without_approved_evidence_and_never_calls_model(
