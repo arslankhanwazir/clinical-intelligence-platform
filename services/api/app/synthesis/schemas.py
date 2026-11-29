@@ -107,6 +107,7 @@ class SynthesisContext(BaseModel):
     evidence: tuple[SynthesisEvidence, ...] = Field(default=(), max_length=20)
     rule_results: tuple[SynthesisRuleResult, ...] = Field(default=(), max_length=10)
     missing_information_codes: tuple[str, ...] = Field(default=(), max_length=30)
+    conflict_codes: tuple[str, ...] = Field(default=(), max_length=30)
 
     @model_validator(mode="after")
     def validate_unique_references(self) -> "SynthesisContext":
@@ -192,6 +193,7 @@ class SynthesisDraftResult(BaseModel):
     facts: tuple[RenderedFact, ...] = ()
     evidence: tuple[RenderedEvidence, ...] = ()
     missing_information_codes: tuple[str, ...] = ()
+    conflict_codes: tuple[str, ...] = ()
     rule_results: tuple[SynthesisRuleResult, ...] = ()
     clinician_questions: tuple[str, ...] = ()
     model_name: str | None = None
