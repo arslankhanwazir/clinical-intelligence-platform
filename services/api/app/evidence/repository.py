@@ -2,7 +2,7 @@ import hashlib
 import json
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.audit import append_audit_event
@@ -154,15 +154,19 @@ def append_source_workflow_event(
     ):
         raise ValueError("tenant, source, actor and correlation identifiers are required")
 
-    # Serialize transitions for one source version; the unique sequence constraint is the final guard.
-    db.execute(
-        select(EvidenceSourceVersion.id)
-        .where(
+    # Advisory locking avoids requiring UPDATE rights on immutable source rows.
+    if db.get_bind().dialect.name == "postgresql":
+        lock_key = f"{tenant_id}:{source_version_id}"
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:lock_key)::bigint)"),
+            {"lock_key": lock_key},
+        )
+    db.scalar(
+        select(EvidenceSourceVersion.id).where(
             EvidenceSourceVersion.tenant_id == tenant_id,
             EvidenceSourceVersion.id == source_version_id,
         )
-        .with_for_update()
-    ).scalar_one()
+    )
 
     previous = latest_source_workflow_event(
         db, tenant_id=tenant_id, source_version_id=source_version_id
