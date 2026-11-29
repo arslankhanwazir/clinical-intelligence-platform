@@ -53,3 +53,8 @@ The following contact routes and request content are prepared; nothing below is 
 | M2-14 | Remote clinic workflow discovery | Protocol prepared; site permission and interview NOT OBTAINED |
 
 The consolidated evidence and exact wording are in docs/project/m1-m2-remote-closeout-2026-11-29.md. The original M2-01 to M2-08 clinical, rights, hazard and legal approval actions remain open.
+
+
+| Action | Route / evidence | Current status |
+|---|---|---|
+| M1-15 / M2-15 | Peshawar General Hospital General Internal Medicine private-hospital workflow discovery; official service page and contact@pgh.com.pk | Remote no-PHI permission request drafted in Gmail; NOT SENT; no site permission |
