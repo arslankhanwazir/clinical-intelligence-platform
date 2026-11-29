@@ -263,9 +263,14 @@ async def create_synthetic_ai_draft(
             patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
-            db=db, request=request, tenant=tenant, principal=principal,
-            outcome="abstained", model=settings.ollama_model,
-            evidence_count=len(citations), reason_codes=response.reason_codes,
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=settings.ollama_model,
+            evidence_count=len(citations),
+            reason_codes=response.reason_codes,
             settings=settings,
         )
         return response
@@ -312,10 +317,16 @@ async def create_synthetic_ai_draft(
             patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
-            db=db, request=request, tenant=tenant, principal=principal,
-            outcome="abstained", model=completion.model,
-            evidence_count=len(citations), elapsed_ms=completion.elapsed_ms,
-            verification_status="rejected", reason_codes=response.reason_codes,
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=completion.model,
+            evidence_count=len(citations),
+            elapsed_ms=completion.elapsed_ms,
+            verification_status="rejected",
+            reason_codes=response.reason_codes,
             settings=settings,
         )
         return response

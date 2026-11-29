@@ -586,7 +586,9 @@ def test_public_submission_rejects_client_owned_facts_and_query():
 
 
 
-def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(client, tenant_id, monkeypatch):
+def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(
+    client, tenant_id, monkeypatch
+):
     from app.api.routes import ai as ai_route
 
     settings = Settings(
@@ -620,9 +622,7 @@ def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(client, ten
     assert payload["status"] == "abstained"
     assert payload["reason_codes"] == ["active_synthetic_rule_pack_not_found"]
     assert payload["rule_results_status"] == "blocked"
-    assert payload["m6_rule_evaluation"]["reason_codes"] == [
-        "active_synthetic_rule_pack_not_found"
-    ]
+    assert payload["m6_rule_evaluation"]["reason_codes"] == ["active_synthetic_rule_pack_not_found"]
     assert payload["patient_context_snapshot_sha256"]
     assert payload["verification"]["status"] == "not_run"
 
@@ -965,7 +965,10 @@ def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
     assert payload["rule_results_status"] == "applicable"
     assert payload["m6_rule_evaluation"]["pack_sha256"] == manifest_sha256
     assert payload["m6_rule_evaluation"]["approval_event_sha256"]
-    assert payload["m6_rule_evaluation"]["evidence_sources"][0]["source_version_id"] == source_version_id
+    assert (
+        payload["m6_rule_evaluation"]["evidence_sources"][0]["source_version_id"]
+        == source_version_id
+    )
     assert payload["patient_context_snapshot_sha256"] == synthetic_case_snapshot_sha256(
         build_synthetic_request("SYNTH-CASE-001")
     )
