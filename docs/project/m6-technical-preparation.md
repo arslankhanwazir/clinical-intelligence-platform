@@ -2,7 +2,7 @@
 
 **Status:** Engineering preparation implemented in open PR #15. The clinician-approved hypertension rule pack is not implemented or approved.  
 **Data:** Synthetic fixtures only.  
-**Last verified code head:** `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c` (29 November 2026).
+**Last verified code head:** `46c076587ca185b88d6af10a8ac2959238478b7d` (29 November 2026).
 
 ## What this implementation provides
 
@@ -18,7 +18,9 @@
 - Optional exact-unit contracts: a required measurement value can name its unit field and an explicit allow-list of unit tokens. Matching is exact and case-sensitive.
 - Unit-bearing inputs must be declared numeric; booleans, strings, NaN and infinity are rejected.
 - No conversion, normalization, dimensional analysis, range interpretation or clinical scoring.
-- The result always records `clinical_rule_logic_executed=false`; success means only neutral input-contract checks passed.
+- Generic typed applicability/exclusion predicates support equality, membership and numeric comparisons over declared inputs. Outcomes are `applicable`, `not_applicable`, `excluded` or `not_evaluable`; these are neutral condition statuses only, not diagnoses, risk labels or treatment outputs.
+- Expressions against unit-bearing inputs must bind one exact unit token from the required input allow-list. If the runtime unit differs, is missing or has a quality flag, the evaluator abstains; it never converts units.
+- Evaluator output explicitly records `clinical_rule_logic_executed=false` and `clinical_recommendation_generated=false`.
 
 ### Versioned, tenant-scoped storage
 
@@ -40,7 +42,7 @@
 ## What this does NOT provide
 
 - No hypertension threshold, diagnostic criterion, treatment target, medication, dose, triage or urgency rule.
-- No diagnosis or clinical decision support result. No rule-evaluation record or evaluation API exists yet.
+- No diagnosis or clinical decision-support result. The generic condition evaluator is a pure, synthetic-testable library function only; there is no persisted rule-evaluation record or clinical evaluation API.
 - No evidence ingestion or retrieval service; source references in a manifest are metadata only.
 - No automatic verification of source licences/permissions, clinician credentials, signatures or authority.
 - No approval transition endpoint. Approval fields are not proof of a real approval, and the API can register drafts only.
@@ -70,12 +72,12 @@ Patient values are never copied into the gate result or stored in the rule-pack 
 
 ## Automated verification
 
-GitHub Actions passed on code head `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c`:
+GitHub Actions passed on code head `46c076587ca185b88d6af10a8ac2959238478b7d`:
 - Ruff formatting and lint, Mypy and pip-audit: passed.
-- SQLite: 83 passed, 9 skipped.
-- PostgreSQL restricted-role/RLS: 92 passed.
+- SQLite: 102 passed, 9 skipped.
+- PostgreSQL restricted-role/RLS: 111 passed.
 - Gitleaks secret scan: passed.
 
-Synthetic tests cover lifecycle/rights/effective-date gates, missing and quality-flagged inputs, exact-unit and numeric type handling, immutable storage, same-tenant version uniqueness, audit insertion, role restrictions, rejected approval states, duplicate version conflicts and cross-tenant isolation.
+Synthetic tests cover lifecycle/rights/effective-date gates, missing and quality-flagged inputs, exact-unit and numeric type handling, per-expression unit binding/mismatch abstention, applicability/exclusion outcomes, immutable storage, same-tenant version uniqueness, audit insertion, role restrictions, rejected approval states, duplicate version conflicts and cross-tenant isolation.
 
 These tests prove software behaviour on synthetic fixtures only. They do not prove clinical correctness, analytical or clinical validation, source licensing, regulatory conformity or readiness for patient care.
