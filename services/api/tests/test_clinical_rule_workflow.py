@@ -139,7 +139,11 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
         assert current_workflow_state(db, second) == "approved"
 
         _transition(
-            db, first, "retire", "reviewer-1", first_hash,
+            db,
+            first,
+            "retire",
+            "reviewer-1",
+            first_hash,
             reason="Synthetic retirement test",
         )
         assert current_workflow_state(db, first) == "retired"
