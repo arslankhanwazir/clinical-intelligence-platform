@@ -3,7 +3,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
+from app.clinical_rules.models import RulePackVersion
 from app.clinical_rules.repository import create_draft_rule_pack_version
 from app.clinical_rules.schemas import (
     RulePackManifest,
