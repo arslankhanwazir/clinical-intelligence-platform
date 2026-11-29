@@ -47,3 +47,41 @@ def test_relative_sqlite_database_url_is_resolved_from_repository_root():
     settings = Settings(_env_file=None, database_url="sqlite:///./data/path-check.sqlite3")
     expected = (PROJECT_ROOT / "data" / "path-check.sqlite3").resolve().as_posix()
     assert settings.database_url.get_secret_value() == "sqlite:///" + expected
+
+
+def test_ai_gateway_is_disabled_by_default():
+    settings = Settings(_env_file=None)
+    assert settings.ai_gateway_enabled is False
+    assert settings.ollama_model is None
+
+
+def test_ai_gateway_requires_local_model_and_development_environment():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_gateway_enabled=True, app_env="development")
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            ai_gateway_enabled=True,
+            app_env="production",
+            ollama_model="llama3.2:3b",
+        )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://127.0.0.1:11434",
+        "http://10.0.0.5:11434",
+        "http://ollama.internal:11434",
+        "http://127.0.0.1:11434/proxy",
+        "http://user:pass@127.0.0.1:11434",
+    ],
+)
+def test_ollama_endpoint_rejects_non_loopback_or_unsafe_urls(url):
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ollama_base_url=url)
+
+
+def test_ollama_endpoint_accepts_loopback_only():
+    settings = Settings(_env_file=None, ollama_base_url="http://localhost:11434/")
+    assert settings.ollama_base_url == "http://localhost:11434"
