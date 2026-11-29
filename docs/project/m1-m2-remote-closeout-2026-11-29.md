@@ -263,3 +263,18 @@ Do not mark M1/M2 fully complete until the external items are evidenced. A proje
 6. Only then implement and test actual deterministic clinical logic in M6. Until then, keep the evaluator neutral, synthetic and non-clinical.
 
 **Status on 29 November 2026:** M1 owner-controlled package complete; M1 clinic/clinician exit gate open. M2 project-team research/packaging complete; M2 clinical, rights and regulatory exit gates open. No M7 work is undertaken by this close-out record.
+
+
+### 3.5 Stronger private-hospital workflow discovery prospect: Peshawar General Hospital (PGH)
+
+PGH's official General Internal Medicine service describes adult acute, complex and chronic-condition care with regular consultant outpatient services. Its official contacts/directory list contact@pgh.com.pk and the hospital call centre. This makes PGH a more directly relevant prospective site for a private-hospital adult follow-up workflow interview than a public tertiary hospital, although its processes must not be assumed to represent all private clinics.
+
+- General Internal Medicine: https://pgh.com.pk/general-medicine/
+- Official contact: https://pgh.com.pk/contact-us/
+- Request route: contact@pgh.com.pk
+- A remote-only, no-patient-data workflow-interview request has been saved as an unsent Gmail draft.
+- The request asks administration to nominate an authorised participant and advise whether a formal institutional/research permission route applies.
+- No department permission, participant, workflow interview or institutional endorsement has been received.
+- Do not contact any listed clinician directly as a product reviewer until the institution authorises the engagement and PM&DC verification is complete.
+
+This is the primary private-hospital discovery route to pursue first. KTH/LRH remain potential teaching-hospital comparison/referral routes, not substitutes for the target private-site process.
