@@ -101,3 +101,10 @@ The M9 response type should also include the API's verification status/checks/re
 - [ ] Clinician-signed clinical rules, independent expected-output adjudication, source permissions, clinician credentials/signatures, institutional authority and legal/regulatory advice remain external blockers.
 
 **Final decision:** M8 engineering is frozen on the verified code head. This is not clinical approval, clinical validation, regulatory clearance, production authorization or permission to use PHI. PR #20 remains draft/open/unmerged. PRs #18 and #19 were not revived. M9 remains stopped for human review.
+
+
+### Final PR #20 branch-head verification (documentation-only tail)
+
+- **Final PR #20 branch head:** `7ca157e5dd2314bebf83b520f8162024a0ccc854`. This documentation-only commit follows code-bearing M8 merge head `ee764aa61351d79b06be3ed474667619bb1ed7d6`; it changes only the README and M6/M7 acceptance records and does not change M8 runtime code, tests or workflow configuration.
+- **API CI on the exact final branch head:** [run 46324546391](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546391) passed all jobs — SQLite 205 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 222 passed; Ruff format/lint, Mypy (49 source files) and pip-audit passed.
+- **Gitleaks on the exact final branch head:** [run 46324546382](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546382) passed.

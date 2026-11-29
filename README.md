@@ -123,3 +123,10 @@ No clinician-signed hypertension rule specification, independent clinical expect
 The live Ollama smoke test on the Windows workstation was **not run** because this session had GitHub repository/CI access but no access to the Windows workstation. No Ollama binary/model was installed or downloaded. Ollama remains loopback-only, synthetic-only and disabled by default.
 
 **Final scope:** M6–M8 software engineering and GitHub CI are verified. This is an engineering freeze, not clinical approval, regulatory clearance, production readiness or permission to process patient data.
+
+
+### Final PR #20 branch-head verification (documentation-only tail)
+
+- **Final PR #20 branch head:** `7ca157e5dd2314bebf83b520f8162024a0ccc854`. This documentation-only commit follows code-bearing M8 merge head `ee764aa61351d79b06be3ed474667619bb1ed7d6`; it changes only the README and M6/M7 acceptance records and does not change M8 runtime code, tests or workflow configuration.
+- **API CI on the exact final branch head:** [run 46324546391](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546391) passed all jobs — SQLite 205 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 222 passed; Ruff format/lint, Mypy (49 source files) and pip-audit passed.
+- **Gitleaks on the exact final branch head:** [run 46324546382](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546382) passed.
