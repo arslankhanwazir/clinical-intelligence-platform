@@ -25,7 +25,7 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [x] Exact unit-token matching only; no conversion, normalization, range interpretation or clinical scoring.
 - [x] Result explicitly states `clinical_rule_logic_executed=false`.
 - [x] Synthetic tests cover metadata gates, missing data, quality flags, exact units, value types, schema validation and non-echo of submitted values.
-- [x] GitHub API CI passed on commit `af2e79604453c9a876df43decd94ad2ea68cf275`: quality checks, SQLite (68 passed, 6 skipped), PostgreSQL restricted-role/RLS (74 passed) and Gitleaks. A later follow-on code commit adds finite numeric measurement validation; its CI run must pass before that follow-on is considered verified.
+- [x] GitHub API CI passed on latest head `045cdb5288346f274f64b95ba75c478791071095`: quality checks (Ruff format/lint, Mypy and pip-audit), SQLite (74 passed, 6 skipped), PostgreSQL restricted-role/RLS (80 passed) and Gitleaks. API CI run: `46290395083`; secret scan run: `46290395120`.
 
 ## Still required before M6 can be accepted
 
@@ -59,6 +59,6 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 
 ## Current release decision
 
-**M6 is not complete and no clinical rule pack is active.** PR #15 only supplies reusable technical gates. The current main branch remains unchanged until the project owner reviews and merges the PR. Clinical logic remains disabled until the M1/M2 dependencies and M6 clinical acceptance evidence exist.
+**M6 is not complete and no clinical rule pack is active.** PR #15 only supplies reusable technical gates. The current `main` branch remains unchanged; the PR is open and unmerged. Clinical logic remains disabled until the M1/M2 dependencies and M6 clinical acceptance evidence exist.
 
 Do not convert the checklist's pending items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
