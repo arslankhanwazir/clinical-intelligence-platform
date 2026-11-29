@@ -201,8 +201,10 @@ def test_numeric_condition_rejects_boolean_actual_value():
             ),
         ),
     )
-    pack = _approved_synthetic_pack(value_type="any", rule=rule).model_copy(
-        update={
+    base_pack = _approved_synthetic_pack(value_type="any", rule=rule)
+    pack = RulePackManifest.model_validate(
+        {
+            **base_pack.model_dump(mode="python"),
             "required_inputs": (
                 RequiredInput(
                     requirement_id="synthetic-score",
@@ -210,7 +212,7 @@ def test_numeric_condition_rejects_boolean_actual_value():
                     description="Synthetic numeric test input",
                     value_type="any",
                 ),
-            )
+            ),
         }
     )
     result = evaluate_rule_conditions(
@@ -266,9 +268,13 @@ def test_duplicate_rule_identifiers_are_rejected():
         description="Synthetic rule",
         result_code="synthetic_rule",
     )
+    pack = _approved_synthetic_pack(rule=rule)
     with pytest.raises(ValidationError, match="rule_id"):
-        _approved_synthetic_pack(rule=rule).model_copy(
-            update={"rules": (rule, rule)}
+        RulePackManifest.model_validate(
+            {
+                **pack.model_dump(mode="python"),
+                "rules": (rule, rule),
+            }
         )
 
 
@@ -297,3 +303,15 @@ def test_condition_result_does_not_echo_submitted_values():
 
     assert result.status == "applicable"
     assert private_test_value not in result.model_dump_json()
+
+
+def test_non_finite_numeric_input_abstains_even_for_any_type():
+    pack = _approved_synthetic_pack(value_type="any")
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.category-check",
+        {"values": {"context": {"category": float("nan")}}, "quality_flags": {}},
+        as_of=date(2026, 6, 1),
+    )
+
+    assert result.status == "not_evaluable"
