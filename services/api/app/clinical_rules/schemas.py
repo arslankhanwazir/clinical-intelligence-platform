@@ -111,9 +111,7 @@ class RuleExpression(BaseModel):
         "less_than",
         "less_than_or_equal",
     ]
-    expected_value: (
-        str | int | float | bool | tuple[str | int | float | bool, ...] | None
-    ) = None
+    expected_value: str | int | float | bool | tuple[str | int | float | bool, ...] | None = None
 
     @model_validator(mode="after")
     def validate_expected_value(self) -> "RuleExpression":
