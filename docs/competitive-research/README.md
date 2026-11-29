@@ -15,6 +15,10 @@ Separate vendor claims from independently verified performance. A demo is not pr
 ## Comparison dimensions
 Workflow coverage; clinician control; provenance/citation; deterministic decision logic; missing/conflicting data; FHIR/HL7 interoperability; deployment choices; tenant isolation; authentication/authorization; auditability; privacy/security disclosures; clinical validation; usability/accessibility; localization/RTL; implementation effort; published pricing and procurement model.
 
+## Research completed — 29 November 2026
+- [Competitive, clinical-workflow and evidence review](2026-11-29-competitive-clinical-evidence-review.md)
+- [Competitor go-to-market patterns](2026-11-29-competitor-go-to-market-patterns.md)
+
 ## Our response
 Build an independently specified, focused workflow. Compete on measurable evidence traceability, safe abstention, human review, verifiable security, interoperability and customer-controlled deployment. Do not make superiority claims without a fair, reproducible comparison using equivalent test conditions.
 
