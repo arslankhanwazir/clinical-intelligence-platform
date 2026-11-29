@@ -79,3 +79,18 @@ Do not convert pending checklist items into inferred approvals. If source rights
 **Latest CI:** API run `46295398056` passed; SQLite 106 passed / 9 skipped; PostgreSQL restricted-role/RLS 115 passed; Ruff format/lint, Mypy and pip-audit passed. Gitleaks run `46295398070` passed.
 
 This closes an important trust gap in the metadata-only draft registry. It does not implement external identity/credential verification, a clinician approval signature workflow or a source licence validation service. Those remain blocked pending M1/M2 external approvals. All M6 clinical exit items above remain required.
+
+ 
+## Reproducible synthetic engineering demonstration — 2026-11-29
+
+- [x] Added a separate demo-only runner at `services/api/demo/m6_synthetic_demo.py`.
+- [x] Added nine declared non-clinical scenarios: match, non-match, exclusion, missing required field, quality-flag abstention, exact unit-token match, different allowed unit token, missing unit and wrong numeric type.
+- [x] Runner records pack ID/version/hash, per-case input fingerprint, expected and actual neutral status, result digest and explicit no-clinical-logic/no-recommendation flags.
+- [x] Report omits submitted values; repeat runs are deterministic.
+- [x] Pytest verifies all nine declared synthetic cases and the non-echo/determinism contract.
+- [x] Demo metadata is in-memory only and is never submitted to or persisted by the draft registry.
+
+**Latest verified code head:** `5dbd7128442eab0aedf8f085fc96fdbb5d59859e`.  
+**Latest CI:** run `46296768231` passed; SQLite 109 passed / 9 skipped; PostgreSQL restricted-role/RLS 118 passed; Ruff format/lint, Mypy and pip-audit passed. Gitleaks run `46296768110` passed.
+
+This completes the current generic, synthetic M6 engineering demonstration slice only. The clinical M6 exit criteria remain outstanding: no actual hypertension rules, clinical expected outputs, reviewer-signed unit conversions, verified approval workflow or clinical acceptance.
