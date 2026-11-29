@@ -638,7 +638,12 @@ def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
 def test_evidence_tables_have_forced_row_level_security():
     db = SessionLocal()
     try:
-        for table in ("evidence_source_versions", "evidence_sections", "evidence_document_blobs", "evidence_source_workflow_events"):
+        for table in (
+            "evidence_source_versions",
+            "evidence_sections",
+            "evidence_document_blobs",
+            "evidence_source_workflow_events",
+        ):
             enabled, forced = db.execute(
                 text(
                     "SELECT relrowsecurity, relforcerowsecurity "
@@ -796,7 +801,7 @@ def test_evidence_source_versions_reject_update_and_delete(tenant_id):
         admin.rollback()
     finally:
         admin.close()
- 
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql",
@@ -805,7 +810,6 @@ def test_evidence_source_versions_reject_update_and_delete(tenant_id):
 def test_evidence_source_workflow_events_reject_update_and_delete(tenant_id):
     admin = admin_session()
     source_id = str(uuid4())
-    event_id = None
     try:
         admin.add(
             EvidenceSourceVersion(
