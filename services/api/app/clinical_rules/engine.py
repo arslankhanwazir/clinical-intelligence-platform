@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 from datetime import date
 from typing import Any, Literal
 
@@ -13,13 +14,14 @@ from app.clinical_rules.schemas import (
 
 
 class InputGateResult(BaseModel):
-    """Result of presence/unit contract checks only; never a clinical assessment."""
+    """Result of type/presence/unit checks only; never a clinical assessment."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     status: Literal["blocked", "not_evaluable", "input_requirements_satisfied"]
     reason_codes: tuple[str, ...] = ()
     missing_inputs: tuple[str, ...] = ()
+    invalid_inputs: tuple[str, ...] = ()
     missing_units: tuple[str, ...] = ()
     invalid_units: tuple[str, ...] = ()
     unusable_inputs: tuple[str, ...] = ()
@@ -96,6 +98,22 @@ def _is_present(value: Any) -> bool:
     return True
 
 
+def _matches_value_type(value: Any, value_type: str) -> bool:
+    if value_type == "any":
+        return True
+    if value_type == "number":
+        return type(value) is int or (type(value) is float and math.isfinite(value))
+    if value_type == "string":
+        return isinstance(value, str)
+    if value_type == "boolean":
+        return isinstance(value, bool)
+    if value_type == "object":
+        return isinstance(value, dict)
+    if value_type == "array":
+        return isinstance(value, list)
+    return False
+
+
 def _valid_quality_flags(value: dict[str, Any]) -> bool:
     """Require a dotted-path -> list of non-empty string flag codes mapping."""
     return all(
@@ -113,7 +131,7 @@ def evaluate_input_requirements(
     *,
     as_of: date | None = None,
 ) -> InputGateResult:
-    """Gate a pack and check field presence and exact unit tokens; do not run clinical logic.
+    """Gate a pack and check field presence, declared value types and exact unit tokens.
 
     Expected context:
       {
@@ -123,9 +141,10 @@ def evaluate_input_requirements(
         "quality_flags": {"patient.some_field": ["stale", "conflict"]}
       }
 
-    Unit tokens are compared exactly and case-sensitively. No unit conversion, interpretation,
-    range check, score, diagnosis or treatment logic is performed. Any quality flag on a required
-    value or its required unit makes that input unusable. Values are never copied into the result.
+    Unit tokens are compared exactly and case-sensitively. Unit-bearing inputs must be declared
+    numeric and finite. No unit conversion, interpretation, range check, score, diagnosis or
+    treatment logic is performed. Any quality flag on a required value or its required unit
+    makes that input unusable. Values are never copied into the result.
     """
     evaluation_date = as_of or date.today()
     digest = _pack_digest(pack)
@@ -159,15 +178,20 @@ def evaluate_input_requirements(
         )
 
     missing: list[str] = []
+    invalid: list[str] = []
     missing_units: list[str] = []
     invalid_units: list[str] = []
     unusable: list[str] = []
 
     for requirement in pack.required_inputs:
         path = requirement.input_path
-        if not _is_present(_get_path(values, path)):
+        value = _get_path(values, path)
+        if not _is_present(value):
             missing.append(path)
             continue
+
+        if not _matches_value_type(value, requirement.value_type):
+            invalid.append(path)
 
         if quality_flags.get(path):
             unusable.append(path)
@@ -182,10 +206,12 @@ def evaluate_input_requirements(
             if quality_flags.get(unit_path):
                 unusable.append(unit_path)
 
-    if missing or missing_units or invalid_units or unusable:
+    if missing or invalid or missing_units or invalid_units or unusable:
         reasons: list[str] = []
         if missing:
             reasons.append("required_inputs_missing")
+        if invalid:
+            reasons.append("required_inputs_wrong_type")
         if missing_units:
             reasons.append("required_units_missing")
         if invalid_units:
@@ -196,6 +222,7 @@ def evaluate_input_requirements(
             status="not_evaluable",
             reason_codes=tuple(reasons),
             missing_inputs=tuple(sorted(set(missing))),
+            invalid_inputs=tuple(sorted(set(invalid))),
             missing_units=tuple(sorted(set(missing_units))),
             invalid_units=tuple(sorted(set(invalid_units))),
             unusable_inputs=tuple(sorted(set(unusable))),
@@ -207,7 +234,7 @@ def evaluate_input_requirements(
 
     return InputGateResult(
         status="input_requirements_satisfied",
-        reason_codes=("input_presence_and_exact_unit_checks_only",),
+        reason_codes=("input_type_presence_and_exact_unit_checks_only",),
         pack_id=pack.pack_id,
         pack_version=pack.version,
         pack_sha256=digest,
