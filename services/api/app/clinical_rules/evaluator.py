@@ -185,9 +185,7 @@ def evaluate_rule_conditions(
             )
 
     for expression in rule.exclusions:
-        outcome = _evaluate_expression(
-            expression, values, quality_flags, required_inputs_by_path
-        )
+        outcome = _evaluate_expression(expression, values, quality_flags, required_inputs_by_path)
         if outcome == "not_evaluable":
             return RuleConditionResult(
                 status="not_evaluable",
