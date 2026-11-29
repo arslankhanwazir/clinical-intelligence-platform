@@ -115,6 +115,8 @@ def _audit_failed_write(
 
 
 def _load_pack(db: Session, tenant_id: str, version_id: str) -> RulePackVersion:
+    # Rule-pack rows are immutable; lifecycle concurrency is serialized by the
+    # tenant-scoped advisory lock in transition_rule_pack, not SELECT FOR UPDATE.
     pack = db.scalar(
         select(RulePackVersion).where(
             RulePackVersion.tenant_id == tenant_id,
