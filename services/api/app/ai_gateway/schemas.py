@@ -9,9 +9,6 @@ from app.evidence.schemas import EvidenceCitation
 class SyntheticContract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
-
-
-
 class SyntheticDraftSubmission(SyntheticContract):
     """Public request: a server-owned case selector, never caller-supplied patient facts."""
 
