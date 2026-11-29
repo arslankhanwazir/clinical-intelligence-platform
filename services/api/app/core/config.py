@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     def require_loopback_ollama_url(cls, value: str) -> str:
         parsed = urlsplit(value)
         host = parsed.hostname
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("Ollama URL must include a valid TCP port") from exc
         is_loopback = host == "localhost"
         if host:
             try:
@@ -86,6 +90,8 @@ class Settings(BaseSettings):
                 pass
         if (
             parsed.scheme != "http"
+            or port is None
+            or not 1 <= port <= 65535
             or not is_loopback
             or parsed.username is not None
             or parsed.password is not None
@@ -116,7 +122,9 @@ class Settings(BaseSettings):
             if self.app_env not in {"development", "test"}:
                 raise ValueError("AI draft gateway is restricted to synthetic development/test")
             if not self.ollama_model:
-                raise ValueError("AI draft gateway requires an explicitly configured local Ollama model")
+                raise ValueError(
+                    "AI draft gateway requires an explicitly configured local Ollama model"
+                )
         if self.app_env == "production":
             if "evidence_storage_dir" not in self.model_fields_set:
                 raise ValueError(
