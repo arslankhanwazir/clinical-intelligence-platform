@@ -119,3 +119,16 @@ Latest GitHub Actions verification:
 - Gitleaks run `46296768110`: passed.
 
 This demonstrates generic evaluator plumbing only. Fixture lifecycle/source/approval metadata is synthetic and explicitly not a real permission, licence or clinician approval. The runner is not a clinical benchmark and must not be used for patient care.
+
+## Reproducible result lineage hardening - 30 November 2026
+
+- [x] Neutral rule-condition results now include the exact pack ID, version and SHA-256 manifest digest.
+- [x] Results include the pack effective-from/effective-to window and the evaluation date.
+- [x] Results carry source ID, exact source version, jurisdiction, locator and rights-state metadata.
+- [x] Results include a SHA-256 fingerprint of the exact canonical JSON input snapshot; raw input values are not returned by the result.
+- [x] Non-object or non-canonicalizable contexts abstain as `not_evaluable`; no `repr()`/string fallback is used.
+- [x] The synthetic M6 report reuses the evaluator-owned fingerprint and verifies result/source/date lineage for all nine cases.
+- [x] Added tests for source/version/effective-date lineage, stable and changed input fingerprints, and malformed-context abstention.
+
+**Important scope boundary:** these remain generic synthetic condition results. There is no clinical rule execution, no patient-value persistence, no clinical evaluation API and no real clinician/source approval. The fingerprint is a development reproducibility digest, not a privacy control for future PHI.
+
