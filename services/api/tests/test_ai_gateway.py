@@ -31,7 +31,9 @@ from app.main import app
 from conftest import admin_session
 
 
-def _citation(snippet: str = "Synthetic policy lists quarterly visits in sample entries.") -> EvidenceCitation:
+def _citation(
+    snippet: str = "Synthetic policy lists quarterly visits in sample entries.",
+) -> EvidenceCitation:
     return EvidenceCitation(
         source_id="synthetic.m8.schedule",
         title="Synthetic Schedule Note",
@@ -327,7 +329,10 @@ def test_ollama_adapter_uses_loopback_structured_non_streaming_chat_without_tool
         seen["body"] = json.loads(request.content)
         return httpx.Response(
             200,
-            json={"model": "synthetic-test:1b", "message": {"role": "assistant", "content": content}},
+            json={
+                "model": "synthetic-test:1b",
+                "message": {"role": "assistant", "content": content},
+            },
         )
 
     provider = OllamaChatProvider(
@@ -448,9 +453,7 @@ def test_draft_abstains_without_approved_evidence_and_never_calls_model(
     assert response.json()["reason_codes"] == ["no_approved_evidence"]
 
 
-def test_draft_returns_only_verified_claims_and_audits_metadata(
-    client, tenant_id, monkeypatch
-):
+def test_draft_returns_only_verified_claims_and_audits_metadata(client, tenant_id, monkeypatch):
     from app.api.routes import ai as ai_route
 
     citation = _citation()
