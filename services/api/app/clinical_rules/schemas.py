@@ -76,7 +76,9 @@ class RequiredInput(BaseModel):
         if self.unit_path is not None and not self.accepted_units:
             raise ValueError("unit_path requires at least one accepted unit token")
         if any(not unit or unit != unit.strip() or len(unit) > 80 for unit in self.accepted_units):
-            raise ValueError("unit tokens must be non-empty, trimmed strings of at most 80 characters")
+            raise ValueError(
+                "unit tokens must be non-empty, trimmed strings of at most 80 characters"
+            )
         if len(set(self.accepted_units)) != len(self.accepted_units):
             raise ValueError("accepted unit tokens must be unique")
         return self
