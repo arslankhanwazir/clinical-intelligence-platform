@@ -294,10 +294,13 @@ def test_search_fails_closed_when_approval_history_hash_chain_is_invalid(
     original_list_events = evidence_route.list_source_workflow_events
 
     def corrupted_events(db, *, tenant_id: str, source_version_id: str):
-        events = original_list_events(
-            db, tenant_id=tenant_id, source_version_id=source_version_id
-        )
-        copies = [SimpleNamespace(**{column.name: getattr(event, column.name) for column in event.__table__.columns}) for event in events]
+        events = original_list_events(db, tenant_id=tenant_id, source_version_id=source_version_id)
+        copies = [
+            SimpleNamespace(
+                **{column.name: getattr(event, column.name) for column in event.__table__.columns}
+            )
+            for event in events
+        ]
         copies[-1].event_sha256 = "f" * 64
         return copies
 
