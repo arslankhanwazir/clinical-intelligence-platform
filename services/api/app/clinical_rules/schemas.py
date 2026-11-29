@@ -50,7 +50,7 @@ class ApprovalRecord(BaseModel):
 
 
 class RequiredInput(BaseModel):
-    """A neutral data-presence requirement, not a clinical decision rule."""
+    """A neutral data-presence and exact-unit requirement, not a clinical decision rule."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -61,6 +61,25 @@ class RequiredInput(BaseModel):
         pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$",
     )
     description: str = Field(min_length=1, max_length=500)
+    unit_path: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=240,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$",
+    )
+    accepted_units: tuple[str, ...] = Field(default=(), max_length=20)
+
+    @model_validator(mode="after")
+    def validate_unit_contract(self) -> "RequiredInput":
+        if self.unit_path is None and self.accepted_units:
+            raise ValueError("accepted_units requires unit_path")
+        if self.unit_path is not None and not self.accepted_units:
+            raise ValueError("unit_path requires at least one accepted unit token")
+        if any(not unit or unit != unit.strip() or len(unit) > 80 for unit in self.accepted_units):
+            raise ValueError("unit tokens must be non-empty, trimmed strings of at most 80 characters")
+        if len(set(self.accepted_units)) != len(self.accepted_units):
+            raise ValueError("accepted unit tokens must be unique")
+        return self
 
 
 class RulePackManifest(BaseModel):
