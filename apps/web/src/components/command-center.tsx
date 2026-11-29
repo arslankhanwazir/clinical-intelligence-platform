@@ -75,9 +75,9 @@ export function CommandCenter() {
         title="Command center"
         description="A single view of the engineering scenarios, evidence status and human review gates. This is not a live patient caseload."
         action={
-          <Link href="/encounter">
-            <Button><ClipboardCheck size={16} aria-hidden="true" /> Open encounter</Button>
-          </Link>
+          <Button asChild>
+            <Link href="/encounter"><ClipboardCheck size={16} aria-hidden="true" /> Open encounter</Link>
+          </Button>
         }
       />
 
