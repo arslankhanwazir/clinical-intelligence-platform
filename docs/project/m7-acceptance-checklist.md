@@ -1,7 +1,7 @@
 # M7 acceptance checklist — evidence library and provenance
 
 **Blueprint source:** PDF 01 M7 (Weeks 8–10), PDF 02 Evidence Service contract, PDF 03 Evidence Library and Evidence Ledger views.
-**Current status:** Software implementation is in PR #17 and awaits final green CI. M7 does not authorize clinical use.
+**Current status:** M7 synthetic engineering is complete in open PR #17; final CI is green. The PR is not merged. M7 does not authorize clinical use.
 **Data boundary:** Original project-authored synthetic fixtures only; no PHI, real patient data, third-party guideline text or real clinic source is stored.
 
 ## Approved M7 requirements
@@ -30,9 +30,13 @@ M7 builds a versioned evidence registry, ingestion, document checksums, publishe
 ## Verification status
 
 - [x] Initial SQLite migration run succeeded through M7 migration 0011.
-- [ ] Latest API CI run must be green across Ruff format/lint, Mypy, pip-audit, SQLite tests and PostgreSQL 16 restricted-role/RLS tests.
-- [ ] Final test counts and tested commit SHA to be recorded after fresh CI passes.
-- [x] Gitleaks passed on the first rebased PR run; new content remains subject to subsequent scan.
+- [x] GitHub API CI run #411 passed on code head `b0f8e97821a78703afb1a1227f1e5f9175b00f54` (run #412 also passed).
+- [x] SQLite: 152 passed, 17 skipped (PostgreSQL-only tests), 10 warnings.
+- [x] PostgreSQL 16 restricted-role/RLS: 169 passed, 10 warnings.
+- [x] Ruff formatting/lint: all checks passed.
+- [x] Mypy: no issues in 40 source files.
+- [x] pip-audit: no known vulnerabilities found.
+- [x] Gitleaks secret scan passed on the verified code head.
 
 ## Known limitations and external gates — not simulated
 
@@ -52,3 +56,10 @@ M7 builds a versioned evidence registry, ingestion, document checksums, publishe
 - [ ] M1 intended-use, M2 regulatory/legal and institutional gates are closed before patient-facing use.
 
 **M7 engineering completion is not M6 clinical acceptance, a regulatory determination, security certification or authorization to use real patient data.**
+
+## Final M7 engineering verification
+
+Verified code head: b0f8e97821a78703afb1a1227f1e5f9175b00f54  
+CI runs: NORTHSTAR API CI #411 and #412 passed; Secret scan #457 passed.
+
+The M7 software milestone is complete for the synthetic demonstrator. The following are intentionally not claimed complete: real-source rights validation, legal review, clinician registration/authority verification, institutional approval, scanned-PDF OCR, production object storage, malware scanning, deployment operations, backup/restore and real clinical-source population. Those remain external or later-milestone work.
