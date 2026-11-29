@@ -250,7 +250,6 @@ class RulePackVersionResponse(BaseModel):
     created_at: datetime
 
 
-
 class RulePackWorkflowAction(BaseModel):
     """Expected immutable manifest and external approval-artifact digest for one transition."""
 
