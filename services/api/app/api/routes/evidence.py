@@ -696,7 +696,9 @@ def get_evidence_source_history(
     return {
         "source_version_id": source.id,
         "integrity_valid": integrity_valid,
-        "events": [EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json") for e in events],
+        "events": [
+            EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json") for e in events
+        ],
     }
 
 
