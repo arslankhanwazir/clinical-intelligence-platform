@@ -88,6 +88,10 @@ a {
   transform: translateY(0);
 }
 
+.mobile-nav {
+  display: none;
+}
+
 .workspace-grid {
   display: grid;
   min-height: 100vh;
