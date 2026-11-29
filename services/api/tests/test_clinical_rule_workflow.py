@@ -150,7 +150,7 @@ def test_rule_pack_workflow_submit_two_person_approval_replace_rollback_retire(t
         events = audit.scalars(
             select(AuditEvent)
             .where(AuditEvent.tenant_id == tenant_id)
-            .order_by(AuditEvent.occurred_at.asc(), AuditEvent.id.asc())
+            .order_by(AuditEvent.occurred_at.asc(), AuditEvent.id.desc())
         ).all()
         assert any(event.action == "clinical_rules.rule_pack.rolled_back" for event in events)
         assert verify_audit_chain(events)
@@ -206,4 +206,31 @@ def test_rule_pack_workflow_requires_reason_for_rejection_and_retirement(tenant_
             _transition(db, pack, "reject", "reviewer-1", digest)
     finally:
         db.rollback()
+        db.close()
+
+
+
+def test_rule_pack_workflow_rejection_is_terminal_for_that_immutable_version(tenant_id):
+    pack_id, digest = _create_fixture_pack(tenant_id, version="rejected-1.0")
+    db = tenant_scoped_session(tenant_id)
+    try:
+        pack = db.scalar(select(RulePackVersion).where(RulePackVersion.id == pack_id))
+        assert pack is not None
+        _transition(db, pack, "submit", "pack-author", digest)
+        _transition(
+            db,
+            pack,
+            "reject",
+            "reviewer-1",
+            digest,
+            reason="Synthetic reviewer rejection fixture",
+        )
+        assert current_workflow_state(db, pack) == "rejected"
+        with pytest.raises(ValueError, match="only a draft"):
+            _transition(db, pack, "submit", "pack-author", digest)
+        history = list_workflow_events(db, tenant_id=tenant_id, pack_id=pack_id)
+        assert [event.to_state for event in history] == ["in_review", "rejected"]
+        assert history[-1].reason == "Synthetic reviewer rejection fixture"
+        db.commit()
+    finally:
         db.close()
