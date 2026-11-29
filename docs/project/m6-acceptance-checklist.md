@@ -107,3 +107,4 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 
 **Important scope boundary:** these remain generic synthetic condition results. There is no clinical rule execution, no patient-value persistence, no clinical evaluation API and no real clinician/source approval. The fingerprint is a development reproducibility digest, not a privacy control for future PHI.
 
+**Verification note - 30 November 2026:** the result-lineage evaluator and its new tests were committed after the last recorded passing Actions run. A new Actions result for these latest commits has not been confirmed in the current check view. The earlier 29 November passing counts do not validate these later changes. Do not mark the new change as CI-passed until the latest commit has a green run.
