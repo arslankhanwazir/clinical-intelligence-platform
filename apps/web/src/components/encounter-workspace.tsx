@@ -23,9 +23,9 @@ export function EncounterWorkspace() {
         title="Synthetic follow-up scenario"
         description="The three-column review workspace brings context, deterministic checks and exact evidence provenance together. It does not create or update a patient record."
         action={
-          <Link href="/timeline">
-            <Button variant="secondary"><CalendarClock size={16} aria-hidden="true" /> View timeline</Button>
-          </Link>
+          <Button variant="secondary" asChild>
+            <Link href="/timeline"><CalendarClock size={16} aria-hidden="true" /> View timeline</Link>
+          </Button>
         }
       />
 
