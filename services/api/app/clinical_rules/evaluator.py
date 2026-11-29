@@ -1,3 +1,5 @@
+import hashlib
+import json
 import math
 from datetime import date
 from typing import Any, Literal, TypedDict
@@ -5,13 +7,18 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, ConfigDict
 
 from app.clinical_rules.engine import evaluate_input_requirements
-from app.clinical_rules.schemas import RequiredInput, RuleExpression, RulePackManifest
+from app.clinical_rules.schemas import (
+    EvidenceSourceReference,
+    RequiredInput,
+    RuleExpression,
+    RulePackManifest,
+)
 
 _MISSING = object()
 
 
 class RuleConditionResult(BaseModel):
-    """Neutral condition outcome; it is not a diagnosis or treatment recommendation."""
+    """Neutral condition outcome with reproducibility metadata, never a clinical recommendation."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -21,6 +28,11 @@ class RuleConditionResult(BaseModel):
     pack_version: str
     pack_sha256: str
     rule_id: str
+    effective_from: date | None
+    effective_to: date | None
+    evaluated_on: date
+    evidence_sources: tuple[EvidenceSourceReference, ...]
+    input_snapshot_sha256: str | None
     result_code: str | None = None
     condition_expressions_evaluated: bool = False
     clinical_rule_logic_executed: Literal[False] = False
@@ -32,6 +44,11 @@ class _RuleConditionMetadata(TypedDict):
     pack_version: str
     pack_sha256: str
     rule_id: str
+    effective_from: date | None
+    effective_to: date | None
+    evaluated_on: date
+    evidence_sources: tuple[EvidenceSourceReference, ...]
+    input_snapshot_sha256: str | None
 
 
 def _get_path(values: dict[str, Any], path: str) -> Any:
@@ -41,6 +58,25 @@ def _get_path(values: dict[str, Any], path: str) -> Any:
             return _MISSING
         current = current[part]
     return current
+
+
+def _context_sha256(context: dict[str, Any]) -> str | None:
+    """Hash the exact JSON input snapshot without returning or persisting its values.
+
+    Non-JSON values, mixed/non-string object keys and non-finite numbers cannot be reproduced
+    safely. In those cases the evaluator abstains instead of evaluating an unhashable snapshot.
+    """
+    try:
+        payload = json.dumps(
+            context,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return None
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _strict_equal(left: Any, right: Any) -> bool:
@@ -124,23 +160,43 @@ def evaluate_rule_conditions(
     *,
     as_of: date | None = None,
 ) -> RuleConditionResult:
-    """Evaluate typed applicability/exclusion predicates only after the pack/input gate passes.
+    """Evaluate generic applicability/exclusion predicates with exact result lineage.
 
-    This is generic deterministic condition machinery. No clinical thresholds, unit conversions,
-    diagnoses, treatment logic or patient-facing recommendations are included. It is not exposed
-    through the API; the API currently registers and lists draft packs only.
+    This is neutral predicate machinery only. It contains no clinical thresholds, unit conversions,
+    diagnoses, treatment logic or patient-facing recommendations. The API does not expose it.
     """
     rule = next((item for item in pack.rules if item.rule_id == rule_id), None)
     if rule is None:
         raise ValueError("rule_id is not present in the supplied rule pack")
 
-    gate = evaluate_input_requirements(pack, context, as_of=as_of)
+    evaluation_date = as_of or date.today()
+    digest = _context_sha256(context)
     base: _RuleConditionMetadata = {
         "pack_id": pack.pack_id,
         "pack_version": pack.version,
-        "pack_sha256": gate.pack_sha256,
+        "pack_sha256": "",
         "rule_id": rule.rule_id,
+        "effective_from": pack.effective_from,
+        "effective_to": pack.effective_to,
+        "evaluated_on": evaluation_date,
+        "evidence_sources": pack.evidence_sources,
+        "input_snapshot_sha256": digest,
     }
+
+    # A result is only reproducible if its exact input snapshot can be canonicalized and hashed.
+    # Never echo the snapshot or fall back to a hash of repr()/str() output.
+    if digest is None:
+        return RuleConditionResult(
+            status="not_evaluable",
+            reason_codes=("input_snapshot_not_canonicalizable",),
+            pack_sha256="",
+            condition_expressions_evaluated=False,
+            **{key: value for key, value in base.items() if key != "pack_sha256"},
+        )
+
+    gate = evaluate_input_requirements(pack, context, as_of=evaluation_date)
+    base["pack_sha256"] = gate.pack_sha256
+
     if gate.status == "blocked":
         return RuleConditionResult(
             status="blocked",
