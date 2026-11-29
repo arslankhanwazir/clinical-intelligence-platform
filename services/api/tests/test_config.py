@@ -75,6 +75,8 @@ def test_ai_gateway_requires_local_model_and_development_environment():
         "http://ollama.internal:11434",
         "http://127.0.0.1:11434/proxy",
         "http://user:pass@127.0.0.1:11434",
+        "http://127.0.0.1:70000",
+        "http://127.0.0.1:not-a-port",
     ],
 )
 def test_ollama_endpoint_rejects_non_loopback_or_unsafe_urls(url):
