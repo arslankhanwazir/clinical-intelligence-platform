@@ -111,9 +111,7 @@ def test_rule_pack_version_is_immutable_to_database_owner(tenant_id):
 
         with pytest.raises(DBAPIError):
             db.execute(
-                update(RulePackVersion)
-                .where(RulePackVersion.id == row_id)
-                .values(state="approved")
+                update(RulePackVersion).where(RulePackVersion.id == row_id).values(state="approved")
             )
             db.commit()
         db.rollback()
