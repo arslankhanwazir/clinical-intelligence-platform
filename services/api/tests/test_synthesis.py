@@ -422,3 +422,19 @@ def test_m8_route_rejects_non_synthetic_purpose(client, tenant_id):
         json={"case_id": "M8-SYN-001"},
     )
     assert response.status_code == 403
+
+@pytest.mark.anyio
+async def test_verifier_recomputes_chunk_and_evidence_reference_hashes():
+    context = _valid_context()
+    tampered = context.evidence[0].model_copy(
+        update={"snippet": context.evidence[0].snippet + " altered"}
+    )
+    tampered_context = context.model_copy(update={"evidence": (tampered,)})
+    provider = StubProvider(json.dumps(_valid_selection(context)))
+
+    result = await SynthesisCoordinator().create_draft(tampered_context, provider)
+
+    assert result.status == "abstain"
+    assert "evidence_chunk_hash_mismatch" in result.reason_codes
+    assert "evidence_reference_hash_mismatch" in result.reason_codes
+    assert result.summary_text is None
