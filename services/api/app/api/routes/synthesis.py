@@ -134,6 +134,7 @@ async def create_synthetic_synthesis_draft(
         "model_output_sha256": result.model_output_sha256,
         "draft_sha256": result.draft_sha256,
         "reason_codes": list(result.reason_codes),
+        "conflict_codes": list(context.conflict_codes),
         "evidence_versions": [
             {
                 "source_id": item.source_id,
