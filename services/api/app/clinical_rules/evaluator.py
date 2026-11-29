@@ -7,6 +7,7 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, ConfigDict
 
 from app.clinical_rules.engine import evaluate_input_requirements, pack_manifest_sha256
+from app.clinical_rules.workflow import verify_workflow_event_chain
 from app.clinical_rules.schemas import (
     EvidenceSourceReference,
     RequiredInput,
@@ -33,6 +34,8 @@ class RuleConditionResult(BaseModel):
     evaluated_on: date
     evidence_sources: tuple[EvidenceSourceReference, ...]
     input_snapshot_sha256: str | None
+    approval_event_id: str | None = None
+    approval_event_sha256: str | None = None
     result_code: str | None = None
     condition_expressions_evaluated: bool = False
     clinical_rule_logic_executed: Literal[False] = False
@@ -49,6 +52,8 @@ class _RuleConditionMetadata(TypedDict):
     evaluated_on: date
     evidence_sources: tuple[EvidenceSourceReference, ...]
     input_snapshot_sha256: str | None
+    approval_event_id: str | None
+    approval_event_sha256: str | None
 
 
 def _get_path(values: dict[str, Any], path: str) -> Any:
@@ -153,12 +158,113 @@ def _evaluate_expression(
     return "matched" if matched else "not_matched"
 
 
+def _trusted_workflow_blockers(
+    *,
+    pack: RulePackManifest,
+    manifest_sha256: str,
+    workflow_events: list[Any] | None,
+    reviewer_subjects: frozenset[str] | None,
+    trusted_sources: tuple[EvidenceSourceReference, ...] | None,
+    pack_author: str | None,
+    tenant_id: str | None,
+    pack_version_id: str | None,
+) -> tuple[tuple[str, ...], Any | None]:
+    """Require server-resolved, manifest-bound approval and M7 source attestations."""
+    if (
+        not workflow_events
+        or reviewer_subjects is None
+        or trusted_sources is None
+        or not pack_author
+        or not tenant_id
+        or not pack_version_id
+    ):
+        return (("trusted_approval_context_missing",), None)
+    if not verify_workflow_event_chain(
+        workflow_events, expected_manifest_sha256=manifest_sha256
+    ):
+        return (("rule_pack_workflow_history_integrity_failed",), None)
+    if any(
+        event.tenant_id != tenant_id or event.rule_pack_version_id != pack_version_id
+        for event in workflow_events
+    ):
+        return (("rule_pack_workflow_tenant_or_version_mismatch",), None)
+    if workflow_events[-1].to_state != "active":
+        return (("rule_pack_not_active",), None)
+
+    approvals = [
+        event for event in workflow_events
+        if event.event_type == "approved"
+        and event.from_state == "in_review"
+        and event.to_state == "approved"
+    ]
+    if not approvals:
+        return (("rule_pack_approval_event_missing",), None)
+    approval = approvals[-1]
+    reference = approval.approval_reference or ""
+    if (
+        approval.actor_sub == pack_author
+        or approval.actor_sub not in reviewer_subjects
+        or not reference.startswith("sha256:")
+        or len(reference) != 71
+        or any(character not in "0123456789abcdef" for character in reference[7:])
+    ):
+        return (("rule_pack_approval_reviewer_not_trusted",), None)
+
+    if any(
+        not source.source_version_id or not source.document_sha256
+        for source in pack.evidence_sources
+    ):
+        return (("m7_source_version_binding_missing",), None)
+    expected_by_version = {
+        source.source_version_id: source
+        for source in pack.evidence_sources
+        if source.source_version_id is not None
+    }
+    trusted_by_version = {
+        source.source_version_id: source
+        for source in trusted_sources
+        if source.source_version_id is not None
+    }
+    if (
+        not expected_by_version
+        or len(expected_by_version) != len(pack.evidence_sources)
+        or len(trusted_by_version) != len(trusted_sources)
+        or set(expected_by_version) != set(trusted_by_version)
+    ):
+        return (("m7_source_version_missing_or_duplicated",), None)
+
+    for version_id, expected in expected_by_version.items():
+        trusted = trusted_by_version[version_id]
+        if trusted.rights_state.value != "cleared":
+            return (("m7_source_rights_not_cleared",), None)
+        for field in (
+            "source_id",
+            "source_version_id",
+            "document_sha256",
+            "title",
+            "version",
+            "jurisdiction",
+            "locator",
+        ):
+            if getattr(expected, field) != getattr(trusted, field):
+                return (("m7_source_reference_mismatch",), None)
+        if trusted.jurisdiction != pack.jurisdiction:
+            return (("m7_source_jurisdiction_mismatch",), None)
+    return ((), approval)
+
+
 def evaluate_rule_conditions(
     pack: RulePackManifest,
     rule_id: str,
     context: dict[str, Any],
     *,
     as_of: date | None = None,
+    trusted_workflow_events: list[Any] | None = None,
+    trusted_reviewer_subjects: frozenset[str] | None = None,
+    trusted_source_references: tuple[EvidenceSourceReference, ...] | None = None,
+    pack_author: str | None = None,
+    tenant_id: str | None = None,
+    pack_version_id: str | None = None,
 ) -> RuleConditionResult:
     """Evaluate generic applicability/exclusion predicates with exact result lineage.
 
@@ -198,7 +304,43 @@ def evaluate_rule_conditions(
         "evaluated_on": evaluation_date,
         "evidence_sources": pack.evidence_sources,
         "input_snapshot_sha256": digest,
+        "approval_event_id": None,
+        "approval_event_sha256": None,
     }
+
+    trusted_mode = any(
+        value is not None
+        for value in (
+            trusted_workflow_events,
+            trusted_reviewer_subjects,
+            trusted_source_references,
+            pack_author,
+            tenant_id,
+            pack_version_id,
+        )
+    )
+    if trusted_mode:
+        trust_reasons, approval_event = _trusted_workflow_blockers(
+            pack=pack,
+            manifest_sha256=pack_digest,
+            workflow_events=trusted_workflow_events,
+            reviewer_subjects=trusted_reviewer_subjects,
+            trusted_sources=trusted_source_references,
+            pack_author=pack_author,
+            tenant_id=tenant_id,
+            pack_version_id=pack_version_id,
+        )
+        if trust_reasons:
+            return RuleConditionResult(
+                status="blocked",
+                reason_codes=trust_reasons,
+                condition_expressions_evaluated=False,
+                **base,
+            )
+        assert approval_event is not None and trusted_source_references is not None
+        base["evidence_sources"] = trusted_source_references
+        base["approval_event_id"] = approval_event.id
+        base["approval_event_sha256"] = approval_event.event_sha256
 
     # A result is only reproducible if its exact input snapshot can be canonicalized and hashed.
     # Never echo the snapshot or fall back to a hash of repr()/str() output.
@@ -218,7 +360,13 @@ def evaluate_rule_conditions(
             condition_expressions_evaluated=False,
         )
 
-    gate = evaluate_input_requirements(pack, context, as_of=evaluation_date)
+    gate = evaluate_input_requirements(
+        pack,
+        context,
+        as_of=evaluation_date,
+        trusted_workflow_approval=trusted_mode,
+        trusted_source_clearance=trusted_mode,
+    )
     base["pack_sha256"] = gate.pack_sha256
 
     if gate.status == "blocked":
