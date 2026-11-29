@@ -71,8 +71,8 @@ class SynthesisEvidence(BaseModel):
     chunk_index: int = Field(ge=1)
     chunk_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     snippet: str = Field(min_length=1, max_length=5000)
-    rights_state: Literal["cleared"] = "cleared"
-    review_state: Literal["approved"] = "approved"
+    rights_state: Literal["cleared", "unreviewed", "not_permitted"] = "cleared"
+    review_state: Literal["approved", "draft", "in_review", "withdrawn", "expired"] = "approved"
     effective_from: date | None = None
     effective_to: date | None = None
     review_due_date: date
