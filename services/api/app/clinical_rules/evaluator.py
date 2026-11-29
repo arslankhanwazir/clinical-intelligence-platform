@@ -23,6 +23,7 @@ class RuleConditionResult(BaseModel):
     rule_id: str
     result_code: str | None = None
     condition_expressions_evaluated: bool = False
+    clinical_rule_logic_executed: Literal[False] = False
 
 
 def _get_path(values: dict[str, Any], path: str) -> Any:
