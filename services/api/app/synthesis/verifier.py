@@ -227,10 +227,9 @@ def abstain_result(
         "model_output_sha256": model_output_sha256,
         "verifier_version": VERIFIER_VERSION,
     }
-    return SynthesisDraftResult(
-        **payload,
-        draft_sha256=sha256_json(payload),
-    )
+    result = SynthesisDraftResult(**payload, draft_sha256=None)
+    digest = sha256_json(result.model_dump(mode="json", exclude={"draft_sha256"}))
+    return result.model_copy(update={"draft_sha256": digest})
 
 
 def verify_and_render(
@@ -273,12 +272,6 @@ def verify_and_render(
         "model_output_sha256": model_output_sha256,
         "verifier_version": VERIFIER_VERSION,
     }
-    return SynthesisDraftResult(
-        **payload,
-        draft_sha256=sha256_json(
-            {
-                key: value.model_dump(mode="json") if hasattr(value, "model_dump") else value
-                for key, value in payload.items()
-            }
-        ),
-    )
+    result = SynthesisDraftResult(**payload, draft_sha256=None)
+    digest = sha256_json(result.model_dump(mode="json", exclude={"draft_sha256"}))
+    return result.model_copy(update={"draft_sha256": digest})
