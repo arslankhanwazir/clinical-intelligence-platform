@@ -162,7 +162,7 @@ async def create_synthetic_synthesis_draft(
         action="synthesis.synthetic_preview",
         resource_type="SynthesisDraft",
         resource_id=result.draft_sha256,
-        outcome=result.status,
+        outcome=("draft" if result.status == "draft_clinician_review_required" else "abstain"),
         correlation_id=request.state.request_id,
         metadata=metadata,
     )
