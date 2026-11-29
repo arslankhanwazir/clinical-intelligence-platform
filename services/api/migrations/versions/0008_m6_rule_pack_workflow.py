@@ -19,6 +19,7 @@ def upgrade() -> None:
         sa.Column("id", sa.String(36), primary_key=True),
         sa.Column("tenant_id", sa.String(36), nullable=False),
         sa.Column("rule_pack_version_id", sa.String(36), nullable=False),
+        sa.Column("sequence_no", sa.Integer(), nullable=False),
         sa.Column("event_type", sa.String(40), nullable=False),
         sa.Column("from_state", sa.String(20), nullable=False),
         sa.Column("to_state", sa.String(20), nullable=False),
@@ -42,6 +43,12 @@ def upgrade() -> None:
             "tenant_id",
             "id",
             name="uq_rule_pack_workflow_events_tenant_id",
+        ),
+        sa.UniqueConstraint(
+            "tenant_id",
+            "rule_pack_version_id",
+            "sequence_no",
+            name="uq_rule_pack_workflow_event_sequence",
         ),
         sa.CheckConstraint(
             "event_type IN ("
