@@ -2,7 +2,7 @@
 
 **Status:** The synthetic M6 engineering slice is implemented in open PR #15; the clinical acceptance gate remains blocked. No clinician-approved hypertension rule pack exists.  
 **Data:** Synthetic fixtures only.  
-**Latest code head:** `10cd90b4c3e6052888551eded34b6a3d79bc416f` (30 November 2026). Latest full CI verification is pending; earlier run results are listed below without being attributed to this head.
+**Latest verified code head:** `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40` (30 November 2026). Latest full CI verification: API CI run `46302565802`; Gitleaks run `46302565759`.
 
 ## What this implementation provides
 
@@ -155,4 +155,20 @@ The full run on prior code head `5572904f61d832a54b9a86016d52ca1af33c10ba` (GitH
 - Ruff format: 8 files required formatting.
 - Gitleaks run `46301821841`: passed.
 
-Those two code issues were corrected in subsequent commits on 30 November 2026, including removal of `FOR UPDATE` (tenant advisory lock remains in the transition service) and Ruff formatting. A fresh green run for head `10cd90b4c3e6052888551eded34b6a3d79bc416f` has not yet been confirmed. Do not report the current head as CI-passed until all jobs are green.
+The two code issues were corrected in subsequent commits on 30 November 2026. The latest head `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40` passed all jobs in API CI run `46302565802`: Ruff format/lint, Mypy, pip-audit; SQLite (122 passed, 12 skipped); PostgreSQL restricted-role/RLS (134 passed); and Gitleaks run `46302565759`. The 12 SQLite skips are PostgreSQL-only tests that run in the dedicated PostgreSQL job. Seven pytest deprecation/fixture warnings remain in the PostgreSQL job; no tests failed.
+
+
+## Final M6 engineering verification — 30 November 2026
+
+**Verified head:** `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40`
+
+- API CI `46302565802`: all jobs passed.
+- Quality: Ruff formatting, Ruff lint, Mypy and pip-audit passed.
+- SQLite: 122 passed, 12 skipped (PostgreSQL-only tests).
+- PostgreSQL 16 restricted-role/RLS: 134 passed, 7 warnings.
+- Gitleaks `46302565759`: passed.
+- PR #15 remains open and unmerged; `main` is unchanged.
+
+**Engineering status:** M6's synthetic rule-pack engine, immutable registry, guarded lifecycle, exact-unit/input gates, result provenance, audit/RLS protections and synthetic test suite are implemented and CI-verified.
+
+**Clinical status:** M6 is still not accepted under the approved plan. No clinician-signed hypertension rule pack, licensed/approved source set or independently clinician-adjudicated expected-output cases exist. Do not invent them or enable patient-care use to make the checklist appear complete.
