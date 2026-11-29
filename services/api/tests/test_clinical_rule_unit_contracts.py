@@ -52,6 +52,7 @@ def _quantity_requirement() -> RequiredInput:
         requirement_id="synthetic-quantity",
         input_path="measurement.value",
         description="Synthetic value used only to test exact unit matching",
+        value_type="number",
         unit_path="measurement.unit",
         accepted_units=("unit.fixture.alpha", "unit.fixture.beta"),
     )
@@ -73,7 +74,7 @@ def test_exact_allowed_unit_token_passes_presence_gate_only():
     )
 
     assert result.status == "input_requirements_satisfied"
-    assert result.reason_codes == ("input_presence_and_exact_unit_checks_only",)
+    assert result.reason_codes == ("input_type_presence_and_exact_unit_checks_only",)
     assert result.clinical_rule_logic_executed is False
 
 
@@ -129,12 +130,34 @@ def test_quality_flag_on_required_unit_makes_it_unusable():
     assert "required_inputs_have_quality_flags" in result.reason_codes
 
 
+@pytest.mark.parametrize("value", ["12.5", True, float("nan"), float("inf")])
+def test_unit_bearing_value_must_be_finite_numeric_data(value):
+    result = evaluate_input_requirements(
+        _pack(_quantity_requirement()),
+        {
+            "values": {
+                "measurement": {
+                    "value": value,
+                    "unit": "unit.fixture.alpha",
+                }
+            },
+            "quality_flags": {},
+        },
+        as_of=date(2026, 6, 1),
+    )
+
+    assert result.status == "not_evaluable"
+    assert result.invalid_inputs == ("measurement.value",)
+    assert "required_inputs_wrong_type" in result.reason_codes
+
+
 def test_unit_path_requires_an_explicit_allow_list():
     with pytest.raises(ValidationError):
         RequiredInput(
             requirement_id="invalid-contract",
             input_path="measurement.value",
             description="Synthetic schema validation",
+            value_type="number",
             unit_path="measurement.unit",
         )
 
@@ -149,12 +172,37 @@ def test_allow_list_cannot_exist_without_a_unit_path():
         )
 
 
+def test_unit_bearing_input_must_declare_numeric_value_type():
+    with pytest.raises(ValidationError):
+        RequiredInput(
+            requirement_id="invalid-contract",
+            input_path="measurement.value",
+            description="Synthetic schema validation",
+            value_type="string",
+            unit_path="measurement.unit",
+            accepted_units=("unit.fixture.alpha",),
+        )
+
+
+def test_unit_path_must_not_be_the_value_path():
+    with pytest.raises(ValidationError):
+        RequiredInput(
+            requirement_id="invalid-contract",
+            input_path="measurement.value",
+            description="Synthetic schema validation",
+            value_type="number",
+            unit_path="measurement.value",
+            accepted_units=("unit.fixture.alpha",),
+        )
+
+
 def test_duplicate_unit_tokens_are_rejected():
     with pytest.raises(ValidationError):
         RequiredInput(
             requirement_id="invalid-contract",
             input_path="measurement.value",
             description="Synthetic schema validation",
+            value_type="number",
             unit_path="measurement.unit",
             accepted_units=("unit.fixture.alpha", "unit.fixture.alpha"),
         )
