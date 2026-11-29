@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.clinical_rules.engine import pack_manifest_sha256
 from app.clinical_rules.models import RulePackVersion
-from app.clinical_rules.schemas import RulePackManifest, RulePackState
+from app.clinical_rules.schemas import RightsState, RulePackManifest, RulePackState
 from app.db.audit import append_audit_event
 
 
@@ -16,19 +16,23 @@ def create_draft_rule_pack_version(
     correlation_id: str,
     pack: RulePackManifest,
 ) -> RulePackVersion:
-    """Persist one immutable draft manifest and its audit event in the caller's transaction.
+    """Persist one immutable, unapproved draft manifest and its audit event.
 
-    The caller must obtain tenant_id and actor_sub from the authenticated, tenant-scoped request
-    context (for example, get_tenant_db_session and get_current_principal). Never pass client-
-    supplied tenant or actor values. PostgreSQL RLS supplies a second tenant boundary.
+    The caller must obtain tenant_id and actor_sub from authenticated, tenant-scoped request
+    context. PostgreSQL RLS supplies a second tenant boundary.
 
-    This write path intentionally accepts draft packs only. Promotion to review/approved/retired
-    states requires a separate trusted workflow that verifies approvals and rights evidence; that
-    workflow is not implemented here. A new immutable row is required for every version/state
-    snapshot. The manifest must contain rule metadata only, never patient values or PHI.
+    Draft registration deliberately rejects client-supplied approval records and rights claims.
+    Approval identity/credentials and source permissions must be verified by a separate trusted
+    review process before any future state transition. This path accepts only unreviewed sources.
+    A new immutable row is required for every version/state snapshot. The manifest must contain
+    rule metadata only, never patient values or PHI.
     """
     if pack.state != RulePackState.DRAFT:
         raise ValueError("only draft rule packs can be created through this write path")
+    if pack.approvals:
+        raise ValueError("client-supplied approval metadata is not accepted by draft registration")
+    if any(source.rights_state != RightsState.UNREVIEWED for source in pack.evidence_sources):
+        raise ValueError("source rights must remain unreviewed until trusted verification")
     if not tenant_id.strip() or not actor_sub.strip() or not correlation_id.strip():
         raise ValueError("tenant, actor and correlation identifiers are required")
 
