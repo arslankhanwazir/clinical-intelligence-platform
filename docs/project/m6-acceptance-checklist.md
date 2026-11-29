@@ -140,3 +140,31 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 - [x] PR #15 is still open/unmerged; main is unchanged.
 
 **Final decision:** software engineering for the M6 synthetic rule-pack framework is complete and verified. The whole M6 milestone is **not accepted** until a qualified clinician signs the hypertension rule specification and expected cases, the source set and commercial rights are approved for the intended Pakistan workflow, and the external reviewer identity/signature authority is verified. No clinical rule pack is active; no patient-care use is permitted.
+
+## Verification close-out — 30 November 2026
+
+**Final PR head:** `aae1353fd848580ba3c287e67b0c678d1cbc149d` (M6 application/test code was last verified on `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40`; subsequent commits through the PR head are documentation/roadmap only).
+
+- [x] NORTHSTAR API CI run #364 / `46302818789` on the PR head: all jobs passed.
+- [x] SQLite: 122 passed, 12 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 134 passed, 7 warnings.
+- [x] Ruff format: 53 files already formatted.
+- [x] Ruff lint: passed.
+- [x] Mypy: no issues in 33 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks history scan #409 / `46302796488`: passed.
+
+**Historical failure resolved:** API CI #142 on `6a57594abe65730d99bdea8be552175fa4366588` failed Ruff formatting and two PostgreSQL rule-pack persistence tests (audit row visibility and restricted-role RLS insert). Later M6 changes fixed the code and database-context handling; #364 verifies the final PR head. SQLite had passed at #142.
+
+**Remaining M6 gate:** Engineering framework is verified, but no clinician-signed hypertension rule specification, independently adjudicated expected outputs, trusted clinician credential/signature verification or real source-rights evidence exists. No active clinical rule pack and no patient-care use are authorized.
+
+
+## Trusted M7 source binding and evaluator boundary — 30 November 2026
+
+- [x] Rule-pack schema 1.1 requires an exact M7 source-version ID and document SHA-256 for every evidence reference.
+- [x] Rule-pack approval is a separate append-only event bound to the immutable manifest digest; the reviewer identity comes from the authenticated tenant-level reviewer membership, not caller metadata.
+- [x] Workflow transition and state reads verify the complete event hash chain and reject a manifest-hash mismatch.
+- [x] The manifest cannot assert that M7 rights are cleared. Its initial rights state remains unreviewed; trusted evaluation requires server-resolved M7 source versions with cleared rights and exact matching source/version/hash/jurisdiction/locator.
+- [x] The trusted evaluator requires an active rule-pack lifecycle, an intact approval event for the exact manifest digest, an authorised second-person reviewer, and exact trusted M7 source bindings.
+- [x] All eight generic operators declared by the schema have deterministic test coverage. Applicability and exclusion predicates remain non-clinical.
+- [ ] A real M7 source and credentialed, clinician-signed rule specification are still external prerequisites. Synthetic fixture metadata is not a real approval, licence or hypertension rule.
