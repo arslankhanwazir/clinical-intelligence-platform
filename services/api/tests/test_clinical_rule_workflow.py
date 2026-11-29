@@ -255,9 +255,10 @@ def test_rule_pack_workflow_hash_chain_detects_event_content_or_order_changes(te
         assert verify_workflow_event_chain(history)
 
         tampered = history.copy()
+        original_reason = history[-1].reason
         tampered[-1].reason = "changed after the event was recorded"
         assert not verify_workflow_event_chain(tampered)
-        tampered[-1].reason = history[-1].reason
+        tampered[-1].reason = original_reason
         tampered.reverse()
         assert verify_workflow_event_chain(tampered)  # verifier orders by the immutable sequence
         tampered[-1].sequence_no = 99
