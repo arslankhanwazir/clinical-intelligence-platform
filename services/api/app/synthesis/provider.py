@@ -90,7 +90,9 @@ class OllamaChatProvider:
             json.JSONDecodeError,
             ValueError,
         ) as exc:
-            raise ModelProviderError("Local model provider is unavailable or returned an invalid response") from exc
+            raise ModelProviderError(
+                "Local model provider is unavailable or returned an invalid response"
+            ) from exc
 
         message = body.get("message") if isinstance(body, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
