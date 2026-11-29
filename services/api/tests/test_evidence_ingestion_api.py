@@ -44,17 +44,29 @@ def _make_pdf(text: str) -> bytes:
 def _set_actor(tenant_id: str, subject: str, role: str) -> None:
     db = admin_session()
     try:
-        db.add(
-            UserMembership(
-                id=str(uuid4()),
+        existing = (
+            db.query(UserMembership)
+            .filter_by(
                 tenant_id=tenant_id,
                 site_id=None,
                 subject=subject,
                 role=role,
                 status="active",
             )
+            .first()
         )
-        db.commit()
+        if existing is None:
+            db.add(
+                UserMembership(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    site_id=None,
+                    subject=subject,
+                    role=role,
+                    status="active",
+                )
+            )
+            db.commit()
     finally:
         db.close()
     principal = Principal(
