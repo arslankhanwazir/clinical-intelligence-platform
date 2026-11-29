@@ -88,6 +88,7 @@ def test_applicability_conditions_can_match_synthetic_case():
     )
 
     assert result.status == "applicable"
+    assert result.clinical_rule_logic_executed is False
     assert result.result_code == "synthetic_category_matches"
     assert result.condition_expressions_evaluated is True
 
@@ -156,6 +157,7 @@ def test_numeric_predicate_uses_generic_synthetic_value_only():
     )
 
     assert result.status == "applicable"
+    assert result.clinical_rule_logic_executed is False
     assert result.result_code == "synthetic_numeric_condition_matched"
 
 
