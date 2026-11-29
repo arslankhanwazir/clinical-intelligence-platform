@@ -66,3 +66,16 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 **M6 is not complete and no clinical rule pack is active.** PR #15 provides the technical registry, neutral input gate and generic synthetic-only applicability/exclusion evaluator. The API can create and list drafts, not approve, activate or evaluate clinical rules. The PR is open and unmerged; `main` remains unchanged. M6 clinical logic remains blocked by M1/M2 intended-use, source-rights and qualified clinical approval requirements.
 
 Do not convert pending checklist items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
+
+ 
+## Additional fail-closed hardening — 2026-11-29
+
+- [x] Draft persistence rejects client-supplied approval records. An authenticated caller cannot self-assert that a clinician has signed off through this registration API.
+- [x] Draft persistence rejects client-supplied `rights_state=cleared`; new source metadata remains `unreviewed` until a separate trusted review/verification process exists.
+- [x] API tests verify both rejected attempts create no draft row and produce a denial audit event.
+- [x] Repository unit tests cover the same restrictions.
+
+**Latest verified code head:** `dfeba6b5c87de9933717c220b241e974f18a4648` (29 November 2026).  
+**Latest CI:** API run `46295398056` passed; SQLite 106 passed / 9 skipped; PostgreSQL restricted-role/RLS 115 passed; Ruff format/lint, Mypy and pip-audit passed. Gitleaks run `46295398070` passed.
+
+This closes an important trust gap in the metadata-only draft registry. It does not implement external identity/credential verification, a clinician approval signature workflow or a source licence validation service. Those remain blocked pending M1/M2 external approvals. All M6 clinical exit items above remain required.
