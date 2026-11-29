@@ -227,7 +227,7 @@ def transition_rule_pack(
     if action == "reject":
         if current != "in_review":
             raise ValueError("only an in-review version can be rejected")
-        if not reason:
+        if not reason or not reason.strip():
             raise ValueError("a rejection reason is required")
         created.append(
             _record_event(
@@ -296,6 +296,17 @@ def transition_rule_pack(
     if action == "rollback":
         if current != "approved":
             raise ValueError("rollback target must be an approved inactive version")
+        manifest = pack.manifest_json
+        today = date.today()
+        start = _iso_date(manifest.get("effective_from"))
+        end = _iso_date(manifest.get("effective_to"))
+        if (
+            not _manifest_sources_cleared(manifest)
+            or start is None
+            or end is None
+            or not start <= today <= end
+        ):
+            raise ValueError("rollback target is outside its approved rights or effective-date window")
         prior_activation = db.scalar(
             select(RulePackWorkflowEvent.id)
             .where(
@@ -347,7 +358,7 @@ def transition_rule_pack(
     if action == "retire":
         if current not in {"approved", "active"}:
             raise ValueError("only approved or active versions can be retired")
-        if not reason:
+        if not reason or not reason.strip():
             raise ValueError("a retirement reason is required")
         created.append(
             _record_event(
