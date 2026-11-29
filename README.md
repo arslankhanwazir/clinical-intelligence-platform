@@ -50,3 +50,8 @@ Use synthetic data only until all applicable clinical, regulatory, security, pri
 ## Project control
 
 `docs/project/milestones.md` is the execution sequence. `docs/project/tooling-and-agent-workflow.md` describes intended coding-assistant and human-review roles. Git history is the source of truth for code and approved documentation changes.
+
+ 
+**M6 engineering update (29 November 2026):** PR #15 additionally rejects client-supplied clinician approval records and source-rights clearance claims at the draft persistence boundary; rejection is audited and no record is stored. Latest verified code head: `dfeba6b5c87de9933717c220b241e974f18a4648`. GitHub Actions passed: SQLite 106 passed/9 skipped, PostgreSQL restricted-role/RLS 115 passed, Ruff format/lint, Mypy, pip-audit and Gitleaks. These are synthetic engineering tests only. They do not close clinical M6 exit criteria. PR #15 remains open/unmerged.
+
+**M1/M2 remote close-out package:** PR #16 consolidates the already owner-approved M1 scope, a remote-only clinic workflow discovery protocol, prospective PSIM/PHL/KTH routes, PM&DC verification, source-rights disposition and DRAP/MDB public-evidence screen. It adds no external approval. M1/M2 external sign-offs remain pending. PR #16 is open/unmerged.
