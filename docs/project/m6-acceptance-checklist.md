@@ -1,31 +1,33 @@
 # M6 acceptance checklist — deterministic clinical rule pack
 
 **Blueprint:** `01_clinical_intelligence_milestone_plan.pdf`, M6 (Weeks 7-9).  
-**Current state:** Technical preparation in progress; clinical-rule acceptance is blocked.  
+**Current state:** Technical foundation implemented in PR #15; clinical-rule acceptance remains blocked.  
 **Last updated:** 29 November 2026.  
-**Data boundary:** Synthetic test fixtures only. No PHI or live clinical use.
+**Data boundary:** Synthetic fixtures only. No PHI or live clinical use.
 
 ## M6 target from the approved plan
 
 Build a deterministic, versioned rule pack for the proposed adult primary-care hypertension follow-up workflow. The eventual pack must encode only clinician-approved guideline logic, including applicability, exclusions, units and missing-data behaviour. Each result must record the rule version, source and effective date. The LLM must not create, edit or override deterministic rule outputs.
 
-## Engineering work present in PR #15
+## Engineering implementation in PR #15
 
-- [x] Versioned Pydantic metadata envelope for a rule pack.
-- [x] Explicit draft, in-review, approved and retired lifecycle states.
-- [x] Jurisdiction, care pathway, evidence source/version/locator and rights-state metadata.
+- [x] Versioned Pydantic metadata envelope and lifecycle states for draft, in-review, approved and retired packs.
+- [x] Jurisdiction, pathway, evidence source/version/locator and rights-state metadata.
 - [x] Effective-date validation and canonical SHA-256 manifest identity.
 - [x] Approval metadata shape and pathway-scope check. This is not credential, signature or authority verification.
-- [x] Required-input presence gate; missing fields do not pass.
-- [x] Declared value-type checks for required input fields.
+- [x] Required-input presence and declared value-type checks.
 - [x] Quality-flag abstention for stale/conflicting/unusable required values.
-- [x] Optional exact-unit contract with a required unit path and explicit allow-list.
+- [x] Exact-unit contract with required unit path and explicit allow-list; no conversion or clinical interpretation.
 - [x] Unit-bearing inputs must be finite numeric values; booleans, strings, NaN and infinity are rejected.
-- [x] Missing, unlisted and quality-flagged unit fields cause a not-evaluable result.
-- [x] Exact unit-token matching only; no conversion, normalization, range interpretation or clinical scoring.
 - [x] Result explicitly states `clinical_rule_logic_executed=false`.
-- [x] Synthetic tests cover metadata gates, missing data, quality flags, exact units, value types, schema validation and non-echo of submitted values.
-- [x] GitHub API CI passed on latest head `045cdb5288346f274f64b95ba75c478791071095`: quality checks (Ruff format/lint, Mypy and pip-audit), SQLite (74 passed, 6 skipped), PostgreSQL restricted-role/RLS (80 passed) and Gitleaks. API CI run: `46290395083`; secret scan run: `46290395120`.
+- [x] Immutable `rule_pack_versions` persistence with tenant-scoped unique pack/version.
+- [x] PostgreSQL ENABLE/FORCE RLS with tenant policy; restricted app role has SELECT/INSERT only.
+- [x] Database triggers reject update/delete; version changes require a new immutable row.
+- [x] Draft-only repository method writes the manifest and audit event in one transaction.
+- [x] Secured API routes list and register draft metadata only; tenant-level clinical safety reviewer or administrator role is required, including the existing MFA policy.
+- [x] API rejects approved/non-draft submissions; duplicate version conflicts and denied actions are audited.
+- [x] No clinical evaluation endpoint or approval/activation route is exposed.
+- [x] GitHub Actions passed on code head `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c`: Ruff format/lint, Mypy, pip-audit; SQLite (83 passed, 9 skipped); PostgreSQL restricted-role/RLS (92 passed); Gitleaks. API CI run: `46291436346`; secret scan run: `46291436347`.
 
 ## Still required before M6 can be accepted
 
@@ -46,19 +48,19 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [ ] Boundary values, exception cases and output wording specified by the clinical reviewer.
 - [ ] No diagnosis, medication/titration, triage or treatment outputs outside the approved intended use.
 
-### Implementation and verification
+### Deterministic implementation and verification
 
-- [ ] Only the signed specification translated into typed deterministic Python modules.
-- [ ] Rule versions and effective dates recorded with each result.
+- [ ] Only the signed specification translated into executable typed deterministic Python rules.
+- [ ] Rule versions and effective dates recorded with each rule result.
 - [ ] Input snapshot, source versions and rule-pack hash can be reproduced for a result.
 - [ ] Unit handling and any approved conversions tested against clinician-approved mappings; no implicit conversions.
 - [ ] Unit, boundary, exclusion, missing-data and conflict cases have independent expected outputs signed off by the clinical reviewer.
 - [ ] LLM is technically unable to alter the deterministic rule result.
-- [ ] Rule activation, rollback and retirement controls are tested.
+- [ ] Rule approval, activation, rollback and retirement controls are tested through a trusted workflow.
 - [ ] No unresolved M6 acceptance defects.
 
 ## Current release decision
 
-**M6 is not complete and no clinical rule pack is active.** PR #15 only supplies reusable technical gates. The current `main` branch remains unchanged; the PR is open and unmerged. Clinical logic remains disabled until the M1/M2 dependencies and M6 clinical acceptance evidence exist.
+**M6 is not complete and no clinical rule pack is active.** PR #15 provides the technical registry and inactive input gate only. The API can create and list drafts, not approve, activate or evaluate clinical rules. The PR is open and unmerged; `main` remains unchanged. M6 clinical logic remains blocked by M1/M2 intended-use, source-rights and qualified clinical approval requirements.
 
-Do not convert the checklist's pending items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
+Do not convert pending checklist items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
