@@ -112,9 +112,12 @@ class RuleExpression(BaseModel):
         "less_than_or_equal",
     ]
     expected_value: str | int | float | bool | tuple[str | int | float | bool, ...] | None = None
+    unit_token: str | None = Field(default=None, min_length=1, max_length=80)
 
     @model_validator(mode="after")
     def validate_expected_value(self) -> "RuleExpression":
+        if self.unit_token is not None and self.unit_token != self.unit_token.strip():
+            raise ValueError("unit_token must be trimmed")
         numeric_operators = {
             "greater_than",
             "greater_than_or_equal",
@@ -204,12 +207,26 @@ class RulePackManifest(BaseModel):
         rule_ids = [rule.rule_id for rule in self.rules]
         if len(rule_ids) != len(set(rule_ids)):
             raise ValueError("rule_id values must be unique within a rule pack")
-        required_paths = {item.input_path for item in self.required_inputs}
+        required_inputs_by_path = {item.input_path: item for item in self.required_inputs}
         for rule in self.rules:
             for expression in (*rule.applicability, *rule.exclusions):
-                if expression.input_path not in required_paths:
+                requirement = required_inputs_by_path.get(expression.input_path)
+                if requirement is None:
                     raise ValueError(
                         "every rule expression input_path must be declared in required_inputs"
+                    )
+                if requirement.unit_path is not None:
+                    if expression.unit_token is None:
+                        raise ValueError(
+                            "expressions for unit-bearing inputs require an exact unit_token"
+                        )
+                    if expression.unit_token not in requirement.accepted_units:
+                        raise ValueError(
+                            "expression unit_token must appear in the input accepted_units"
+                        )
+                elif expression.unit_token is not None:
+                    raise ValueError(
+                        "unit_token cannot be set when the required input has no unit_path"
                     )
         return self
 
