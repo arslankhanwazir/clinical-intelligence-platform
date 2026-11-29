@@ -69,6 +69,7 @@ def upgrade() -> None:
             "length(manifest_sha256) = 64",
             name="ck_rule_pack_workflow_events_manifest_hash_length",
         ),
+        sa.CheckConstraint("sequence_no > 0", name="ck_rule_pack_workflow_events_positive_sequence_no"),
     )
     op.create_index(
         "ix_rule_pack_workflow_events_tenant_pack_time",
