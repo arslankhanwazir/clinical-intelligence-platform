@@ -89,7 +89,7 @@ def _source_body(source_id: str, *, effective_to: date | None = None) -> dict:
         "jurisdiction": "ZZ",
         "language": "en",
         "publication_date": today.isoformat(),
-        "effective_from": (effective_to - timedelta(days=30) if effective_to else today).isoformat(),
+        "effective_from": (\n            effective_to - timedelta(days=30) if effective_to else today\n        ).isoformat(),
         "effective_to": effective_to.isoformat() if effective_to else None,
         "review_due_date": (today + timedelta(days=90)).isoformat(),
         "licence": "Synthetic fixture only; not a third-party licence",
@@ -97,7 +97,7 @@ def _source_body(source_id: str, *, effective_to: date | None = None) -> dict:
     }
 
 
-def _create_source(client, tenant_id: str, source_id: str, *, effective_to: date | None = None) -> str:
+def _create_source(\n    client, tenant_id: str, source_id: str, *, effective_to: date | None = None\n) -> str:
     _set_actor(tenant_id, f"author-{source_id}", "tenant_admin")
     response = client.post(
         "/api/v1/evidence/sources",
@@ -122,7 +122,7 @@ def _rights_clear(client, tenant_id: str, source_version_id: str, subject: str) 
     assert response.status_code == 201, response.text
 
 
-def _upload_and_submit(client, tenant_id: str, source_version_id: str, tmp_path, monkeypatch) -> bytes:
+def _upload_and_submit(\n    client, tenant_id: str, source_version_id: str, tmp_path, monkeypatch\n) -> bytes:
     settings = SimpleNamespace(
         evidence_storage_dir=tmp_path,
         evidence_max_upload_bytes=2_000_000,
@@ -301,9 +301,7 @@ def test_withdrawn_expired_and_wrong_jurisdiction_sources_are_not_retrieved(
 
     # A source that is approved but beyond its effective end date is equally unavailable.
     expired_to = date.today() - timedelta(days=1)
-    expired_id = _create_source(
-        client, tenant_id, "synthetic.m7.expired", effective_to=expired_to
-    )
+    expired_id = _create_source(client, tenant_id, "synthetic.m7.expired", effective_to=expired_to)
     _rights_clear(client, tenant_id, expired_id, "rights-reviewer-expired")
     _upload_and_submit(client, tenant_id, expired_id, tmp_path, monkeypatch)
     _approve(client, tenant_id, expired_id)
