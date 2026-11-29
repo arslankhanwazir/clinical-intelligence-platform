@@ -441,12 +441,8 @@ async def test_verifier_recomputes_chunk_and_evidence_reference_hashes():
     replacement_ref = "f" * 64
     if replacement_ref == context.evidence[0].evidence_ref_id:
         replacement_ref = "e" * 64
-    tampered_reference = context.evidence[0].model_copy(
-        update={"evidence_ref_id": replacement_ref}
-    )
-    tampered_reference_context = context.model_copy(
-        update={"evidence": (tampered_reference,)}
-    )
+    tampered_reference = context.evidence[0].model_copy(update={"evidence_ref_id": replacement_ref})
+    tampered_reference_context = context.model_copy(update={"evidence": (tampered_reference,)})
     reference_result = await SynthesisCoordinator().create_draft(
         tampered_reference_context, provider
     )
