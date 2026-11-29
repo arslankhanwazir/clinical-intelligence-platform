@@ -166,6 +166,8 @@ def run_demo() -> dict[str, Any]:
         )
         actual = result.status
         expected = case["expected_status"]
+        if result.input_snapshot_sha256 is None:
+            raise ValueError(f"Non-canonical synthetic context in case {case_id}")
         case_results.append(
             {
                 "case_id": case_id,
@@ -174,7 +176,7 @@ def run_demo() -> dict[str, Any]:
                 "expected_status": expected,
                 "actual_status": actual,
                 "passed": actual == expected,
-                "input_sha256": _sha256(context),
+                "input_sha256": result.input_snapshot_sha256,
                 "result": result.model_dump(mode="json"),
             }
         )
