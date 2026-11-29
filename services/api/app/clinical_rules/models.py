@@ -46,6 +46,7 @@ class RulePackVersion(Base):
             name="valid_effective_window",
         ),
         CheckConstraint("length(manifest_sha256) = 64", name="manifest_hash_length"),
+        CheckConstraint("sequence_no > 0", name="positive_sequence_no"),
         Index(
             "ix_rule_pack_versions_tenant_pack",
             "tenant_id",
