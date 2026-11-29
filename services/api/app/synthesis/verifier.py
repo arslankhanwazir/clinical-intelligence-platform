@@ -2,8 +2,8 @@ from datetime import date
 import hashlib
 import json
 
+from app.synthesis.prompt import PROMPT_VERSION
 from app.synthesis.schemas import (
-    EvidenceSelection,
     FactQuality,
     ModelSelection,
     QuestionCode,
@@ -37,7 +37,7 @@ def sha256_json(value: object) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
-def _context_blockers(context: SynthesisContext) -> tuple[str, ...]:
+def context_blockers(context: SynthesisContext) -> tuple[str, ...]:
     reasons: list[str] = []
     if context.data_classification != "synthetic" or context.jurisdiction != "ZZ":
         reasons.append("non_synthetic_context_not_supported")
@@ -222,7 +222,7 @@ def abstain_result(
         "rule_results": context.rule_results,
         "clinician_questions": (),
         "model_name": model_name,
-        "prompt_version": "m8-extractive-evidence-selector/1.0.0",
+        "prompt_version": PROMPT_VERSION,
         "input_context_sha256": input_hash,
         "model_output_sha256": model_output_sha256,
         "verifier_version": VERIFIER_VERSION,
