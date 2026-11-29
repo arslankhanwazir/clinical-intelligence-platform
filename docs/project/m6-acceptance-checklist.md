@@ -53,12 +53,12 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 ### Deterministic implementation and verification
 
 - [ ] Only the signed specification translated into executable typed deterministic Python rules.
-- [ ] Rule versions and effective dates recorded with each rule result.
-- [ ] Input snapshot, source versions and rule-pack hash can be reproduced for a result.
+- [x] Generic rule-condition results carry the exact rule-pack ID/version/manifest hash, effective date window and evaluation date.
+- [x] Result provenance includes the exact source versions/locators, rule-pack hash and canonical input-snapshot fingerprint; raw values are not echoed.
 - [ ] Unit handling and any approved conversions tested against clinician-approved mappings; no implicit conversions.
 - [ ] Unit, boundary, exclusion, missing-data and conflict cases have independent expected outputs signed off by the clinical reviewer.
 - [ ] LLM is technically unable to alter the deterministic rule result.
-- [ ] Rule approval, activation, rollback and retirement controls are tested through a trusted workflow.
+- [x] Software transitions for submission, independent review, activation, replacement, rollback and retirement are tested with immutable history and audit. **External clinician credential/signature verification and source-rights proof remain open.**
 - [ ] No unresolved M6 acceptance defects.
 
 ## Current release decision
@@ -129,7 +129,7 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 
 ## Final engineering verification — 30 November 2026
 
-<badge>Engineering checks passed</badge>
+**Engineering checks passed.**
 
 - [x] Current M6 branch head `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40` verified.
 - [x] API CI `46302565802`: all three jobs passed.
