@@ -64,3 +64,40 @@ The M9 response type should also include the API's verification status/checks/re
 - No real patient data, clinical guidelines or third-party source material are included. This code/CI result is not a clinical validation, regulatory clearance, production approval or permission to use PHI.
 
 **M8 engineering and CI are verified on PR #20.** Local Ollama and actual-model adversarial runtime validation remain pending. PR #20 remains draft/open/unmerged.
+
+
+## Final M8 engineering close-out — 30 November 2026
+
+**Canonical code head:** `ee764aa61351d79b06be3ed474667619bb1ed7d6`, PR #20, branch `feature/m8-ai-synthesis-verifier-closeout`. This is a two-parent forward merge with final M7 head `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0`; PR base is the M7 branch.
+
+### Verified orchestration
+
+- [x] Server owns the allowlisted synthetic case and patient-context snapshot; client submits only `SYNTH-CASE-001`.
+- [x] M6 resolver loads one tenant-scoped active synthetic non-clinical pack and verifies its immutable manifest hash, complete event chain, separate authorised reviewer membership and exact approval event.
+- [x] Each M6 evidence reference is resolved against the tenant-scoped M7 source-version record. Source manifest digest, independent rights/clinical-review event chains, latest approved/rights-cleared state, effective/review dates and original stored PDF SHA-256 are checked.
+- [x] M6 evaluator executes the deterministic applicability/exclusion predicates and emits pack/version/hash, rule result/status, input snapshot fingerprint and approval-event ID/hash.
+- [x] M7 search verifies the source event chain and returns server-generated citations. M8 retains only citations matching the exact M6-bound source-version UUID, source ID/version, jurisdiction and document hash.
+- [x] M8 output is extractive-only: every factual claim must be a contiguous verbatim span from an exact verified support quote. Citation IDs include the immutable source-version ID and content/page/section hashes.
+- [x] The response carries patient-context snapshot SHA-256, M6 rule-pack and evaluation trace, M7 source lineage and citation location, verifier checks/reasons and abstention reasons.
+- [x] M6 rule results are not sent to Ollama; model output cannot modify/override deterministic rule results.
+- [x] Without a valid active synthetic M6 pack or matching approved M7 source, the workflow abstains before evidence/model calls.
+- [x] A full database-backed synthetic-only route test proves successful M6 → M7 → M8 integration using a test-only synthetic PDF, explicit synthetic rights/review events and a mocked local provider. The success fixture is non-clinical and does not assert a real licence, clinician approval or hypertension guidance.
+- [x] A route test proves no active M6 pack produces a blocked/abstained result and no M7 or model call.
+
+### Exact-head verification
+
+- **NORTHSTAR API CI:** [run 46324183021](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324183021) — all three jobs passed on `ee764aa61351d79b06be3ed474667619bb1ed7d6`.
+- SQLite: **205 passed, 17 skipped** (PostgreSQL-only tests).
+- PostgreSQL 16 restricted-role/RLS: **222 passed**.
+- Ruff format: 75 files already formatted; Ruff lint passed.
+- Mypy: no issues in 49 source files.
+- pip-audit: no known vulnerabilities.
+- Gitleaks [run 46324177788](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324177788): passed on the same head.
+
+### Runtime and external sign-off
+
+- [ ] Windows Ollama installation/model state and real local llama3.2:1b smoke test remain unverified; the workstation was not accessible from this session. No binary or model was installed/downloaded.
+- [ ] Actual-model synthetic injection/adversarial run remains pending; mock-provider CI is not a substitute.
+- [ ] Clinician-signed clinical rules, independent expected-output adjudication, source permissions, clinician credentials/signatures, institutional authority and legal/regulatory advice remain external blockers.
+
+**Final decision:** M8 engineering is frozen on the verified code head. This is not clinical approval, clinical validation, regulatory clearance, production authorization or permission to use PHI. PR #20 remains draft/open/unmerged. PRs #18 and #19 were not revived. M9 remains stopped for human review.
