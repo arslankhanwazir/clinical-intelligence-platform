@@ -36,7 +36,8 @@ def ingest_pdf_document(
         raise ValueError("PDF ingestion requires a rights-cleared source manifest")
     if manifest.review_state != EvidenceReviewState.APPROVED and not (
         allow_pending_review
-        and manifest.review_state in {
+        and manifest.review_state
+        in {
             EvidenceReviewState.DRAFT,
             EvidenceReviewState.IN_REVIEW,
         }
