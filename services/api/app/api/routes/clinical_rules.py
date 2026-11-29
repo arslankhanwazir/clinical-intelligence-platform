@@ -128,7 +128,10 @@ def _load_pack(db: Session, tenant_id: str, version_id: str) -> RulePackVersion:
         .with_for_update()
     )
     if pack is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rule-pack version not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Rule-pack version not found",
+        )
     return pack
 
 
@@ -268,6 +271,7 @@ def get_rule_pack_history(
 ):
     pack = _load_pack(db, tenant.tenant_id, version_id)
     events = list_workflow_events(db, tenant_id=tenant.tenant_id, pack_id=pack.id)
+    workflow_state = current_workflow_state(db, pack)
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -280,7 +284,7 @@ def get_rule_pack_history(
     )
     db.commit()
     return {
-        "workflow_state": current_workflow_state(db, pack),
+        "workflow_state": workflow_state,
         "events": [
             RulePackWorkflowEventResponse.model_validate(event).model_dump(mode="json")
             for event in events
@@ -298,8 +302,13 @@ def submit_rule_pack_for_review(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="submit", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="submit",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
 
 
@@ -313,8 +322,13 @@ def approve_rule_pack(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="approve", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="approve",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
 
 
@@ -328,8 +342,13 @@ def reject_rule_pack(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="reject", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="reject",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
 
 
@@ -343,8 +362,13 @@ def activate_rule_pack(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="activate", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="activate",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
 
 
@@ -358,8 +382,13 @@ def rollback_rule_pack(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="rollback", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="rollback",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
 
 
@@ -373,6 +402,11 @@ def retire_rule_pack(
     db: Session = Depends(get_tenant_db_session),
 ):
     return _run_transition(
-        action="retire", body=body, version_id=version_id,
-        request=request, tenant=tenant, principal=principal, db=db,
+        action="retire",
+        body=body,
+        version_id=version_id,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        db=db,
     )
