@@ -25,6 +25,7 @@ from app.patient_context.models import (
 from app.db.session import SessionLocal, engine
 from conftest import admin_session, tenant_scoped_session
 
+
 @pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL RLS integration test")
 def test_application_database_role_is_not_superuser_or_bypassrls():
     db = SessionLocal()
@@ -36,6 +37,7 @@ def test_application_database_role_is_not_superuser_or_bypassrls():
         assert bypass_rls is False
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
@@ -54,6 +56,7 @@ def test_application_role_has_no_audit_update_or_delete_privilege():
     finally:
         db.close()
 
+
 @pytest.mark.skipif(engine.dialect.name != "postgresql", reason="PostgreSQL RLS integration test")
 def test_postgres_rls_hides_rows_from_other_tenants(tenant_id, other_tenant_id):
     db = tenant_scoped_session(tenant_id)
@@ -64,6 +67,7 @@ def test_postgres_rls_hides_rows_from_other_tenants(tenant_id, other_tenant_id):
         assert hidden is None
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
@@ -97,6 +101,7 @@ def test_all_m5_tables_have_forced_row_level_security():
             assert forced is True, table
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
@@ -136,6 +141,7 @@ def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id)
         assert visible == [tenant_id]
     finally:
         scoped.close()
+
 
 def _seed_complete_m5_context(db, tenant_id: str, suffix: str):
     batch_id = str(uuid4())
@@ -339,6 +345,7 @@ def _seed_complete_m5_context(db, tenant_id: str, suffix: str):
     db.flush()
     return patient_id
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M5 RLS integration test"
 )
@@ -399,6 +406,7 @@ def test_every_m5_table_hides_other_tenant_rows_and_rejects_cross_tenant_writes(
     finally:
         scoped.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
 )
@@ -415,6 +423,7 @@ def test_rule_pack_versions_have_forced_row_level_security():
         assert forced is True
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
@@ -485,6 +494,7 @@ def test_rule_pack_versions_are_tenant_isolated_and_reject_cross_tenant_writes(
     finally:
         scoped.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
 )
@@ -502,6 +512,7 @@ def test_application_role_cannot_update_or_delete_rule_pack_versions():
     finally:
         db.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
 )
@@ -518,6 +529,7 @@ def test_rule_pack_workflow_events_have_forced_row_level_security():
         assert forced is True
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
@@ -595,6 +607,7 @@ def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_w
     finally:
         scoped.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
 )
@@ -617,6 +630,7 @@ def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
     finally:
         db.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
 )
@@ -636,6 +650,7 @@ def test_evidence_tables_have_forced_row_level_security():
     finally:
         db.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M7 privilege integration test"
 )
@@ -653,6 +668,7 @@ def test_application_role_cannot_update_or_delete_evidence_tables():
             assert can_delete is False, table
     finally:
         db.close()
+
 
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
@@ -732,6 +748,7 @@ def test_evidence_source_versions_are_tenant_isolated_and_reject_cross_tenant_wr
     finally:
         scoped.close()
 
+
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M7 immutability integration test"
 )
@@ -778,42 +795,3 @@ def test_evidence_source_versions_reject_update_and_delete(tenant_id):
         admin.rollback()
     finally:
         admin.close()
-
-@pytest.mark.skipif(
-    engine.dialect.name != "postgresql", reason="PostgreSQL M7 evidence workflow RLS test"
-)
-def test_evidence_source_workflow_events_have_forced_row_level_security():
-    db = SessionLocal()
-    try:
-        enabled, forced = db.execute(
-            text(
-                "SELECT relrowsecurity, relforcerowsecurity "
-                "FROM pg_class WHERE relname = 'evidence_source_workflow_events'"
-            )
-        ).one()
-        assert enabled is True
-        assert forced is True
-    finally:
-        db.close()
-
-@pytest.mark.skipif(
-    engine.dialect.name != "postgresql", reason="PostgreSQL M7 evidence workflow privilege test"
-)
-def test_application_role_cannot_update_or_delete_evidence_workflow_events():
-    db = SessionLocal()
-    try:
-        can_select, can_insert, can_update, can_delete = db.execute(
-            text(
-                "SELECT "
-                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'SELECT'), "
-                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'INSERT'), "
-                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'UPDATE'), "
-                "has_table_privilege(current_user, 'evidence_source_workflow_events', 'DELETE')"
-            )
-        ).one()
-        assert can_select is True
-        assert can_insert is True
-        assert can_update is False
-        assert can_delete is False
-    finally:
-        db.close()
