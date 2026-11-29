@@ -68,7 +68,7 @@
 
 - **Engineering:** M6's generic/synthetic rule engine, exact-unit input gating, immutable version registry, guarded two-person reviewer lifecycle, version/source/effective-date/input lineage, append-only audit and hash-linked workflow events are implemented. API CI `46302565802` and Gitleaks `46302565759` passed on head `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40`.
 - **Clinical exit:** still blocked. The approved plan requires a clinician-signed hypertension rule set and independent clinician adjudication of case-level expected results. M1 intended use, M2 source-rights and regulatory review, a verified clinical reviewer and signed expected outputs remain external requirements.
-- **Sequence:** M6 engineering is built but its external clinical exit remains blocked. M7 synthetic engineering is complete; M8 is next. Continue M8-M13 in the approved order using synthetic data and keep clinic outreach, advertising and LinkedIn promotion paused until the full build and external go/no-go gates.
+- **Sequence:** M6 engineering is built but its external clinical exit remains blocked. M7 synthetic engineering is complete. M8 synthetic engineering is complete on draft PR #19; M9 is next. Continue M9-M13 in the approved order using synthetic data and keep clinic outreach, advertising and LinkedIn promotion paused until the full build and external go/no-go gates.
 
 
 ## M7 implementation update — 30 November 2026
@@ -81,3 +81,13 @@
 - Added withdrawal and supersession states. Rejected, withdrawn, superseded, expired, not-yet-effective and overdue content does not appear in search.
 - Final CI at code head `ceb8c5f49235e5b03bbca8fea7513c706958c137`: API CI #483 passed; SQLite 153 passed/17 skipped (PostgreSQL-only tests); PostgreSQL 170 passed; Ruff format/lint, Mypy and pip-audit passed; Gitleaks Secret scan #545 passed.
 - No external clinical guideline, patient information, real licence or clinician approval has been ingested. Local filesystem storage, no malware scanning, no OCR, and no independent legal/clinical identity verification are not production-ready; deployment, backups, retention and security operations remain M11+ work.
+
+
+## M8 implementation and verification — 30 November 2026
+
+- **M8 synthetic engineering complete on draft PR #19; not merged.** The branch contains a disabled-by-default, development/test-only Ollama gateway; loopback-only provider transport; versioned prompt; structured synthetic request/output schemas; server-side M7 evidence retrieval; citation IDs bound to exact source version/page/section/chunk and hashes; deterministic verification of exact quotes, claim support, facts, quality flags and contradictions; prompt-injection output rejection; safe abstention; and metadata-only audit events.
+- Every generated claim must cite approved M7 evidence. The model receives no M6 rule results and has no tools, shell, remote network access, database write or EHR write-back.
+- Final verified PR head: `4993f710fd085c60f267dadf405c1b938dbd763c`. API CI run #547 (`46310931999`) passed: SQLite 184 passed/17 skipped; PostgreSQL 201 passed; Ruff format/lint, Mypy (47 source files) and pip-audit passed. Gitleaks Secret scan #658 (`46310931910`) passed.
+- **Remaining workstation validation:** the local Ollama model has not been verified as installed/available on the owner's Windows workstation. The live model smoke test and actual-model synthetic adversarial evaluation must be recorded separately. The gateway is disabled by default. No live model output or model-quality claim is made.
+- **M8 exit:** engineering tests passed; runtime evaluation remains open. No clinical use, patient data, external evidence ingestion or clinic pilot is authorized by this milestone. M1/M2/M6 external clinical, source-rights, legal/regulatory and institutional gates remain open.
+- **Next:** M9 frontend workspace, following PDF 03: responsive command center, synthetic patient timeline, encounter workspace, Evidence Ledger, AI draft/review surface and admin/security views. Use synthetic fixtures only.
