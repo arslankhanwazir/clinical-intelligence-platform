@@ -5,7 +5,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy import select, text
 
 from app.db.models import Tenant
-from app.clinical_rules.models import RulePackVersion
+from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -505,6 +505,123 @@ def test_application_role_cannot_update_or_delete_rule_pack_versions():
                 "has_table_privilege(current_user, 'rule_pack_versions', 'DELETE')"
             )
         ).one()
+        assert can_update is False
+        assert can_delete is False
+    finally:
+        db.close()
+
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
+)
+def test_rule_pack_workflow_events_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'rule_pack_workflow_events'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
+)
+def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    admin = admin_session()
+    pack_ids = {tenant_id: str(uuid4()), other_tenant_id: str(uuid4())}
+    try:
+        for current_tenant, pack_id in pack_ids.items():
+            admin.add(
+                RulePackVersion(
+                    id=pack_id,
+                    tenant_id=current_tenant,
+                    pack_id=f"synthetic.workflow-rls-{current_tenant[:8]}",
+                    version="0.1.0",
+                    jurisdiction="ZZ",
+                    care_pathway="synthetic-only",
+                    state="draft",
+                    manifest_sha256="e" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-test-author",
+                )
+            )
+            admin.flush()
+            admin.add(
+                RulePackWorkflowEvent(
+                    id=str(uuid4()),
+                    tenant_id=current_tenant,
+                    rule_pack_version_id=pack_id,
+                    sequence_no=1,
+                    event_type="submitted_for_review",
+                    from_state="draft",
+                    to_state="in_review",
+                    manifest_sha256="e" * 64,
+                    actor_sub="synthetic-test-reviewer",
+                )
+            )
+        admin.commit()
+    finally:
+        admin.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible_tenants = set(
+            scoped.scalars(select(RulePackWorkflowEvent.tenant_id)).all()
+        )
+        assert visible_tenants == {tenant_id}
+        hidden = scoped.scalar(
+            select(RulePackWorkflowEvent.id).where(
+                RulePackWorkflowEvent.tenant_id == other_tenant_id
+            )
+        )
+        assert hidden is None
+
+        scoped.add(
+            RulePackWorkflowEvent(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                rule_pack_version_id=pack_ids[other_tenant_id],
+                sequence_no=2,
+                event_type="approved",
+                from_state="in_review",
+                to_state="approved",
+                manifest_sha256="e" * 64,
+                actor_sub="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
+    db = SessionLocal()
+    try:
+        can_select, can_insert, can_update, can_delete = db.execute(
+            text(
+                "SELECT "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'SELECT'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'INSERT'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'UPDATE'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'DELETE')"
+            )
+        ).one()
+        assert can_select is True
+        assert can_insert is True
         assert can_update is False
         assert can_delete is False
     finally:
