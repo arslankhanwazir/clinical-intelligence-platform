@@ -121,7 +121,6 @@ def _load_pack(db: Session, tenant_id: str, version_id: str) -> RulePackVersion:
             RulePackVersion.tenant_id == tenant_id,
             RulePackVersion.id == version_id,
         )
-        .with_for_update()
     )
     if pack is None:
         raise HTTPException(
