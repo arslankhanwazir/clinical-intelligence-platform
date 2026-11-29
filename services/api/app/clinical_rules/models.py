@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     JSON,
     String,
@@ -75,6 +76,60 @@ class RulePackVersion(Base):
     manifest_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+
+
+class RulePackWorkflowEvent(Base):
+    """Append-only, tenant-scoped lifecycle event bound to an immutable manifest hash."""
+
+    __tablename__ = "rule_pack_workflow_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "rule_pack_version_id"],
+            ["rule_pack_versions.tenant_id", "rule_pack_versions.id"],
+            ondelete="CASCADE",
+            name="fk_rule_pack_workflow_events_tenant_pack",
+        ),
+        UniqueConstraint("tenant_id", "id", name="uq_rule_pack_workflow_events_tenant_id"),
+        CheckConstraint(
+            "event_type IN ("
+            "'submitted_for_review', 'approved', 'rejected', 'activated', "
+            "'deactivated_for_replacement', 'deactivated_for_rollback', 'rolled_back', 'retired'"
+            ")",
+            name="valid_event_type",
+        ),
+        CheckConstraint(
+            "from_state IN ('draft', 'in_review', 'approved', 'active', 'rejected', 'retired')",
+            name="valid_from_state",
+        ),
+        CheckConstraint(
+            "to_state IN ('draft', 'in_review', 'approved', 'active', 'rejected', 'retired')",
+            name="valid_to_state",
+        ),
+        CheckConstraint("length(manifest_sha256) = 64", name="manifest_hash_length"),
+        Index(
+            "ix_rule_pack_workflow_events_tenant_pack_time",
+            "tenant_id",
+            "rule_pack_version_id",
+            "occurred_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    rule_pack_version_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    from_state: Mapped[str] = mapped_column(String(20), nullable=False)
+    to_state: Mapped[str] = mapped_column(String(20), nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_sub: Mapped[str] = mapped_column(String(255), nullable=False)
+    approval_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=utc_now,
