@@ -278,7 +278,6 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
     ]
 
 
-
 def test_search_fails_closed_when_approval_history_hash_chain_is_invalid(
     client, tenant_id, tmp_path, monkeypatch
 ):
