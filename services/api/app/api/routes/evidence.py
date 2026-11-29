@@ -255,9 +255,13 @@ def record_source_rights_decision(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
     if latest and latest.state not in {"rights_rejected"}:
-        raise HTTPException(status_code=409, detail="Rights decision already recorded or review has advanced")
+        raise HTTPException(
+            status_code=409, detail="Rights decision already recorded or review has advanced"
+        )
     if source.created_by == principal.subject:
-        raise HTTPException(status_code=403, detail="The source author cannot review their own rights evidence")
+        raise HTTPException(
+            status_code=403, detail="The source author cannot review their own rights evidence"
+        )
 
     cleared = decision.decision == "cleared"
     event = append_source_workflow_event(
@@ -289,9 +293,13 @@ async def upload_evidence_pdf(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
     if latest is None or latest.state != "rights_cleared" or latest.rights_state != "cleared":
-        raise HTTPException(status_code=409, detail="A recorded rights-clearance decision is required before upload")
+        raise HTTPException(
+            status_code=409, detail="A recorded rights-clearance decision is required before upload"
+        )
     if _blob_or_none(db, tenant.tenant_id, source.id) is not None:
-        raise HTTPException(status_code=409, detail="This immutable source version already has a document")
+        raise HTTPException(
+            status_code=409, detail="This immutable source version already has a document"
+        )
 
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if content_type != "application/pdf":
@@ -301,7 +309,9 @@ async def upload_evidence_pdf(
     if raw_length:
         try:
             if int(raw_length) > settings.evidence_max_upload_bytes:
-                raise HTTPException(status_code=413, detail="Evidence PDF exceeds the configured size limit")
+                raise HTTPException(
+                    status_code=413, detail="Evidence PDF exceeds the configured size limit"
+                )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Invalid Content-Length header") from exc
 
@@ -310,7 +320,9 @@ async def upload_evidence_pdf(
     async for chunk in request.stream():
         total += len(chunk)
         if total > settings.evidence_max_upload_bytes:
-            raise HTTPException(status_code=413, detail="Evidence PDF exceeds the configured size limit")
+            raise HTTPException(
+                    status_code=413, detail="Evidence PDF exceeds the configured size limit"
+                )
         chunks.append(chunk)
     pdf_bytes = b"".join(chunks)
     if not pdf_bytes:
@@ -432,9 +444,13 @@ def download_evidence_pdf(
     if blob is None:
         raise HTTPException(status_code=404, detail="Original evidence document not found")
     try:
-        pdf_bytes = LocalEvidenceStorage(get_settings().evidence_storage_dir).read_pdf(blob.storage_key)
+        pdf_bytes = LocalEvidenceStorage(get_settings().evidence_storage_dir).read_pdf(
+            blob.storage_key
+        )
     except (OSError, ValueError) as exc:
-        raise HTTPException(status_code=503, detail="Original evidence document is unavailable") from exc
+        raise HTTPException(
+            status_code=503, detail="Original evidence document is unavailable"
+        ) from exc
     if sha256(pdf_bytes).hexdigest() != blob.content_sha256:
         raise HTTPException(status_code=503, detail="Original evidence integrity check failed")
     append_audit_event(
@@ -473,9 +489,14 @@ def submit_source_for_clinical_review(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
     if not verify_source_event_chain(prior_events):
-        raise HTTPException(status_code=409, detail="Evidence source review history failed integrity verification")
+        raise HTTPException(
+            status_code=409, detail="Evidence source review history failed integrity verification"
+        )
     if principal.subject in {source.created_by, latest.actor_sub}:
-        raise HTTPException(status_code=403, detail="Author and rights reviewer cannot submit the source as its independent reviewer")
+        raise HTTPException(
+                status_code=403,
+                detail="Author and rights reviewer cannot submit the source as its independent reviewer",
+            )
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
     section_count = db.scalar(
         select(func.count(EvidenceSection.id)).where(
@@ -484,7 +505,9 @@ def submit_source_for_clinical_review(
         )
     )
     if blob is None or not section_count:
-        raise HTTPException(status_code=409, detail="Upload and extract the original document before review")
+        raise HTTPException(
+            status_code=409, detail="Upload and extract the original document before review"
+        )
     event = append_source_workflow_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -518,7 +541,9 @@ def record_source_clinical_review(
     if latest is None or latest.state != "in_review" or latest.rights_state != "cleared":
         raise HTTPException(status_code=409, detail="Source is not awaiting clinical review")
     rights_reviewers = {
-        event.actor_sub for event in events if event.event_type in {"rights_cleared", "rights_rejected"}
+        event.actor_sub
+        for event in events
+        if event.event_type in {"rights_cleared", "rights_rejected"}
     }
     submitters = {event.actor_sub for event in events if event.event_type == "review_submitted"}
     if (
@@ -526,9 +551,14 @@ def record_source_clinical_review(
         or principal.subject in rights_reviewers
         or principal.subject in submitters
     ):
-        raise HTTPException(status_code=403, detail="Clinical approval requires a reviewer independent of author, rights reviewer and submitter")
+        raise HTTPException(
+            status_code=403,
+            detail="Clinical approval requires a reviewer independent of author, rights reviewer and submitter",
+        )
     if not verify_source_event_chain(events):
-        raise HTTPException(status_code=409, detail="Evidence source review history failed integrity verification")
+        raise HTTPException(
+            status_code=409, detail="Evidence source review history failed integrity verification"
+        )
     if _blob_or_none(db, tenant.tenant_id, source.id) is None:
         raise HTTPException(status_code=409, detail="Original evidence document is missing")
     target_state = "approved" if decision.decision == "approved" else "rejected"
@@ -559,9 +589,13 @@ def withdraw_evidence_source(
 ):
     _require_role(db, tenant, principal, _CLINICAL_REVIEWER_ROLES | {"tenant_admin"})
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
-    latest = latest_source_workflow_event(db, tenant_id=tenant.tenant_id, source_version_id=source.id)
+    latest = latest_source_workflow_event(
+        db, tenant_id=tenant.tenant_id, source_version_id=source.id
+    )
     if latest is None or latest.state not in {"approved", "in_review"}:
-        raise HTTPException(status_code=409, detail="Only reviewed or in-review sources may be withdrawn")
+        raise HTTPException(
+            status_code=409, detail="Only reviewed or in-review sources may be withdrawn"
+        )
     event = append_source_workflow_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -589,15 +623,23 @@ def supersede_evidence_source(
 ):
     _require_role(db, tenant, principal, _CLINICAL_REVIEWER_ROLES | {"tenant_admin"})
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
-    replacement = _source_or_404(db, tenant.tenant_id, decision.replacement_source_version_id)
+    replacement = _source_or_404(
+        db, tenant.tenant_id, decision.replacement_source_version_id
+    )
     if replacement.source_id != source.source_id or replacement.id == source.id:
-        raise HTTPException(status_code=422, detail="Replacement must be another version of the same source")
+        raise HTTPException(
+            status_code=422, detail="Replacement must be another version of the same source"
+        )
     latest_old = latest_source_workflow_event(db, tenant_id=tenant.tenant_id, source_version_id=source.id)
     latest_new = latest_source_workflow_event(db, tenant_id=tenant.tenant_id, source_version_id=replacement.id)
     if latest_old is None or latest_old.state != "approved":
-        raise HTTPException(status_code=409, detail="Only an approved source version can be superseded")
+        raise HTTPException(
+            status_code=409, detail="Only an approved source version can be superseded"
+        )
     if latest_new is None or latest_new.state != "approved" or latest_new.rights_state != "cleared":
-        raise HTTPException(status_code=409, detail="Replacement version must be independently approved")
+        raise HTTPException(
+            status_code=409, detail="Replacement version must be independently approved"
+        )
     event = append_source_workflow_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -642,7 +684,10 @@ def get_evidence_source_history(
     return {
         "source_version_id": source.id,
         "integrity_valid": integrity_valid,
-        "events": [EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json") for e in events],
+        "events": [
+            EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json")
+            for e in events
+        ],
     }
 
 
@@ -658,13 +703,17 @@ def search_approved_evidence(
 ):
     roles, _ = _effective_tenant_roles(db, tenant, principal)
     if not roles.intersection(_EVIDENCE_READER_ROLES):
-        raise HTTPException(status_code=403, detail="Evidence search is not permitted for this role")
+        raise HTTPException(
+            status_code=403, detail="Evidence search is not permitted for this role"
+        )
     as_of = date.today()
     terms = set(re.findall(r"[a-z0-9]+", q.casefold()))
     if not terms:
         return EvidenceLibrarySearchResult(
-            status="not_found", reason_codes=("query_has_no_searchable_terms",),
-            jurisdiction=jurisdiction, as_of=as_of,
+            status="not_found",
+            reason_codes=("query_has_no_searchable_terms",),
+            jurisdiction=jurisdiction,
+            as_of=as_of,
         )
 
     latest_sequence = (
@@ -699,8 +748,14 @@ def search_approved_evidence(
             EvidenceSourceVersion.jurisdiction == jurisdiction,
             EvidenceSourceWorkflowEvent.state == "approved",
             EvidenceSourceWorkflowEvent.rights_state == "cleared",
-            or_(EvidenceSourceVersion.effective_from.is_(None), EvidenceSourceVersion.effective_from <= as_of),
-            or_(EvidenceSourceVersion.effective_to.is_(None), EvidenceSourceVersion.effective_to >= as_of),
+            or_(
+                EvidenceSourceVersion.effective_from.is_(None),
+                EvidenceSourceVersion.effective_from <= as_of,
+            ),
+            or_(
+                EvidenceSourceVersion.effective_to.is_(None),
+                EvidenceSourceVersion.effective_to >= as_of,
+            ),
             EvidenceSourceVersion.review_due_date >= as_of,
         )
     )
@@ -734,13 +789,24 @@ def search_approved_evidence(
             text_terms = set(section.text.casefold().split())
             matched = terms.intersection(text_terms)
             if terms.issubset(text_terms):
-                matching.append((len(matched), section.page_number, section.section_locator, section.chunk_index, section, source, blob))
+                matching.append(
+                    (
+                        len(matched),
+                        section.page_number,
+                        section.section_locator,
+                        section.chunk_index,
+                        section,
+                        source,
+                        blob,
+                    )
+                )
         matching.sort(key=lambda item: (-item[0], item[1], item[2], item[3]))
         citations = [(item[4], item[5], item[6], item[0]) for item in matching[:limit]]
 
     # Rebuild output list separately so no mutable global state is used.
     evidence_citations = []
     from app.evidence.schemas import EvidenceCitation
+
     for section, source, blob, _score in citations:
         evidence_citations.append(
             EvidenceCitation(
