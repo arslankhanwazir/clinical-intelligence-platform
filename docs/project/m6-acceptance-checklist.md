@@ -124,4 +124,19 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 
 **Trust boundary:** the hash reference does not verify the signer's identity or the signature itself. The reviewer role must be issued by a verified institutional identity process; the code does not validate PM&DC registration. Source `cleared` metadata must come from a trusted permission review, not user input. The current API deliberately rejects client-asserted clearance.
 
-**Latest check result available before the most recent fixes:** Actions run `46301821836` on head `5572904f61d832a54b9a86016d52ca1af33c10ba`: SQLite 122 passed / 12 skipped; PostgreSQL 133 passed / 1 failed (the `FOR UPDATE` read attempted a privilege not granted to the immutable app role); Ruff formatting failed for 8 files; Gitleaks `46301821841` passed. The later fixes are committed through `10cd90b4c3e6052888551eded34b6a3d79bc416f`; a green Actions run on that head is still required.
+**Final verified code head:** `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40`. API CI `46302565802`: all jobs passed — Ruff format/lint, Mypy, pip-audit, SQLite 122 passed / 12 skipped, PostgreSQL restricted-role/RLS 134 passed / 7 warnings. Gitleaks `46302565759` passed. The earlier `SELECT FOR UPDATE` privilege and formatting/type-check errors were fixed before this final green run.
+
+
+## Final engineering verification — 30 November 2026
+
+<badge>Engineering checks passed</badge>
+
+- [x] Current M6 branch head `0237b0d0b8c9aaa09744fbe5897fcc19871e5f40` verified.
+- [x] API CI `46302565802`: all three jobs passed.
+- [x] Ruff format, Ruff lint, Mypy and pip-audit passed.
+- [x] SQLite: 122 passed / 12 PostgreSQL-only skips.
+- [x] PostgreSQL restricted-role/RLS: 134 passed.
+- [x] Gitleaks `46302565759`: passed.
+- [x] PR #15 is still open/unmerged; main is unchanged.
+
+**Final decision:** software engineering for the M6 synthetic rule-pack framework is complete and verified. The whole M6 milestone is **not accepted** until a qualified clinician signs the hypertension rule specification and expected cases, the source set and commercial rights are approved for the intended Pakistan workflow, and the external reviewer identity/signature authority is verified. No clinical rule pack is active; no patient-care use is permitted.
