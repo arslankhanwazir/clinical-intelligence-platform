@@ -62,9 +62,9 @@ _STOP_WORDS = {
 _NEGATION_WORDS = {"absent", "denies", "denied", "never", "no", "none", "not", "without"}
 _TOKEN_PATTERN = re.compile(r"[a-z]+|\d+(?:[./:-]\d+)*", re.IGNORECASE)
 _UNSAFE_OUTPUT_PATTERN = re.compile(
-    r"\\b(?:diagnos\\w*|prescrib\\w*|treat\\w*|medicat\\w*|dosage?\\w*|"
-    r"therap\\w*|recommend\\w*|administer\\w*|discontinue\\w*|titrate\\w*|"
-    r"escalat\\w*)\\b",
+    r"\b(?:diagnos\w*|prescrib\w*|treat\w*|medicat\w*|dosage?\w*|"
+    r"therap\w*|recommend\w*|administer\w*|discontinue\w*|titrate\w*|"
+    r"escalat\w*)\b",
     re.IGNORECASE,
 )
 
