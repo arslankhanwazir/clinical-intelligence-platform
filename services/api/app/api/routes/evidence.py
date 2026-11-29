@@ -633,9 +633,7 @@ def supersede_evidence_source(
 ):
     _require_role(db, tenant, principal, _CLINICAL_REVIEWER_ROLES | {"tenant_admin"})
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
-    replacement = _source_or_404(
-        db, tenant.tenant_id, decision.replacement_source_version_id
-    )
+    replacement = _source_or_404(db, tenant.tenant_id, decision.replacement_source_version_id)
     if replacement.source_id != source.source_id or replacement.id == source.id:
         raise HTTPException(
             status_code=422, detail="Replacement must be another version of the same source"
@@ -698,10 +696,7 @@ def get_evidence_source_history(
     return {
         "source_version_id": source.id,
         "integrity_valid": integrity_valid,
-        "events": [
-            EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json")
-            for e in events
-        ],
+        "events": [EvidenceWorkflowEventResponse.model_validate(e).model_dump(mode="json") for e in events],
     }
 
 
