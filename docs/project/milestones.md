@@ -47,3 +47,10 @@
 - **M2:** Project-team source-rights screening, remote clinician/legal contact preparation and the updated DRAP/MDB public-evidence screen are consolidated in PR #16. M2 remains blocked by clinical review, written commercial source rights, accepted hazard ratings and Pakistan-admitted legal/regulatory opinion.
 - **M6:** PR #15 now also blocks self-asserted clinician approvals and client-claimed source-rights clearance in draft registration. Latest code head `dfeba6b5c87de9933717c220b241e974f18a4648` passed API CI (SQLite 106 passed/9 skipped; PostgreSQL 115 passed; quality checks and Gitleaks passed). M6 clinical exit still depends on signed M1/M2 specifications and independent reviewer-approved expected outputs.
 - PR #15 and PR #16 are separate open feature branches; neither is merged to `main`. Do not begin M7 until M1, M2 and M6 exit evidence is complete.
+
+ 
+## Synthetic demonstration work across the remaining roadmap — 29 November 2026
+
+- **M6 engineering demonstration:** a nine-case, non-clinical runner now exercises applicability, exclusion, missing/quality-flagged inputs and exact-unit abstention with reproducible hashes. Verified on code head `5dbd7128442eab0aedf8f085fc96fdbb5d59859e`: SQLite 109 passed/9 skipped, PostgreSQL 118 passed, quality checks and Gitleaks passed. M6 clinical acceptance remains blocked by M1/M2 external evidence.
+- **M7 engineering started:** a separate stacked feature branch `feature/m7-evidence-provenance` implements a page-marked synthetic Markdown ingestion/retrieval pipeline with source/checksum/version/page/section lineage and review/rights/freshness gates. It does not ingest real guidelines or yet provide the persistent registry/API/PDF parsing. See its PR after CI review.
+- **Overall sequencing:** build the remaining software demonstrator using synthetic/original fixtures first, then approach clinics/reviewers/counsel with an honest working artifact. Do not claim the clinical/regulatory/pilot milestones are complete; keep patient use disabled.
