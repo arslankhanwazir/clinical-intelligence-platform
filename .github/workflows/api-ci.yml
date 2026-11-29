@@ -47,8 +47,8 @@ jobs:
     env:
       PYTHONPATH: services/api
       APP_ENV: test
-      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
       DATABASE_URL: sqlite:///./northstar_ci.sqlite3
+      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
 
     steps:
       - uses: actions/checkout@v6
@@ -87,8 +87,8 @@ jobs:
     env:
       PYTHONPATH: services/api
       APP_ENV: test
-      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
       DATABASE_URL: postgresql+psycopg://northstar_app:northstar_app_test@127.0.0.1:5432/northstar
+      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
       NORTHSTAR_TEST_ADMIN_DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/northstar
 
     steps:

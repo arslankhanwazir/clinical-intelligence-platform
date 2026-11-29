@@ -188,3 +188,14 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 **Superseding trust clarification:** earlier checklist entries that describe manifest rights-state metadata as an approval prerequisite are historical. The manifest cannot grant itself rights. M6 accepts an immutable M7 identity/hash pointer; the M8 server-side resolver obtains and verifies trusted M7 rights/review records before a pack can participate in integrated evaluation.
 
 **External acceptance remains open:** no clinician-signed hypertension specification, independently adjudicated clinical expected outputs, PM&DC credential/signature verification, real source permission evidence or institutional/legal/regulatory sign-off is present. No clinical rule pack is activated for patient care. M6 is engineering-verified only, not clinically approved.
+
+
+## Final PR #15 branch-head acceptance record — 30 November 2026
+
+- **Final PR #15 branch head:** `5904f236d965bc74bb0925bd344baff7d98894d7` (documentation-only close-out commit above code-bearing head `730adbc37c8ada927bca4576ea19c71225270f84`).
+- **API CI:** [run 46323767342](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323767342) passed on the exact branch head.
+- **SQLite:** 134 passed, 12 PostgreSQL-only skips.
+- **PostgreSQL 16 restricted-role/RLS:** 146 passed.
+- **Quality:** Ruff formatting/lint passed; Mypy reported no issues in 33 source files; pip-audit found no known vulnerabilities.
+- **Gitleaks:** [run 46323767298](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323767298) passed on the same branch head.
+- **PR state:** #15 remains open/unmerged, based on unchanged `main`.

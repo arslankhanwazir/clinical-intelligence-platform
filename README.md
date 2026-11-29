@@ -67,23 +67,66 @@ Use synthetic data only until all applicable clinical, regulatory, security, pri
 This record supersedes earlier interim milestone-status notes. PRs remain open/unmerged; no deployment or clinical use is authorized.
 
 - **M6:** verified code head `730adbc37c8ada927bca4576ea19c71225270f84`. [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487605) passed (SQLite 134 passed/12 skipped; PostgreSQL 146 passed; Ruff, Mypy, pip-audit passed). [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487627) passed. Rule approval binds the exact manifest hash; trusted evaluation requires server-resolved M7 source-version/document hashes and rights status.
-- **M7:** the close-out branch carries a forward merge of the M6 head. Download verifies the full source approval-event chain before returning the original PDF; citations include immutable M7 source-version IDs. The additional final download-acceptance cases are being verified on the updated M7 branch.
+- **M7:** the close-out branch carries a forward merge of the M6 head. Download verifies the full source approval-event chain before returning the original PDF; citations include immutable M7 source-version IDs. The final download-acceptance cases passed on PR #17 head `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0` (API CI `46324033072`; Gitleaks `46324033089`).
 - **M8:** canonical implementation is PR #20 only; `/api/v1/ai` is the single retained gateway. Integrated orchestration is synthetic-only, with M6 deterministic output isolated from the model and exact M7 source/document/page/section provenance. The final M8 code check and history scan are recorded in the canonical M8 acceptance checklist.
 - **External blockers:** clinician-signed rules and expected outcomes, real source rights/permissions, clinician and institutional authority verification, and clinical/legal/regulatory approvals remain external. The live Windows Ollama model smoke test has not been performed; no model was installed or downloaded as part of this close-out.
 
 
 ## Final M7 evidence-download close-out — 30 November 2026
 
-**M7 verified combined branch head:** `6f8ad97434c48b9692f8580ea185f435ccaec592` (two-parent forward merge from final M6 docs/code plus M7 evidence-download tests).
+**M7 verified final PR #17 branch head:** `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0` (two-parent forward merge from final M6 docs/code plus M7 evidence-download tests).
 
-- **API CI:** [run 46323831521](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831521) passed all three jobs on the exact M7 head.
+- **API CI:** [run 46324033072](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033072) passed all three jobs on the exact M7 head.
 - **SQLite:** 173 passed, 17 PostgreSQL-only skips.
 - **PostgreSQL 16 restricted-role/RLS:** 190 passed.
 - **Quality:** Ruff format (65 files), Ruff lint, Mypy (40 files) and pip-audit (no known vulnerabilities) passed.
-- **Gitleaks:** [run 46323831520](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831520) passed.
+- **Gitleaks:** [run 46324033089](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033089) passed.
 - **Download tests:** successful approved-clinician download; successful rights-cleared staged-document download for tenant administrator/reviewer; tampered historical event, broken previous-event hash, altered latest approval event, missing rights and cross-tenant denial. Every integrity/authorization failure returns no PDF bytes.
 - **Citation lineage:** server-produced citation includes immutable M7 source-version UUID and original-document SHA-256 plus page/section/chunk hashes.
 
 The M6 code head remains `730adbc37c8ada927bca4576ea19c71225270f84`; its code CI and Gitleaks runs are linked in the M6 acceptance checklist. M6 documentation head `5904f236d965bc74bb0925bd344baff7d98894d7` also passed API CI run `46323767342`.
 
 **External restrictions:** no real source permissions, rights-holder authority, PM&DC registration, clinician signature or institutional approval has been independently verified. M7 remains synthetic engineering only.
+
+
+## Final M6–M8 engineering close-out — 30 November 2026
+
+This is the final engineering verification record for the milestone stack. The PR order remains **#15 → #17 → #20**. All three PRs are open/unmerged; `main` is unchanged. PRs #18 and #19 were not revived.
+
+### M6 — rule gating and approval
+
+- **PR #15 branch head:** `5904f236d965bc74bb0925bd344baff7d98894d7` (documentation-only head; M6 code-bearing head `730adbc37c8ada927bca4576ea19c71225270f84`).
+- **API CI:** [run 46323767342](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323767342) passed on the final PR branch head. SQLite 134 passed/12 skipped; PostgreSQL 16 restricted-role/RLS 146 passed; Ruff/Mypy/pip-audit passed.
+- **Gitleaks:** [run 46323767298](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323767298) passed on the same branch head.
+- Approval events bind to the exact immutable manifest hash; reviewer membership and author/reviewer separation are enforced; complete event-chain integrity is checked. M6 source references require exact M7 version IDs and document SHA-256. Applicability/exclusion expressions execute the eight declared generic operators.
+
+### M7 — evidence provenance and download integrity
+
+- **PR #17 final branch head:** `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0`.
+- **API CI:** [run 46324033072](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033072) passed on the exact head. SQLite 173 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 190 passed; Ruff/Mypy/pip-audit passed.
+- **Gitleaks:** [run 46324033089](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033089) passed on the same head.
+- PDF downloads verify the complete approval-event hash chain before bytes are read/returned. Successful approved-clinician and authorised staged-reviewer/admin downloads are tested. Tampered history, broken previous hash, altered latest event, uncleared rights and cross-tenant access all fail closed with no PDF bytes. Citations carry exact immutable source-version ID and document/chunk/page/section lineage.
+
+### M8 — canonical synthetic orchestration and extractive verifier
+
+- **Canonical PR #20 code head:** `ee764aa61351d79b06be3ed474667619bb1ed7d6` (forward merge of final M7 head; M7 is the second parent).
+- **API CI:** [run 46324183021](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324183021) passed all jobs on the exact head. SQLite 205 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 222 passed; Ruff format/lint, Mypy (49 source files) and pip-audit passed.
+- **Gitleaks:** [run 46324177788](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324177788) passed on the same head.
+- Orchestration is server-owned synthetic case → trusted M6 evaluation → M7 exact-version evidence retrieval → extractive structured draft → deterministic output verification → review-ready synthetic draft or abstention.
+- The response carries patient-context snapshot SHA-256, M6 rule-pack/version/manifest hash, result code/status, approval-event ID/hash, M7 source-version/document hash/jurisdiction/locator and citation page/section/chunk hashes.
+- M6 deterministic rule results are not included in model input and cannot be changed by the model. A missing/invalid approved synthetic pack or exact M7 source blocks before model inference. The successful integration test uses only test-only synthetic non-clinical fixtures and a mocked local-provider response; it is not clinical guidance or real clinician approval.
+
+### Remaining external and workstation gates
+
+No clinician-signed hypertension rule specification, independent clinical expected-output adjudication, PM&DC credential/signature verification, real source-rights evidence, rights-holder authority or institutional/legal/regulatory approval exists. No PHI or clinical source material is present. No clinical use is authorized.
+
+The live Ollama smoke test on the Windows workstation was **not run** because this session had GitHub repository/CI access but no access to the Windows workstation. No Ollama binary/model was installed or downloaded. Ollama remains loopback-only, synthetic-only and disabled by default.
+
+**Final scope:** M6–M8 software engineering and GitHub CI are verified. This is an engineering freeze, not clinical approval, regulatory clearance, production readiness or permission to process patient data.
+
+
+### Final PR #20 branch-head verification (documentation-only tail)
+
+- **Final PR #20 branch head:** `7ca157e5dd2314bebf83b520f8162024a0ccc854`. This documentation-only commit follows code-bearing M8 merge head `ee764aa61351d79b06be3ed474667619bb1ed7d6`; it changes only the README and M6/M7 acceptance records and does not change M8 runtime code, tests or workflow configuration.
+- **API CI on the exact final branch head:** [run 46324546391](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546391) passed all jobs — SQLite 205 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 222 passed; Ruff format/lint, Mypy (49 source files) and pip-audit passed.
+- **Gitleaks on the exact final branch head:** [run 46324546382](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546382) passed.
