@@ -6,12 +6,7 @@ from pydantic import ValidationError
 from app.synthesis.prompt import PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
 from app.synthesis.provider import ModelProvider, ModelProviderError
 from app.synthesis.schemas import ModelSelection, SynthesisContext, SynthesisDraftResult
-from app.synthesis.verifier import (
-    abstain_result,
-    canonical_json,
-    sha256_json,
-    verify_and_render,
-)
+from app.synthesis.verifier import abstain_result, context_blockers, sha256_json, verify_and_render
 
 
 class SynthesisCoordinator:
@@ -23,9 +18,7 @@ class SynthesisCoordinator:
         provider: ModelProvider,
     ) -> SynthesisDraftResult:
         input_hash = sha256_json(context.model_dump(mode="json"))
-        from app.synthesis.verifier import _context_blockers
-
-        blockers = _context_blockers(context)
+        blockers = context_blockers(context)
         if blockers:
             return abstain_result(
                 context,
