@@ -59,6 +59,7 @@ class OllamaChatProvider:
     """Local-only Ollama adapter; never enables tools, streaming or remote hosts."""
 
     provider_name = "ollama"
+    max_response_chars = 24_000
 
     def __init__(
         self,
@@ -153,6 +154,8 @@ class OllamaChatProvider:
         actual_model = payload.get("model") if isinstance(payload, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise ModelProviderError("Local Ollama returned an empty model response")
+        if len(content) > self.max_response_chars:
+            raise ModelProviderError("Local Ollama response exceeded the configured safety limit")
         if actual_model is not None and actual_model != self.model:
             raise ModelProviderError("Local Ollama returned an unexpected model identifier")
         return ProviderCompletion(
