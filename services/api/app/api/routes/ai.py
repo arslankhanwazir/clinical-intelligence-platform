@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import text
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -50,6 +51,13 @@ def _record_draft_audit(
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
 ) -> None:
+    # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
+    # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+            {"tenant_id": tenant.tenant_id},
+        )
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,

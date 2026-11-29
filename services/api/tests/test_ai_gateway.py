@@ -584,6 +584,7 @@ def test_public_submission_rejects_client_owned_facts_and_query():
     else:
         raise AssertionError("Caller-supplied facts and query must be rejected")
 
+
 def test_draft_abstains_when_no_active_m6_synthetic_rule_pack_exists(
     client, tenant_id, monkeypatch
 ):
