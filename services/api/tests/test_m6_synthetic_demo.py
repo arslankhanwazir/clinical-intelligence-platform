@@ -12,8 +12,7 @@ def test_m6_synthetic_demo_matches_every_declared_case():
     assert all(case["passed"] for case in report["cases"])
     assert all(case["result"]["clinical_rule_logic_executed"] is False for case in report["cases"])
     assert all(
-        case["result"]["clinical_recommendation_generated"] is False
-        for case in report["cases"]
+        case["result"]["clinical_recommendation_generated"] is False for case in report["cases"]
     )
 
 
