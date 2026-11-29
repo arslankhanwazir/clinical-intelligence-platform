@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.ai_gateway.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_payload, payload_as_json
 from app.ai_gateway.providers import ModelProvider, OllamaChatProvider
 from app.ai_gateway.schemas import (
@@ -31,14 +33,10 @@ def get_provider(settings: Settings) -> ModelProvider:
 def build_generation_input(
     request: SyntheticDraftRequest,
     citations: tuple[EvidenceCitation, ...],
-) -> tuple[str, dict[str, object]]:
+) -> tuple[str, str, dict[str, Any]]:
     citation_ids = tuple(evidence_citation_id(item) for item in citations)
     payload = build_user_payload(request, citations, citation_ids)
-    return SYSTEM_PROMPT, {
-        "prompt_version": PROMPT_VERSION,
-        "user_payload": payload_as_json(payload),
-        "output_schema": ModelDraftOutput.model_json_schema(),
-    }
+    return SYSTEM_PROMPT, payload_as_json(payload), ModelDraftOutput.model_json_schema()
 
 
 def _verified_claims(
