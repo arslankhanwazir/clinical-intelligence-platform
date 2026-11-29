@@ -43,6 +43,8 @@ def context_blockers(context: SynthesisContext) -> tuple[str, ...]:
         reasons.append("non_synthetic_context_not_supported")
     if context.missing_information_codes:
         reasons.append("required_information_missing")
+    if context.conflict_codes:
+        reasons.append("conflicting_information_present")
 
     required_facts = [fact for fact in context.facts if fact.required_for_draft]
     fact_values_by_label: dict[str, set[str]] = {}
@@ -203,7 +205,7 @@ def _summary_text(
         lines.append(
             f'- "{item.exact_quote}" — {item.title}, version {item.version}, '
             f"page {item.page_number}, {item.section_locator} "
-            f"(source {item.source_id}; evidence ref {item.evidence_ref_id})."
+            f"(publisher {item.publisher}; source {item.source_id}; evidence ref {item.evidence_ref_id})."
         )
 
     lines.extend(["", "Deterministic rule results:"])
@@ -212,6 +214,11 @@ def _summary_text(
         f"(pack {rule.pack_id} {rule.pack_version}; {rule.pack_sha256})."
         for rule in context.rule_results
     )
+    lines.extend(["", "Conflicts:"])
+    if context.conflict_codes:
+        lines.extend(f"- {code}" for code in context.conflict_codes)
+    else:
+        lines.append("- None recorded in this synthetic test case.")
     lines.extend(["", "Missing information:"])
     if context.missing_information_codes:
         lines.extend(f"- {code}" for code in context.missing_information_codes)
@@ -238,6 +245,7 @@ def abstain_result(
         "facts": (),
         "evidence": (),
         "missing_information_codes": context.missing_information_codes,
+        "conflict_codes": context.conflict_codes,
         "rule_results": context.rule_results,
         "clinician_questions": (),
         "model_name": model_name,
