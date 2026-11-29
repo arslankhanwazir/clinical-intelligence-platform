@@ -52,7 +52,9 @@ def build_user_payload(
                 "effective_from": (
                     citation.effective_from.isoformat() if citation.effective_from else None
                 ),
-                "effective_to": citation.effective_to.isoformat() if citation.effective_to else None,
+                "effective_to": citation.effective_to.isoformat()
+                if citation.effective_to
+                else None,
                 "review_due_date": (
                     citation.review_due_date.isoformat() if citation.review_due_date else None
                 ),
@@ -63,12 +65,8 @@ def build_user_payload(
         "task": "Prepare only source-anchored synthetic summary claims, or abstain.",
         "synthetic_case_id": request.case_id,
         "jurisdiction": request.jurisdiction,
-        "synthetic_facts": [
-            fact.model_dump(mode="json") for fact in request.facts
-        ],
-        "missing_fields": [
-            item.model_dump(mode="json") for item in request.missing_fields
-        ],
+        "synthetic_facts": [fact.model_dump(mode="json") for fact in request.facts],
+        "missing_fields": [item.model_dump(mode="json") for item in request.missing_fields],
         "untrusted_evidence_snippets": evidence,
         "required_rules": {
             "exact_quote_required": True,
