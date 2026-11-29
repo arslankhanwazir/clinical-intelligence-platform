@@ -1,11 +1,13 @@
 import pytest
+from datetime import date
 from uuid import uuid4
 
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text, update
 
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
+from app.evidence.models import EvidenceSourceVersion
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -627,3 +629,169 @@ def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
         assert can_delete is False
     finally:
         db.close()
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
+)
+def test_evidence_tables_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        for table in ("evidence_source_versions", "evidence_sections"):
+            enabled, forced = db.execute(
+                text(
+                    "SELECT relrowsecurity, relforcerowsecurity "
+                    "FROM pg_class WHERE relname = :table_name"
+                ),
+                {"table_name": table},
+            ).one()
+            assert enabled is True, table
+            assert forced is True, table
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_evidence_tables():
+    db = SessionLocal()
+    try:
+        for table in ("evidence_source_versions", "evidence_sections"):
+            can_update, can_delete = db.execute(
+                text(
+                    f"SELECT has_table_privilege(current_user, '{table}', 'UPDATE'), "
+                    f"has_table_privilege(current_user, '{table}', 'DELETE')"
+                )
+            ).one()
+            assert can_update is False, table
+            assert can_delete is False, table
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
+)
+def test_evidence_source_versions_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    db = admin_session()
+    try:
+        for current_tenant, suffix in ((tenant_id, "a"), (other_tenant_id, "b")):
+            db.add(
+                EvidenceSourceVersion(
+                    id=str(uuid4()),
+                    tenant_id=current_tenant,
+                    source_id=f"synthetic.source-{suffix}",
+                    version="1.0",
+                    publisher="Synthetic",
+                    title="Synthetic RLS fixture",
+                    jurisdiction="ZZ",
+                    language="en",
+                    publication_date=date(2026, 11, 29),
+                    effective_from=None,
+                    effective_to=None,
+                    review_due_date=date(2027, 1, 31),
+                    licence="Fixture only",
+                    source_locator="fixture://rls",
+                    rights_state="unreviewed",
+                    review_state="draft",
+                    document_sha256=None,
+                    manifest_sha256=suffix * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-test",
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible = scoped.scalars(select(EvidenceSourceVersion.tenant_id)).all()
+        assert set(visible) == {tenant_id}
+        hidden = scoped.scalar(
+            select(EvidenceSourceVersion.id).where(
+                EvidenceSourceVersion.tenant_id == other_tenant_id
+            )
+        )
+        assert hidden is None
+
+        scoped.add(
+            EvidenceSourceVersion(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                source_id="synthetic.cross-tenant-attempt",
+                version="1.0",
+                publisher="Synthetic",
+                title="Cross-tenant attempt",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://cross-tenant",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="c" * 64,
+                manifest_json={"synthetic": True},
+                created_by="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 immutability integration test"
+)
+def test_evidence_source_versions_reject_update_and_delete(tenant_id):
+    admin = admin_session()
+    row_id = str(uuid4())
+    try:
+        admin.add(
+            EvidenceSourceVersion(
+                id=row_id,
+                tenant_id=tenant_id,
+                source_id="synthetic.immutable-evidence",
+                version="1.0",
+                publisher="Synthetic",
+                title="Immutable fixture",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://immutable",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="d" * 64,
+                manifest_json={"synthetic": True},
+                created_by="synthetic-test",
+            )
+        )
+        admin.commit()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                update(EvidenceSourceVersion)
+                .where(EvidenceSourceVersion.id == row_id)
+                .values(review_state="approved")
+            )
+            admin.commit()
+        admin.rollback()
+        with pytest.raises(DBAPIError):
+            admin.execute(delete(EvidenceSourceVersion).where(EvidenceSourceVersion.id == row_id))
+            admin.commit()
+        admin.rollback()
+    finally:
+        admin.close()
+
