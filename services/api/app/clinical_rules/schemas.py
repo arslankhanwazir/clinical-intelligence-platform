@@ -271,6 +271,7 @@ class RulePackWorkflowEventResponse(BaseModel):
 
     id: str
     rule_pack_version_id: str
+    sequence_no: int
     event_type: str
     from_state: str
     to_state: str
