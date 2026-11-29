@@ -46,7 +46,7 @@
 - **M1:** Product-owner-controlled drafting and decisions remain complete. A remote-only site workflow discovery protocol, named public reviewer/department routes and PM&DC verification procedure are now consolidated in PR #16. M1 remains blocked at the external clinic workflow and clinician-signature exit gate.
 - **M2:** Project-team source-rights screening, remote clinician/legal contact preparation and the updated DRAP/MDB public-evidence screen are consolidated in PR #16. M2 remains blocked by clinical review, written commercial source rights, accepted hazard ratings and Pakistan-admitted legal/regulatory opinion.
 - **M6:** PR #15 now also blocks self-asserted clinician approvals and client-claimed source-rights clearance in draft registration. Latest code head `dfeba6b5c87de9933717c220b241e974f18a4648` passed API CI (SQLite 106 passed/9 skipped; PostgreSQL 115 passed; quality checks and Gitleaks passed). M6 clinical exit still depends on signed M1/M2 specifications and independent reviewer-approved expected outputs.
-- PR #15 and PR #16 are separate open feature branches; neither is merged to `main`. Do not begin M7 until M1, M2 and M6 exit evidence is complete.
+- PR #15 and PR #16 are separate open feature branches; neither is merged to `main`. Continue M7-M12 synthetic engineering against the approved plans while M1/M2/M6 external gates remain open. Do not ingest real clinical sources or use real patient data until those external gates are independently closed.
 
  
 ## Synthetic demonstration work across the remaining roadmap — 29 November 2026
@@ -60,7 +60,7 @@
 
 - PR #15 now includes result provenance and the governed immutable review lifecycle, including approval/rejection, activation, replacement, rollback and retirement, with a per-version event hash chain.
 - The latest pre-fix Actions run is recorded in the M6 checklist. SQLite passed 122 tests; PostgreSQL had one privilege failure from `SELECT FOR UPDATE` on an immutable, non-updatable table; Ruff identified eight formatting files. Those code issues have been corrected on the M6 branch; do not mark the current commit verified until the fresh CI run is green.
-- **M7 verification:** PR #17 is based on M6 head aae1353fd848580ba3c287e67b0c678d1cbc149d; migrations run M6 0008 → M7 0009 → 0010 → 0011. At code head b0f8e97821a78703afb1a1227f1e5f9175b00f54, GitHub API CI runs #411 and #412 passed; SQLite 152 passed/17 skipped, PostgreSQL 169 passed, Ruff/Mypy/pip-audit passed, and Gitleaks passed. PR #17 remains open/unmerged. This is engineering acceptance, not clinical approval.
+- **M7 verification:** PR #17 is based on M6 head aae1353fd848580ba3c287e67b0c678d1cbc149d; migrations run M6 0008 → M7 0009 → 0010 → 0011. At code head `ceb8c5f49235e5b03bbca8fea7513c706958c137`, API CI run #483 (`46308596850`) passed all jobs; SQLite 153 passed/17 skipped, PostgreSQL 170 passed, Ruff/Mypy/pip-audit passed, and Gitleaks Secret scan #545 (`46308596843`) passed. PR #17 remains open/unmerged. This is engineering acceptance, not clinical approval.
 - The M6 clinical exit remains blocked because the project has no verified clinician-signed hypertension specification, approved commercial-use source set or independent clinician-adjudicated expected outputs. No clinic outreach or marketing starts before the approved milestone build is finished.
 
 
@@ -79,5 +79,5 @@
 - Added bounded application/pdf request streaming, text-only PDF parsing, page-number retention, original/chunk hashes, tenant-isolated local storage, access-controlled original download and stored-byte hash verification. Blank/image-only or malformed pages are rejected; no OCR is attempted.
 - Added PostgreSQL GIN full-text search with SQLite all-term fallback. Retrieval requires the latest event to be approved and rights-cleared, jurisdiction match, active effective dates and a current review date. Results include exact source ID/version/page/section and original/chunk hashes.
 - Added withdrawal and supersession states. Rejected, withdrawn, superseded, expired, not-yet-effective and overdue content does not appear in search.
-- Final CI at code head `b0f8e97821a78703afb1a1227f1e5f9175b00f54`: SQLite 152 passed/17 skipped; PostgreSQL 169 passed; Ruff, Mypy and pip-audit passed; Gitleaks passed. CI runs #411 and #412 both passed. The 17 SQLite skips are PostgreSQL-only checks.
+- Final CI at code head `ceb8c5f49235e5b03bbca8fea7513c706958c137`: API CI #483 passed; SQLite 153 passed/17 skipped (PostgreSQL-only tests); PostgreSQL 170 passed; Ruff format/lint, Mypy and pip-audit passed; Gitleaks Secret scan #545 passed.
 - No external clinical guideline, patient information, real licence or clinician approval has been ingested. Local filesystem storage, no malware scanning, no OCR, and no independent legal/clinical identity verification are not production-ready; deployment, backups, retention and security operations remain M11+ work.
