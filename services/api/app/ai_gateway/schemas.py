@@ -67,8 +67,8 @@ class DraftClaim(SyntheticContract):
 
     @model_validator(mode="after")
     def require_support(self) -> "DraftClaim":
-        if not self.fact_support and not self.evidence_support:
-            raise ValueError("every draft claim requires at least one fact or evidence support")
+        if not self.evidence_support:
+            raise ValueError("every draft claim requires at least one approved evidence citation")
         fact_ids = [item.fact_id for item in self.fact_support]
         evidence_ids = [item.citation_id for item in self.evidence_support]
         if len(fact_ids) != len(set(fact_ids)) or len(evidence_ids) != len(set(evidence_ids)):
