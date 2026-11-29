@@ -7,7 +7,7 @@ from sqlalchemy import delete, select, text, update
 
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
-from app.evidence.models import EvidenceSourceVersion, EvidenceSourceWorkflowEvent
+from app.evidence.models import EvidenceSourceVersion
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
