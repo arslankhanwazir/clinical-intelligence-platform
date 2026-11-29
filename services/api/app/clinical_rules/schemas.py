@@ -89,6 +89,89 @@ class RequiredInput(BaseModel):
         return self
 
 
+class RuleExpression(BaseModel):
+    """Typed, unit-agnostic comparison contract for a future reviewed rule."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    expression_id: str = Field(min_length=1, max_length=120)
+    input_path: str = Field(
+        min_length=1,
+        max_length=240,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$",
+    )
+    operator: Literal[
+        "equals",
+        "not_equals",
+        "one_of",
+        "not_one_of",
+        "greater_than",
+        "greater_than_or_equal",
+        "less_than",
+        "less_than_or_equal",
+    ]
+    expected_value: (
+        str | int | float | bool | tuple[str | int | float | bool, ...] | None
+    ) = None
+
+    @model_validator(mode="after")
+    def validate_expected_value(self) -> "RuleExpression":
+        numeric_operators = {
+            "greater_than",
+            "greater_than_or_equal",
+            "less_than",
+            "less_than_or_equal",
+        }
+        membership_operators = {"one_of", "not_one_of"}
+
+        if self.operator in numeric_operators:
+            if (
+                isinstance(self.expected_value, bool)
+                or not isinstance(self.expected_value, (int, float))
+                or (
+                    isinstance(self.expected_value, float)
+                    and not math.isfinite(self.expected_value)
+                )
+            ):
+                raise ValueError("numeric comparisons require a finite numeric expected_value")
+            return self
+
+        if self.operator in membership_operators:
+            if not isinstance(self.expected_value, tuple) or not self.expected_value:
+                raise ValueError("membership comparisons require a non-empty tuple")
+            if any(
+                isinstance(value, float) and not math.isfinite(value)
+                for value in self.expected_value
+            ):
+                raise ValueError("membership values must be finite")
+            typed_values = {(type(value).__name__, str(value)) for value in self.expected_value}
+            if len(typed_values) != len(self.expected_value):
+                raise ValueError("membership values must be unique")
+            return self
+
+        if self.expected_value is None or isinstance(self.expected_value, tuple):
+            raise ValueError("equality comparisons require one scalar expected_value")
+        if isinstance(self.expected_value, float) and not math.isfinite(self.expected_value):
+            raise ValueError("expected_value must be finite")
+        return self
+
+
+class RuleDefinition(BaseModel):
+    """Declarative conditions; result_code is a neutral identifier, not a clinical instruction."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rule_id: str = Field(min_length=1, max_length=120)
+    description: str = Field(min_length=1, max_length=500)
+    result_code: str = Field(
+        min_length=2,
+        max_length=120,
+        pattern=r"^[a-z][a-z0-9_.-]+$",
+    )
+    applicability: tuple[RuleExpression, ...] = Field(default=(), max_length=30)
+    exclusions: tuple[RuleExpression, ...] = Field(default=(), max_length=30)
+
+
 class RulePackManifest(BaseModel):
     """Versioned metadata envelope for a future governed rule pack."""
 
@@ -109,6 +192,7 @@ class RulePackManifest(BaseModel):
     evidence_sources: tuple[EvidenceSourceReference, ...] = ()
     approvals: tuple[ApprovalRecord, ...] = ()
     required_inputs: tuple[RequiredInput, ...] = ()
+    rules: tuple[RuleDefinition, ...] = Field(default=(), max_length=200)
 
     @model_validator(mode="after")
     def validate_effective_window(self) -> "RulePackManifest":
@@ -118,6 +202,16 @@ class RulePackManifest(BaseModel):
             and self.effective_to < self.effective_from
         ):
             raise ValueError("effective_to must be on or after effective_from")
+        rule_ids = [rule.rule_id for rule in self.rules]
+        if len(rule_ids) != len(set(rule_ids)):
+            raise ValueError("rule_id values must be unique within a rule pack")
+        required_paths = {item.input_path for item in self.required_inputs}
+        for rule in self.rules:
+            for expression in (*rule.applicability, *rule.exclusions):
+                if expression.input_path not in required_paths:
+                    raise ValueError(
+                        "every rule expression input_path must be declared in required_inputs"
+                    )
         return self
 
 
