@@ -154,9 +154,10 @@ def _run_transition(
             approval_reference=body.approval_reference,
             reason=body.reason,
         )
+        final_state = events[-1].to_state if events else current_workflow_state(db, pack)
         db.commit()
         return {
-            "workflow_state": current_workflow_state(db, pack),
+            "workflow_state": final_state,
             "events": [
                 RulePackWorkflowEventResponse.model_validate(event).model_dump(mode="json")
                 for event in events
