@@ -206,9 +206,16 @@ def evaluate_rule_conditions(
         return RuleConditionResult(
             status="not_evaluable",
             reason_codes=("input_snapshot_not_canonicalizable",),
+            pack_id=pack.pack_id,
+            pack_version=pack.version,
             pack_sha256=pack_digest,
+            rule_id=rule.rule_id,
+            effective_from=pack.effective_from,
+            effective_to=pack.effective_to,
+            evaluated_on=evaluation_date,
+            evidence_sources=pack.evidence_sources,
+            input_snapshot_sha256=None,
             condition_expressions_evaluated=False,
-            **{key: value for key, value in base.items() if key != "pack_sha256"},
         )
 
     gate = evaluate_input_requirements(pack, context, as_of=evaluation_date)
