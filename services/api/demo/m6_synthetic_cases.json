@@ -1,0 +1,119 @@
+[
+  {
+    "case_id": "M6-SYN-001",
+    "description": "Declared synthetic category matches and no exclusion applies",
+    "rule_id": "synthetic.category-route",
+    "expected_status": "applicable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-002",
+    "description": "Category predicate does not match",
+    "rule_id": "synthetic.category-route",
+    "expected_status": "not_applicable",
+    "context": {
+      "values": {
+        "context": { "category": "beta", "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-003",
+    "description": "Explicit synthetic exclusion applies",
+    "rule_id": "synthetic.category-route",
+    "expected_status": "excluded",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": true },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-004",
+    "description": "Missing required category is not evaluable",
+    "rule_id": "synthetic.category-route",
+    "expected_status": "not_evaluable",
+    "context": {
+      "values": {
+        "context": { "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-005",
+    "description": "Quality-flagged category abstains",
+    "rule_id": "synthetic.category-route",
+    "expected_status": "not_evaluable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": { "context.category": ["stale"] }
+    }
+  },
+  {
+    "case_id": "M6-SYN-006",
+    "description": "Exact declared synthetic unit matches",
+    "rule_id": "synthetic.unit-route",
+    "expected_status": "applicable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-007",
+    "description": "A different but allowed unit token is not converted",
+    "rule_id": "synthetic.unit-route",
+    "expected_status": "not_evaluable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": 11.5, "unit": "unit.fixture.beta" }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-008",
+    "description": "Missing required unit abstains",
+    "rule_id": "synthetic.unit-route",
+    "expected_status": "not_evaluable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": 11.5 }
+      },
+      "quality_flags": {}
+    }
+  },
+  {
+    "case_id": "M6-SYN-009",
+    "description": "Non-numeric value for unit-bearing field abstains",
+    "rule_id": "synthetic.unit-route",
+    "expected_status": "not_evaluable",
+    "context": {
+      "values": {
+        "context": { "category": "alpha", "excluded": false },
+        "measurement": { "value": "11.5", "unit": "unit.fixture.alpha" }
+      },
+      "quality_flags": {}
+    }
+  }
+]
