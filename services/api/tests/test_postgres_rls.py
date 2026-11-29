@@ -5,6 +5,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy import select, text
 
 from app.db.models import Tenant
+from app.clinical_rules.models import RulePackVersion
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -402,3 +403,109 @@ def test_every_m5_table_hides_other_tenant_rows_and_rejects_cross_tenant_writes(
         scoped.rollback()
     finally:
         scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
+)
+def test_rule_pack_versions_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'rule_pack_versions'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
+)
+def test_rule_pack_versions_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    admin = admin_session()
+    try:
+        admin.add_all(
+            [
+                RulePackVersion(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    pack_id="synthetic.rls-pack",
+                    version="0.1.0",
+                    jurisdiction="XX",
+                    care_pathway="synthetic-test-only",
+                    state="draft",
+                    manifest_sha256="a" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-rls-test",
+                ),
+                RulePackVersion(
+                    id=str(uuid4()),
+                    tenant_id=other_tenant_id,
+                    pack_id="synthetic.rls-pack",
+                    version="0.1.0",
+                    jurisdiction="XX",
+                    care_pathway="synthetic-test-only",
+                    state="draft",
+                    manifest_sha256="b" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-rls-test",
+                ),
+            ]
+        )
+        admin.commit()
+    finally:
+        admin.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible_tenants = set(scoped.scalars(select(RulePackVersion.tenant_id)).all())
+        assert visible_tenants == {tenant_id}
+        hidden = scoped.scalar(
+            select(RulePackVersion.id).where(RulePackVersion.tenant_id == other_tenant_id)
+        )
+        assert hidden is None
+
+        scoped.add(
+            RulePackVersion(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                pack_id="synthetic.cross-tenant-attempt",
+                version="0.1.0",
+                jurisdiction="XX",
+                care_pathway="synthetic-test-only",
+                state="draft",
+                manifest_sha256="c" * 64,
+                manifest_json={"synthetic": True},
+                created_by="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_rule_pack_versions():
+    db = SessionLocal()
+    try:
+        can_update, can_delete = db.execute(
+            text(
+                "SELECT has_table_privilege(current_user, 'rule_pack_versions', 'UPDATE'), "
+                "has_table_privilege(current_user, 'rule_pack_versions', 'DELETE')"
+            )
+        ).one()
+        assert can_update is False
+        assert can_delete is False
+    finally:
+        db.close()
