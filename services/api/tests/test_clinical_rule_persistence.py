@@ -7,7 +7,14 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from app.clinical_rules.engine import pack_manifest_sha256
 from app.clinical_rules.models import RulePackVersion
 from app.clinical_rules.repository import create_draft_rule_pack_version
-from app.clinical_rules.schemas import RequiredInput, RulePackManifest, RulePackState
+from app.clinical_rules.schemas import (
+    ApprovalRecord,
+    EvidenceSourceReference,
+    RequiredInput,
+    RightsState,
+    RulePackManifest,
+    RulePackState,
+)
 from app.db.models import AuditEvent
 from conftest import admin_session, set_tenant_context, tenant_scoped_session
 
@@ -29,17 +36,21 @@ def _draft_pack(version: str = "0.1.0") -> RulePackManifest:
     )
 
 
+def _store(db, tenant_id: str, pack: RulePackManifest):
+    return create_draft_rule_pack_version(
+        db,
+        tenant_id=tenant_id,
+        actor_sub="synthetic-test-actor",
+        correlation_id="m6-persistence-test",
+        pack=pack,
+    )
+
+
 def test_draft_rule_pack_version_is_persisted_with_audit_event(tenant_id):
     pack = _draft_pack()
     db = tenant_scoped_session(tenant_id)
     try:
-        stored = create_draft_rule_pack_version(
-            db,
-            tenant_id=tenant_id,
-            actor_sub="synthetic-test-actor",
-            correlation_id="m6-persistence-test",
-            pack=pack,
-        )
+        stored = _store(db, tenant_id, pack)
         db.commit()
         set_tenant_context(db, tenant_id)
 
@@ -75,13 +86,44 @@ def test_draft_repository_refuses_in_review_or_approved_pack(tenant_id):
         for state in (RulePackState.IN_REVIEW, RulePackState.APPROVED, RulePackState.RETIRED):
             pack = _draft_pack().model_copy(update={"state": state})
             with pytest.raises(ValueError, match="only draft"):
-                create_draft_rule_pack_version(
-                    db,
-                    tenant_id=tenant_id,
-                    actor_sub="synthetic-test-actor",
-                    correlation_id="m6-non-draft-test",
-                    pack=pack,
-                )
+                _store(db, tenant_id, pack)
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_draft_repository_refuses_client_supplied_approval_metadata(tenant_id):
+    approval = ApprovalRecord(
+        approver_subject="unverified-claim",
+        approver_role="qualified_clinician",
+        approval_scope="synthetic-test-only",
+        approved_at="2026-11-29T12:00:00Z",
+        approval_reference="self-asserted",
+    )
+    pack = _draft_pack().model_copy(update={"approvals": (approval,)})
+    db = tenant_scoped_session(tenant_id)
+    try:
+        with pytest.raises(ValueError, match="client-supplied approval"):
+            _store(db, tenant_id, pack)
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_draft_repository_refuses_unverified_source_rights_state(tenant_id):
+    source = EvidenceSourceReference(
+        source_id="synthetic.source",
+        title="Synthetic source metadata",
+        version="0.0",
+        jurisdiction="XX",
+        locator="fixture-only",
+        rights_state=RightsState.CLEARED,
+    )
+    pack = _draft_pack().model_copy(update={"evidence_sources": (source,)})
+    db = tenant_scoped_session(tenant_id)
+    try:
+        with pytest.raises(ValueError, match="source rights must remain unreviewed"):
+            _store(db, tenant_id, pack)
     finally:
         db.rollback()
         db.close()
@@ -127,24 +169,12 @@ def test_rule_pack_version_is_immutable_to_database_owner(tenant_id):
 def test_duplicate_tenant_pack_version_is_rejected(tenant_id):
     db = tenant_scoped_session(tenant_id)
     try:
-        create_draft_rule_pack_version(
-            db,
-            tenant_id=tenant_id,
-            actor_sub="synthetic-test-actor",
-            correlation_id="m6-unique-test-1",
-            pack=_draft_pack(),
-        )
+        _store(db, tenant_id, _draft_pack())
         db.commit()
         set_tenant_context(db, tenant_id)
 
         with pytest.raises(IntegrityError):
-            create_draft_rule_pack_version(
-                db,
-                tenant_id=tenant_id,
-                actor_sub="synthetic-test-actor",
-                correlation_id="m6-unique-test-2",
-                pack=_draft_pack(),
-            )
+            _store(db, tenant_id, _draft_pack())
         db.rollback()
     finally:
         db.close()
