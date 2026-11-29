@@ -5,7 +5,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.clinical_rules.engine import pack_manifest_sha256
-from app.clinical_rules.models import RulePackVersion
+from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
 from app.clinical_rules.repository import create_draft_rule_pack_version
 from app.clinical_rules.schemas import (
     ApprovalRecord,
@@ -175,6 +175,63 @@ def test_duplicate_tenant_pack_version_is_rejected(tenant_id):
 
         with pytest.raises(IntegrityError):
             _store(db, tenant_id, _draft_pack())
+        db.rollback()
+    finally:
+        db.close()
+
+
+
+def test_rule_pack_workflow_events_are_immutable_to_database_owner(tenant_id):
+    db = admin_session()
+    pack_id = str(uuid4())
+    event_id = str(uuid4())
+    try:
+        db.add(
+            RulePackVersion(
+                id=pack_id,
+                tenant_id=tenant_id,
+                pack_id="synthetic.workflow-immutable",
+                version="0.1.0",
+                jurisdiction="ZZ",
+                care_pathway="synthetic-only",
+                state="draft",
+                manifest_sha256="d" * 64,
+                manifest_json={"synthetic": True},
+                created_by="synthetic-test-author",
+            )
+        )
+        db.flush()
+        db.add(
+            RulePackWorkflowEvent(
+                id=event_id,
+                tenant_id=tenant_id,
+                rule_pack_version_id=pack_id,
+                sequence_no=1,
+                event_type="submitted_for_review",
+                from_state="draft",
+                to_state="in_review",
+                manifest_sha256="d" * 64,
+                actor_sub="synthetic-test-reviewer",
+                approval_reference=None,
+                reason=None,
+            )
+        )
+        db.commit()
+
+        with pytest.raises(DBAPIError):
+            db.execute(
+                update(RulePackWorkflowEvent)
+                .where(RulePackWorkflowEvent.id == event_id)
+                .values(to_state="approved")
+            )
+            db.commit()
+        db.rollback()
+
+        with pytest.raises(DBAPIError):
+            db.execute(
+                delete(RulePackWorkflowEvent).where(RulePackWorkflowEvent.id == event_id)
+            )
+            db.commit()
         db.rollback()
     finally:
         db.close()
