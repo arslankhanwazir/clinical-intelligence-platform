@@ -165,13 +165,13 @@ async def create_synthetic_ai_draft(
         )
         return response
 
-    system_prompt, generation_input = build_generation_input(body, citations)
+    system_prompt, user_payload, output_schema = build_generation_input(body, citations)
     try:
         provider = get_provider(settings)
         completion = await provider.generate(
             system_prompt=system_prompt,
-            user_payload=str(generation_input["user_payload"]),
-            output_schema=generation_input["output_schema"],
+            user_payload=user_payload,
+            output_schema=output_schema,
         )
     except ModelUnavailableError:
         response = build_abstention_response(
@@ -279,9 +279,7 @@ async def create_synthetic_ai_draft(
         model=completion.model,
         evidence_count=len(citations),
         elapsed_ms=completion.elapsed_ms,
-        verification_status=verification.status if hasattr(verification, "status") else (
-            "passed" if verification.passed else "rejected"
-        ),
+        verification_status="passed" if verification.passed else "rejected",
         reason_codes=response.reason_codes,
         settings=settings,
     )
