@@ -71,7 +71,7 @@ class SynthesisEvidence(BaseModel):
     chunk_index: int = Field(ge=1)
     chunk_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     snippet: str = Field(min_length=1, max_length=5000)
-    rights_state: Literal["cleared", "unreviewed", "not_permitted"] = "cleared"
+    rights_state: Literal["cleared", "unreviewed", "permission_required", "not_permitted"] = "cleared"
     review_state: Literal["approved", "draft", "in_review", "withdrawn", "expired"] = "approved"
     effective_from: date | None = None
     effective_to: date | None = None
@@ -174,6 +174,11 @@ class RenderedEvidence(BaseModel):
     section_locator: str
     document_sha256: str
     chunk_sha256: str
+    publisher: str
+    licence: str
+    effective_from: date | None
+    effective_to: date | None
+    review_due_date: date
 
 
 class SynthesisDraftResult(BaseModel):
