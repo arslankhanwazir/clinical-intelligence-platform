@@ -211,6 +211,8 @@ def test_rule_pack_workflow_events_are_immutable_to_database_owner(tenant_id):
                 from_state="draft",
                 to_state="in_review",
                 manifest_sha256="d" * 64,
+                previous_event_sha256="0" * 64,
+                event_sha256="0" * 64,
                 actor_sub="synthetic-test-reviewer",
                 approval_reference=None,
                 reason=None,
