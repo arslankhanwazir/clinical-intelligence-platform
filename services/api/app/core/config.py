@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -53,6 +54,11 @@ class Settings(BaseSettings):
     evidence_max_pages: int = Field(default=1000, ge=1, le=10000)
     evidence_max_chunk_chars: int = Field(default=1200, ge=100, le=20000)
 
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = Field(default="llama3.2:1b", min_length=1, max_length=120)
+    model_gateway_timeout_seconds: float = Field(default=60.0, ge=1.0, le=180.0)
+    model_gateway_max_predict: int = Field(default=1200, ge=128, le=4096)
+
     @field_validator("database_url", mode="before")
     @classmethod
     def stable_sqlite_location(cls, value):
@@ -62,6 +68,26 @@ class Settings(BaseSettings):
     @classmethod
     def stable_evidence_storage_location(cls, value):
         return Path(value).expanduser().resolve()
+
+    @field_validator("ollama_base_url")
+    @classmethod
+    def require_local_ollama_endpoint(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme != "http"
+            or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "Ollama must use a plain HTTP loopback address; remote model endpoints are disabled"
+            )
+        if parsed.port is not None and not (1 <= parsed.port <= 65535):
+            raise ValueError("Ollama port is invalid")
+        return value.rstrip("/")
 
     @field_validator("oidc_privileged_acr_values", mode="before")
     @classmethod
