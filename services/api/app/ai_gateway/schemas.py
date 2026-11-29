@@ -14,7 +14,6 @@ class SyntheticDraftSubmission(SyntheticContract):
 
     case_id: Literal["SYNTH-CASE-001"]
 
-
 class SyntheticFact(SyntheticContract):
     fact_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")
     label: str = Field(min_length=1, max_length=100)
