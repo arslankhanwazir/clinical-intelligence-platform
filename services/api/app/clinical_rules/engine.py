@@ -1,7 +1,7 @@
 import hashlib
 import json
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -13,19 +13,21 @@ from app.clinical_rules.schemas import (
 
 
 class InputGateResult(BaseModel):
-    """Result of input-presence checks only; never a clinical assessment."""
+    """Result of presence/unit contract checks only; never a clinical assessment."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    status: str
+    status: Literal["blocked", "not_evaluable", "input_requirements_satisfied"]
     reason_codes: tuple[str, ...] = ()
     missing_inputs: tuple[str, ...] = ()
+    missing_units: tuple[str, ...] = ()
+    invalid_units: tuple[str, ...] = ()
     unusable_inputs: tuple[str, ...] = ()
     pack_id: str
     pack_version: str
     pack_sha256: str
     evidence_source_ids: tuple[str, ...] = ()
-    clinical_rule_logic_executed: bool = False
+    clinical_rule_logic_executed: Literal[False] = False
 
 
 def _pack_digest(pack: RulePackManifest) -> str:
@@ -94,22 +96,36 @@ def _is_present(value: Any) -> bool:
     return True
 
 
+def _valid_quality_flags(value: dict[str, Any]) -> bool:
+    """Require a dotted-path -> list of non-empty string flag codes mapping."""
+    return all(
+        isinstance(path, str)
+        and bool(path.strip())
+        and isinstance(flags, list)
+        and all(isinstance(flag, str) and bool(flag.strip()) for flag in flags)
+        for path, flags in value.items()
+    )
+
+
 def evaluate_input_requirements(
     pack: RulePackManifest,
     context: dict[str, Any],
     *,
     as_of: date | None = None,
 ) -> InputGateResult:
-    """Gate a pack and check required-field presence without evaluating clinical logic.
+    """Gate a pack and check field presence and exact unit tokens; do not run clinical logic.
 
     Expected context:
       {
-        "values": {"patient": {"some_field": "..."}},
+        "values": {
+          "patient": {"some_field": 12.3, "some_unit": "unit.fixture"}
+        },
         "quality_flags": {"patient.some_field": ["stale", "conflict"]}
       }
 
-    Any quality flag on a required input makes that input unusable. Values are not copied
-    into the result, logged, scored, converted or interpreted.
+    Unit tokens are compared exactly and case-sensitively. No unit conversion, interpretation,
+    range check, score, diagnosis or treatment logic is performed. Any quality flag on a required
+    value or its required unit makes that input unusable. Values are never copied into the result.
     """
     evaluation_date = as_of or date.today()
     digest = _pack_digest(pack)
@@ -128,7 +144,11 @@ def evaluate_input_requirements(
 
     values = context.get("values", {})
     quality_flags = context.get("quality_flags", {})
-    if not isinstance(values, dict) or not isinstance(quality_flags, dict):
+    if (
+        not isinstance(values, dict)
+        or not isinstance(quality_flags, dict)
+        or not _valid_quality_flags(quality_flags)
+    ):
         return InputGateResult(
             status="not_evaluable",
             reason_codes=("input_context_schema_invalid",),
@@ -139,26 +159,45 @@ def evaluate_input_requirements(
         )
 
     missing: list[str] = []
+    missing_units: list[str] = []
+    invalid_units: list[str] = []
     unusable: list[str] = []
+
     for requirement in pack.required_inputs:
         path = requirement.input_path
         if not _is_present(_get_path(values, path)):
             missing.append(path)
             continue
-        flags = quality_flags.get(path, [])
-        if flags:
+
+        if quality_flags.get(path):
             unusable.append(path)
 
-    if missing or unusable:
+        if requirement.unit_path is not None:
+            unit_path = requirement.unit_path
+            unit_value = _get_path(values, unit_path)
+            if not _is_present(unit_value):
+                missing_units.append(unit_path)
+            elif not isinstance(unit_value, str) or unit_value not in requirement.accepted_units:
+                invalid_units.append(unit_path)
+            if quality_flags.get(unit_path):
+                unusable.append(unit_path)
+
+    if missing or missing_units or invalid_units or unusable:
         reasons: list[str] = []
         if missing:
             reasons.append("required_inputs_missing")
+        if missing_units:
+            reasons.append("required_units_missing")
+        if invalid_units:
+            reasons.append("required_units_not_allowed")
         if unusable:
             reasons.append("required_inputs_have_quality_flags")
         return InputGateResult(
             status="not_evaluable",
             reason_codes=tuple(reasons),
             missing_inputs=tuple(sorted(set(missing))),
+            missing_units=tuple(sorted(set(missing_units))),
+            invalid_units=tuple(sorted(set(invalid_units))),
             unusable_inputs=tuple(sorted(set(unusable))),
             pack_id=pack.pack_id,
             pack_version=pack.version,
@@ -168,7 +207,7 @@ def evaluate_input_requirements(
 
     return InputGateResult(
         status="input_requirements_satisfied",
-        reason_codes=("input_presence_checks_only",),
+        reason_codes=("input_presence_and_exact_unit_checks_only",),
         pack_id=pack.pack_id,
         pack_version=pack.version,
         pack_sha256=digest,
