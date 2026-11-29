@@ -276,6 +276,8 @@ class RulePackWorkflowEventResponse(BaseModel):
     from_state: str
     to_state: str
     manifest_sha256: str
+    previous_event_sha256: str
+    event_sha256: str
     actor_sub: str
     approval_reference: str | None
     reason: str | None
