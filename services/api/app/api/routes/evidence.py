@@ -19,6 +19,7 @@ from app.evidence.models import (
     EvidenceDocumentBlob,
     EvidenceSection,
     EvidenceSourceVersion,
+    EvidenceSourceWorkflowEvent,
 )
 from app.evidence.pdf_ingestion import ingest_pdf_document
 from app.evidence.repository import (
@@ -309,9 +310,9 @@ async def upload_evidence_pdf(
     if raw_length:
         try:
             if int(raw_length) > settings.evidence_max_upload_bytes:
-                    raise HTTPException(
-                        status_code=413, detail="Evidence PDF exceeds the configured size limit"
-                    )
+                raise HTTPException(
+                    status_code=413, detail="Evidence PDF exceeds the configured size limit"
+                )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Invalid Content-Length header") from exc
 
@@ -321,8 +322,8 @@ async def upload_evidence_pdf(
         total += len(chunk)
         if total > settings.evidence_max_upload_bytes:
             raise HTTPException(
-                    status_code=413, detail="Evidence PDF exceeds the configured size limit"
-                )
+                status_code=413, detail="Evidence PDF exceeds the configured size limit"
+            )
         chunks.append(chunk)
     pdf_bytes = b"".join(chunks)
     if not pdf_bytes:
