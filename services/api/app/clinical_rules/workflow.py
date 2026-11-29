@@ -70,6 +70,8 @@ def _iso_date(value: object) -> date | None:
 
 
 def _manifest_sources_cleared(manifest: dict) -> bool:
+    if not isinstance(manifest, dict):
+        return False
     sources = manifest.get("evidence_sources")
     if not isinstance(sources, list) or not sources:
         return False
