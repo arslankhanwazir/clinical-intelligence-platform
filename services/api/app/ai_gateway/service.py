@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from app.ai_gateway.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_payload, payload_as_json
 from app.ai_gateway.providers import ModelProvider, OllamaChatProvider
 from app.ai_gateway.schemas import (
+    DraftQuestion,
     DraftVerification,
     ModelDraftOutput,
     RetrievedEvidence,
@@ -83,12 +84,12 @@ def build_abstention_response(
     *,
     citations: tuple[EvidenceCitation, ...] = (),
     reason_codes: tuple[str, ...],
-    verification_status: str = "not_run",
+    verification_status: Literal["passed", "rejected", "not_run"] = "not_run",
     verification_checks: tuple[str, ...] = (),
     verification_reasons: tuple[str, ...] = (),
     model: str | None = None,
     selected_missing_field_ids: tuple[str, ...] | None = None,
-    questions=(),
+    questions: tuple[DraftQuestion, ...] = (),
 ) -> SyntheticDraftResponse:
     selected = set(selected_missing_field_ids or ())
     missing_fields = tuple(
