@@ -527,3 +527,41 @@ def test_pdf_download_denies_cross_tenant_access(
     assert response.status_code == 404
     assert response.content != pdf_bytes
     assert b"%PDF-" not in response.content
+
+
+def test_approved_clinician_download_returns_original_pdf_bytes(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    source_id = _create_source(client, tenant_id, "synthetic.m7.download-approved-clinician")
+    _rights_clear(client, tenant_id, source_id, "download-clinician-rights-reviewer")
+    pdf_bytes = _upload_and_submit(client, tenant_id, source_id, tmp_path, monkeypatch)
+    _approve(client, tenant_id, source_id)
+
+    _set_actor(tenant_id, "approved-original-clinician", "clinician")
+    response = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.content == pdf_bytes
+    assert response.headers["content-type"] == "application/pdf"
+    assert f"evidence-{source_id}.pdf" in response.headers["content-disposition"]
+
+
+def test_authorised_admin_can_download_rights_cleared_staged_pdf_for_review(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    source_id = _create_source(client, tenant_id, "synthetic.m7.download-staged-review")
+    _rights_clear(client, tenant_id, source_id, "staged-download-rights-reviewer")
+    pdf_bytes = _upload_and_submit(client, tenant_id, source_id, tmp_path, monkeypatch)
+
+    _set_actor(tenant_id, "staged-review-admin", "tenant_admin")
+    response = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.content == pdf_bytes
+    assert response.headers["content-type"] == "application/pdf"

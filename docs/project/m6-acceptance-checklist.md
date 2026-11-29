@@ -168,3 +168,23 @@ This completes the current generic, synthetic M6 engineering demonstration slice
 - [x] The trusted evaluator requires an active rule-pack lifecycle, an intact approval event for the exact manifest digest, an authorised second-person reviewer, and exact trusted M7 source bindings.
 - [x] All eight generic operators declared by the schema have deterministic test coverage. Applicability and exclusion predicates remain non-clinical.
 - [ ] A real M7 source and credentialed, clinician-signed rule specification are still external prerequisites. Synthetic fixture metadata is not a real approval, licence or hypertension rule.
+
+
+## Final M6–M8 close-out record — 30 November 2026
+
+**Verified M6 code head:** `730adbc37c8ada927bca4576ea19c71225270f84` on `feature/m6-rule-gating-kernel`.
+
+- [x] NORTHSTAR API CI [run 46321487605](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487605) passed on the exact code head.
+- [x] SQLite: 134 passed, 12 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 146 passed.
+- [x] Ruff format: 53 files already formatted; Ruff lint passed.
+- [x] Mypy: no issues in 33 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks [run 46321487627](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487627) passed on the same head.
+- [x] Rule-pack approval event is hash-linked to the exact immutable manifest SHA-256; reviewer role comes from tenant membership and must be separate from the author.
+- [x] Evaluation verifies the complete workflow chain, active state, exact M7 source-version ID/document SHA-256, jurisdiction and locator using server-resolved rights clearance.
+- [x] Applicability and exclusion predicates execute the eight generic schema operators deterministically; no hypertension thresholds or clinical recommendations were introduced.
+
+**Superseding trust clarification:** earlier checklist entries that describe manifest rights-state metadata as an approval prerequisite are historical. The manifest cannot grant itself rights. M6 accepts an immutable M7 identity/hash pointer; the M8 server-side resolver obtains and verifies trusted M7 rights/review records before a pack can participate in integrated evaluation.
+
+**External acceptance remains open:** no clinician-signed hypertension specification, independently adjudicated clinical expected outputs, PM&DC credential/signature verification, real source permission evidence or institutional/legal/regulatory sign-off is present. No clinical rule pack is activated for patient care. M6 is engineering-verified only, not clinically approved.
