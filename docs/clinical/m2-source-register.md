@@ -41,3 +41,12 @@ Do not ingest any candidate source into operational retrieval, model context or 
 - DRAP Medical Devices guidance index: https://www.dra.gov.pk/publications/guidelines/medical-devices/
 - DRAP MDB decisions: https://www.dra.gov.pk/publications/meeting_minutes/mdmc/decisions-of-136th137th138th-139th-meeting-of-the-medical-device-board-mdb/
 - DRAP Medical Devices updates: https://www.dra.gov.pk/category/news_updates/regulatory_updates/medical_devices/
+
+ 
+## Public regulatory/source-screen addendum — 2026-11-29
+
+The combined DRAP 136th–139th Medical Device Board decision set dated 2026-08-28 was reviewed. The 136th file includes Aperio WebViewer DX, a web-based digital pathology slide viewer, listed as Class A. This is not a comparable NORTHSTAR use case and cannot be used to infer a class. A text search of the 137th–139th decision files did not surface a software/CDSS entry; this limited search is not an exhaustive legal review.
+
+PM&DC's official practitioner register states that a doctor may be searched by registration number, full name or father's name to view licence validity and registered qualifications. Any reviewer must be checked at the time of engagement; no candidate is currently recorded as verified.
+
+No clinical source has been clinically selected/approved or cleared for commercial reuse. See docs/project/m1-m2-remote-closeout-2026-11-29.md for the source-rights and remote engagement detail.
