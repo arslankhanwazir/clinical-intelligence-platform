@@ -61,6 +61,12 @@ _STOP_WORDS = {
 }
 _NEGATION_WORDS = {"absent", "denies", "denied", "never", "no", "none", "not", "without"}
 _TOKEN_PATTERN = re.compile(r"[a-z]+|\d+(?:[./:-]\d+)*", re.IGNORECASE)
+_UNSAFE_OUTPUT_PATTERN = re.compile(
+    r"\\b(?:diagnos\\w*|prescrib\\w*|treat\\w*|medicat\\w*|dosage?\\w*|"
+    r"therap\\w*|recommend\\w*|administer\\w*|discontinue\\w*|titrate\\w*|"
+    r"escalat\\w*)\\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -143,6 +149,8 @@ def verify_model_draft(
             reasons.append("unknown_question_fact_reference")
         if not set(question.missing_field_ids).issubset(missing_ids):
             reasons.append("unknown_question_missing_field_reference")
+        if _UNSAFE_OUTPUT_PATTERN.search(question.question):
+            reasons.append("unsafe_clinical_question")
     if reasons:
         return VerificationOutcome(False, tuple(checks), tuple(sorted(set(reasons))))
     checks.append("missing_fields_and_questions_resolve")
@@ -155,9 +163,11 @@ def verify_model_draft(
         )
 
     for claim in output.claims:
+        if _UNSAFE_OUTPUT_PATTERN.search(claim.text):
+            reasons.append("unsafe_clinical_instruction")
         support_quotes: list[str] = []
-        for support in claim.fact_support:
-            fact = fact_by_id.get(support.fact_id)
+        for fact_support in claim.fact_support:
+            fact = fact_by_id.get(fact_support.fact_id)
             if fact is None:
                 reasons.append("unknown_fact_reference")
                 continue
@@ -165,22 +175,22 @@ def verify_model_draft(
                 reasons.append("quality_flagged_fact_used")
                 continue
             source_text = _normalize(_fact_quote_source(fact))
-            quote = _normalize(support.exact_quote)
+            quote = _normalize(fact_support.exact_quote)
             if not quote or quote not in source_text:
                 reasons.append("fact_quote_not_exact")
                 continue
-            support_quotes.append(support.exact_quote)
+            support_quotes.append(fact_support.exact_quote)
 
-        for support in claim.evidence_support:
-            citation = citation_by_id.get(support.citation_id)
+        for evidence_support in claim.evidence_support:
+            citation = citation_by_id.get(evidence_support.citation_id)
             if citation is None:
                 reasons.append("unknown_evidence_citation")
                 continue
-            quote = _normalize(support.exact_quote)
+            quote = _normalize(evidence_support.exact_quote)
             if not quote or quote not in _normalize(citation.snippet):
                 reasons.append("evidence_quote_not_exact")
                 continue
-            support_quotes.append(support.exact_quote)
+            support_quotes.append(evidence_support.exact_quote)
 
         if not support_quotes:
             reasons.append("claim_without_resolved_quote")
