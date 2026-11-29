@@ -236,25 +236,25 @@ def abstain_result(
     model_output_sha256: str | None = None,
 ) -> SynthesisDraftResult:
     input_hash = input_context_sha256 or sha256_json(context.model_dump(mode="json"))
-    payload = {
-        "status": "abstain",
-        "reason_codes": tuple(dict.fromkeys(reason_codes)),
-        "case_id": context.case_id,
-        "data_classification": "synthetic",
-        "summary_text": None,
-        "facts": (),
-        "evidence": (),
-        "missing_information_codes": context.missing_information_codes,
-        "conflict_codes": context.conflict_codes,
-        "rule_results": context.rule_results,
-        "clinician_questions": (),
-        "model_name": model_name,
-        "prompt_version": PROMPT_VERSION,
-        "input_context_sha256": input_hash,
-        "model_output_sha256": model_output_sha256,
-        "verifier_version": VERIFIER_VERSION,
-    }
-    result = SynthesisDraftResult(**payload, draft_sha256=None)
+    result = SynthesisDraftResult(
+        status="abstain",
+        reason_codes=tuple(dict.fromkeys(reason_codes)),
+        case_id=context.case_id,
+        data_classification="synthetic",
+        summary_text=None,
+        facts=(),
+        evidence=(),
+        missing_information_codes=context.missing_information_codes,
+        conflict_codes=context.conflict_codes,
+        rule_results=context.rule_results,
+        clinician_questions=(),
+        model_name=model_name,
+        prompt_version=PROMPT_VERSION,
+        input_context_sha256=input_hash,
+        model_output_sha256=model_output_sha256,
+        verifier_version=VERIFIER_VERSION,
+        draft_sha256=None,
+    )
     digest = sha256_json(result.model_dump(mode="json", exclude={"draft_sha256"}))
     return result.model_copy(update={"draft_sha256": digest})
 
@@ -282,23 +282,24 @@ def verify_and_render(
     evidence = _render_evidence(context, selection)
     summary = _summary_text(facts, evidence, context)
     questions = tuple(_QUESTION_TEXT[code] for code in selection.question_codes)
-    payload = {
-        "status": "draft_clinician_review_required",
-        "reason_codes": (),
-        "case_id": context.case_id,
-        "data_classification": "synthetic",
-        "summary_text": summary,
-        "facts": facts,
-        "evidence": evidence,
-        "missing_information_codes": context.missing_information_codes,
-        "rule_results": context.rule_results,
-        "clinician_questions": questions,
-        "model_name": model_name,
-        "prompt_version": PROMPT_VERSION,
-        "input_context_sha256": input_context_sha256,
-        "model_output_sha256": model_output_sha256,
-        "verifier_version": VERIFIER_VERSION,
-    }
-    result = SynthesisDraftResult(**payload, draft_sha256=None)
+    result = SynthesisDraftResult(
+        status="draft_clinician_review_required",
+        reason_codes=(),
+        case_id=context.case_id,
+        data_classification="synthetic",
+        summary_text=summary,
+        facts=facts,
+        evidence=evidence,
+        missing_information_codes=context.missing_information_codes,
+        conflict_codes=context.conflict_codes,
+        rule_results=context.rule_results,
+        clinician_questions=questions,
+        model_name=model_name,
+        prompt_version=PROMPT_VERSION,
+        input_context_sha256=input_context_sha256,
+        model_output_sha256=model_output_sha256,
+        verifier_version=VERIFIER_VERSION,
+        draft_sha256=None,
+    )
     digest = sha256_json(result.model_dump(mode="json", exclude={"draft_sha256"}))
     return result.model_copy(update={"draft_sha256": digest})
