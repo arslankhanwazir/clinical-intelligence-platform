@@ -76,7 +76,9 @@ def context_blockers(context: SynthesisContext) -> tuple[str, ...]:
     if not context.evidence:
         reasons.append("approved_evidence_not_found")
     for evidence in context.evidence:
-        reasons.extend(_evidence_blockers(evidence, jurisdiction=context.jurisdiction, as_of=context.as_of))
+        reasons.extend(
+            _evidence_blockers(evidence, jurisdiction=context.jurisdiction, as_of=context.as_of)
+        )
 
     return tuple(dict.fromkeys(reasons))
 
@@ -114,9 +116,7 @@ def _selection_blockers(
     if not selection.selected_fact_ids:
         reasons.append("model_selected_no_facts")
     selected_fact_ids = set(selection.selected_fact_ids)
-    required_fact_ids = {
-        fact.fact_id for fact in context.facts if fact.required_for_draft
-    }
+    required_fact_ids = {fact.fact_id for fact in context.facts if fact.required_for_draft}
     if not required_fact_ids.issubset(selected_fact_ids):
         reasons.append("required_fact_not_selected")
     if not selection.selected_evidence:
@@ -268,7 +268,7 @@ def verify_and_render(
     model_output_sha256: str,
 ) -> SynthesisDraftResult:
     """Accept only exact references and source excerpts; never accept model-authored prose."""
-    blockers = _context_blockers(context) + _selection_blockers(context, selection)
+    blockers = context_blockers(context) + _selection_blockers(context, selection)
     if blockers:
         return abstain_result(
             context,
