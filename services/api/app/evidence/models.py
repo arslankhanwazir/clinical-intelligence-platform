@@ -203,7 +203,9 @@ class EvidenceSourceWorkflowEvent(Base):
             name="fk_evidence_source_workflow_tenant_source_version",
         ),
         UniqueConstraint(
-            "tenant_id", "source_version_id", "sequence_no",
+            "tenant_id",
+            "source_version_id",
+            "sequence_no",
             name="uq_evidence_source_workflow_sequence",
         ),
         CheckConstraint(
@@ -229,7 +231,9 @@ class EvidenceSourceWorkflowEvent(Base):
         ),
         Index(
             "ix_evidence_source_workflow_tenant_source_time",
-            "tenant_id", "source_version_id", "occurred_at",
+            "tenant_id",
+            "source_version_id",
+            "occurred_at",
         ),
     )
 
