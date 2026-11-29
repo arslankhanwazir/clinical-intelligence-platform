@@ -97,3 +97,25 @@ Latest GitHub Actions verification:
 - Gitleaks run `46295398070`: passed.
 
 The prior run on the preceding commit failed due to a test helper omission and a formatting issue; both were corrected. The final counts above are from the succeeding run on the current code head. Tests remain synthetic-only and do not prove clinical correctness, clinician acceptance, source rights, regulatory status or readiness for patient care.
+
+ 
+## Reproducible synthetic engineering demonstration — 2026-11-29
+
+A separate demo-only runner now exercises nine non-clinical scenarios without exposing an API endpoint or writing any record. It records the rule pack ID/version/manifest hash, per-case input fingerprint, expected/actual generic outcome and report digest. The submitted values are not echoed. Every result sets clinical logic and clinical recommendation flags to false.
+
+Run from the API directory:
+
+```cmd
+python -m demo.m6_synthetic_demo
+```
+
+Latest verified code head: `5dbd7128442eab0aedf8f085fc96fdbb5d59859e`.
+
+Latest GitHub Actions verification:
+- API CI run `46296768231`: all jobs passed.
+- Ruff format/lint, Mypy and pip-audit: passed.
+- SQLite: 109 passed, 9 skipped.
+- PostgreSQL restricted-role/RLS: 118 passed.
+- Gitleaks run `46296768110`: passed.
+
+This demonstrates generic evaluator plumbing only. Fixture lifecycle/source/approval metadata is synthetic and explicitly not a real permission, licence or clinician approval. The runner is not a clinical benchmark and must not be used for patient care.
