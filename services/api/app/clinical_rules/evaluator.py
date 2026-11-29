@@ -165,13 +165,9 @@ def evaluate_rule_conditions(
             **base,
         )
 
-    required_inputs_by_path = {
-        item.input_path: item for item in pack.required_inputs
-    }
+    required_inputs_by_path = {item.input_path: item for item in pack.required_inputs}
     for expression in rule.applicability:
-        outcome = _evaluate_expression(
-            expression, values, quality_flags, required_inputs_by_path
-        )
+        outcome = _evaluate_expression(expression, values, quality_flags, required_inputs_by_path)
         if outcome == "not_evaluable":
             return RuleConditionResult(
                 status="not_evaluable",
