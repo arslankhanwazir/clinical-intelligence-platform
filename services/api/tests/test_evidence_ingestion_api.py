@@ -202,7 +202,17 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
     assert before.status_code == 200
     assert before.json()["status"] == "not_found"
 
+    # Tenant-level reviewers/admins can inspect a rights-cleared draft for review.
+    _set_actor(tenant_id, "tenant-admin-reviewer", "tenant_admin")
+    manager_draft_download = client.get(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert manager_draft_download.status_code == 200
+    assert manager_draft_download.content == pdf_bytes
+
     # Clinicians may open only approved, rights-cleared originals.
+    _set_actor(tenant_id, "test-user-001", "clinician")
     draft_download = client.get(
         f"/api/v1/evidence/sources/{source_id}/document",
         headers={"X-Tenant-ID": tenant_id},
@@ -266,6 +276,42 @@ def test_pdf_is_staged_persisted_and_searchable_only_after_independent_review(
         "in_review",
         "approved",
     ]
+
+
+
+def test_search_fails_closed_when_approval_history_hash_chain_is_invalid(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from app.api.routes import evidence as evidence_route
+
+    source_id = _create_source(client, tenant_id, "synthetic.m7.tampered-history")
+    _rights_clear(client, tenant_id, source_id, "rights-reviewer-tampered")
+    _upload_and_submit(client, tenant_id, source_id, tmp_path, monkeypatch)
+    _approve(client, tenant_id, source_id)
+
+    original_list_events = evidence_route.list_source_workflow_events
+
+    def corrupted_events(db, *, tenant_id: str, source_version_id: str):
+        events = original_list_events(
+            db, tenant_id=tenant_id, source_version_id=source_version_id
+        )
+        copies = [SimpleNamespace(**{column.name: getattr(event, column.name) for column in event.__table__.columns}) for event in events]
+        copies[-1].event_sha256 = "f" * 64
+        return copies
+
+    monkeypatch.setattr(evidence_route, "list_source_workflow_events", corrupted_events)
+    _set_actor(tenant_id, "integrity-check-clinician", "clinician")
+    response = client.get(
+        "/api/v1/evidence/search",
+        headers={"X-Tenant-ID": tenant_id},
+        params={"q": "synthetic evidence retrieval policy", "jurisdiction": "ZZ"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "not_found"
+    assert response.json()["citations"] == []
+    assert "source_workflow_history_integrity_failed" in response.json()["reason_codes"]
 
 
 def test_retrieval_requires_all_query_terms_and_returns_exact_citations(
