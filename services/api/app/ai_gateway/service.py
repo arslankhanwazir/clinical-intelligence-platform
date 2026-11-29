@@ -121,9 +121,7 @@ def build_abstention_response(
         status="blocked",
         reason_codes=("m6_rule_evaluation_not_performed",),
     )
-    snapshot_hash = (
-        patient_context_snapshot_sha256 or synthetic_case_snapshot_sha256(request)
-    )
+    snapshot_hash = patient_context_snapshot_sha256 or synthetic_case_snapshot_sha256(request)
     return SyntheticDraftResponse(
         status="abstained",
         case_id=request.case_id,

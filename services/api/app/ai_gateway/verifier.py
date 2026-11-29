@@ -206,9 +206,7 @@ def verify_model_draft(
 
         # Extractive-only boundary: copy one contiguous span from a verified support quote.
         claim_span = _normalize(claim.text).rstrip(" .;:!?")
-        if not claim_span or not any(
-            claim_span in _normalize(quote) for quote in support_quotes
-        ):
+        if not claim_span or not any(claim_span in _normalize(quote) for quote in support_quotes):
             reasons.append("claim_not_extractive_from_verified_support")
 
         claim_tokens = _meaningful_tokens(claim.text)

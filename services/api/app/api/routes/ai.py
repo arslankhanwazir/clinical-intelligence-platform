@@ -180,8 +180,7 @@ async def create_synthetic_ai_draft(
         and citation.source_id == expected_sources[citation.source_version_id].source_id
         and citation.version == expected_sources[citation.source_version_id].version
         and citation.jurisdiction == expected_sources[citation.source_version_id].jurisdiction
-        and citation.document_sha256
-        == expected_sources[citation.source_version_id].document_sha256
+        and citation.document_sha256 == expected_sources[citation.source_version_id].document_sha256
     )
     if retrieval.status != "available" or not citations:
         response = build_abstention_response(
@@ -244,9 +243,14 @@ async def create_synthetic_ai_draft(
             patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
-            db=db, request=request, tenant=tenant, principal=principal,
-            outcome="abstained", model=settings.ollama_model,
-            evidence_count=len(citations), reason_codes=response.reason_codes,
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=settings.ollama_model,
+            evidence_count=len(citations),
+            reason_codes=response.reason_codes,
             settings=settings,
         )
         return response
@@ -280,10 +284,16 @@ async def create_synthetic_ai_draft(
             patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
-            db=db, request=request, tenant=tenant, principal=principal,
-            outcome="abstained", model=completion.model,
-            evidence_count=len(citations), elapsed_ms=completion.elapsed_ms,
-            verification_status="rejected", reason_codes=response.reason_codes,
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=completion.model,
+            evidence_count=len(citations),
+            elapsed_ms=completion.elapsed_ms,
+            verification_status="rejected",
+            reason_codes=response.reason_codes,
             settings=settings,
         )
         return response
@@ -320,10 +330,16 @@ async def create_synthetic_ai_draft(
         patient_context_snapshot_sha256=snapshot_hash,
     )
     _record_draft_audit(
-        db=db, request=request, tenant=tenant, principal=principal,
-        outcome=response.status, model=completion.model,
-        evidence_count=len(citations), elapsed_ms=completion.elapsed_ms,
-        verification_status="passed", reason_codes=response.reason_codes,
+        db=db,
+        request=request,
+        tenant=tenant,
+        principal=principal,
+        outcome=response.status,
+        model=completion.model,
+        evidence_count=len(citations),
+        elapsed_ms=completion.elapsed_ms,
+        verification_status="passed",
+        reason_codes=response.reason_codes,
         settings=settings,
     )
     return response

@@ -142,9 +142,7 @@ def resolve_server_owned_synthetic_rule(
         events = list_workflow_events(db, tenant_id=tenant_id, pack_id=row.id)
         if not events:
             continue
-        if not verify_workflow_event_chain(
-            events, expected_manifest_sha256=row.manifest_sha256
-        ):
+        if not verify_workflow_event_chain(events, expected_manifest_sha256=row.manifest_sha256):
             return _blocked(case, "rule_pack_workflow_history_integrity_failed")
         if any(
             event.tenant_id != tenant_id
@@ -240,12 +238,15 @@ def resolve_server_owned_synthetic_rule(
             return _blocked(case, "m7_source_workflow_history_integrity_failed", pack=pack)
         latest = source_events[-1]
         rights_events = [
-            event for event in source_events
+            event
+            for event in source_events
             if event.event_type == "rights_cleared" and event.rights_state == "cleared"
         ]
         approval_events = [
-            event for event in source_events
-            if event.event_type == "approved" and event.state == "approved"
+            event
+            for event in source_events
+            if event.event_type == "approved"
+            and event.state == "approved"
             and event.rights_state == "cleared"
         ]
         if latest.state != "approved" or latest.rights_state != "cleared":
@@ -292,9 +293,7 @@ def resolve_server_owned_synthetic_rule(
         if hashlib.sha256(original_pdf).hexdigest() != blob.content_sha256:
             return _blocked(case, "m7_original_document_integrity_failed", pack=pack)
 
-        trusted_sources.append(
-            reference.model_copy(update={"rights_state": RightsState.CLEARED})
-        )
+        trusted_sources.append(reference.model_copy(update={"rights_state": RightsState.CLEARED}))
         lineages.append(
             RuleSourceLineage(
                 source_id=source.source_id,
