@@ -248,3 +248,34 @@ class RulePackVersionResponse(BaseModel):
     manifest_json: dict[str, Any]
     created_by: str
     created_at: datetime
+
+
+
+class RulePackWorkflowAction(BaseModel):
+    """Expected immutable manifest and external approval-artifact digest for one transition."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    approval_reference: str | None = Field(
+        default=None,
+        min_length=71,
+        max_length=71,
+        pattern=r"^sha256:[0-9a-f]{64}$",
+    )
+    reason: str | None = Field(default=None, min_length=1, max_length=500)
+
+
+class RulePackWorkflowEventResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    id: str
+    rule_pack_version_id: str
+    event_type: str
+    from_state: str
+    to_state: str
+    manifest_sha256: str
+    actor_sub: str
+    approval_reference: str | None
+    reason: str | None
+    occurred_at: datetime
