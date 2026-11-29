@@ -90,6 +90,21 @@ def _evidence_blockers(
     as_of: date,
 ) -> tuple[str, ...]:
     reasons: list[str] = []
+    chunk_hash = hashlib.sha256(evidence.snippet.encode("utf-8")).hexdigest()
+    if chunk_hash != evidence.chunk_sha256:
+        reasons.append("evidence_chunk_hash_mismatch")
+    evidence_identity = "|".join(
+        (
+            evidence.source_id,
+            evidence.version,
+            str(evidence.page_number),
+            evidence.section_locator,
+            evidence.chunk_sha256,
+        )
+    )
+    reference_hash = hashlib.sha256(evidence_identity.encode("utf-8")).hexdigest()
+    if reference_hash != evidence.evidence_ref_id:
+        reasons.append("evidence_reference_hash_mismatch")
     if evidence.rights_state != "cleared":
         reasons.append("source_rights_not_cleared")
     if evidence.review_state != "approved":
