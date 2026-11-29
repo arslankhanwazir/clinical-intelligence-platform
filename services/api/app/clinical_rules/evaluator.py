@@ -5,7 +5,7 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, ConfigDict
 
 from app.clinical_rules.engine import evaluate_input_requirements
-from app.clinical_rules.schemas import RuleExpression, RulePackManifest
+from app.clinical_rules.schemas import RequiredInput, RuleExpression, RulePackManifest
 
 _MISSING = object()
 
@@ -54,9 +54,18 @@ def _evaluate_expression(
     expression: RuleExpression,
     values: dict[str, Any],
     quality_flags: dict[str, list[str]],
+    required_inputs_by_path: dict[str, RequiredInput],
 ) -> Literal["matched", "not_matched", "not_evaluable"]:
     if quality_flags.get(expression.input_path):
         return "not_evaluable"
+
+    requirement = required_inputs_by_path[expression.input_path]
+    if requirement.unit_path is not None:
+        if quality_flags.get(requirement.unit_path):
+            return "not_evaluable"
+        actual_unit = _get_path(values, requirement.unit_path)
+        if actual_unit is _MISSING or actual_unit != expression.unit_token:
+            return "not_evaluable"
 
     actual = _get_path(values, expression.input_path)
     if actual is _MISSING or actual is None:
@@ -156,8 +165,13 @@ def evaluate_rule_conditions(
             **base,
         )
 
+    required_inputs_by_path = {
+        item.input_path: item for item in pack.required_inputs
+    }
     for expression in rule.applicability:
-        outcome = _evaluate_expression(expression, values, quality_flags)
+        outcome = _evaluate_expression(
+            expression, values, quality_flags, required_inputs_by_path
+        )
         if outcome == "not_evaluable":
             return RuleConditionResult(
                 status="not_evaluable",
@@ -174,7 +188,9 @@ def evaluate_rule_conditions(
             )
 
     for expression in rule.exclusions:
-        outcome = _evaluate_expression(expression, values, quality_flags)
+        outcome = _evaluate_expression(
+            expression, values, quality_flags, required_inputs_by_path
+        )
         if outcome == "not_evaluable":
             return RuleConditionResult(
                 status="not_evaluable",
