@@ -1,8 +1,14 @@
 import hashlib
 from datetime import date
+from collections.abc import Sequence
 
 from app.evidence.schemas import EvidenceDocumentManifest, EvidenceSearchResult
-from app.synthesis.schemas import SynthesisContext, SynthesisEvidence
+from app.synthesis.schemas import (
+    SynthesisContext,
+    SynthesisEvidence,
+    SynthesisFact,
+    SynthesisRuleResult,
+)
 
 
 def _evidence_ref_id(
@@ -26,7 +32,15 @@ def evidence_context_from_m7(
     as_of: date,
 ) -> tuple[SynthesisEvidence, ...]:
     """Convert only an M7 available search result plus its exact manifest into M8 context."""
-    if search_result.status != "available" or not search_result.citations:
+    if (
+        search_result.status != "available"
+        or not search_result.citations
+        or manifest.rights_state.value != "cleared"
+        or manifest.review_state.value != "approved"
+        or (manifest.effective_from is not None and as_of < manifest.effective_from)
+        or (manifest.effective_to is not None and as_of > manifest.effective_to)
+        or as_of > manifest.review_due_date
+    ):
         return ()
     if search_result.source_id != manifest.source_id or search_result.version != manifest.version:
         raise ValueError("M7 citation result does not match the supplied source manifest")
@@ -77,9 +91,9 @@ def build_synthetic_context(
     *,
     case_id: str,
     as_of: date,
-    facts,
+    facts: Sequence[SynthesisFact],
     evidence: tuple[SynthesisEvidence, ...],
-    rule_results,
+    rule_results: Sequence[SynthesisRuleResult],
     missing_information_codes: tuple[str, ...] = (),
 ) -> SynthesisContext:
     """Central constructor for a synthetic-only M8 context."""
