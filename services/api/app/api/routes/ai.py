@@ -10,7 +10,9 @@ from app.ai_gateway.schemas import (
     ModelDraftOutput,
     SyntheticDraftRequest,
     SyntheticDraftResponse,
+    SyntheticDraftSubmission,
 )
+from app.ai_gateway.synthetic_case import build_synthetic_request
 from app.ai_gateway.service import (
     build_abstention_response,
     build_generation_input,
@@ -117,7 +119,7 @@ async def ai_gateway_status(
     status_code=status.HTTP_200_OK,
 )
 async def create_synthetic_ai_draft(
-    body: SyntheticDraftRequest,
+    body: SyntheticDraftSubmission,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("clinician")),
@@ -135,11 +137,15 @@ async def create_synthetic_ai_draft(
             detail="No local Ollama model is configured",
         )
 
+    # Resolve all facts, missing fields and the evidence query from a server-owned fixture.
+    # The public request accepts only one allowlisted case ID; free-form inputs are rejected.
+    synthetic_case = build_synthetic_request(body.case_id)
+
     # Retrieval is performed by the existing M7 server-side search; clients cannot pass citations.
     retrieval = search_approved_evidence(
         request,
-        q=body.evidence_query,
-        jurisdiction=body.jurisdiction,
+        q=synthetic_case.evidence_query,
+        jurisdiction=synthetic_case.jurisdiction,
         tenant=tenant,
         principal=principal,
         db=db,
@@ -148,7 +154,7 @@ async def create_synthetic_ai_draft(
     citations = tuple(retrieval.citations)
     if retrieval.status != "available" or not citations:
         response = build_abstention_response(
-            body,
+            synthetic_case,
             reason_codes=("no_approved_evidence",),
         )
         _record_draft_audit(
@@ -165,7 +171,7 @@ async def create_synthetic_ai_draft(
         )
         return response
 
-    system_prompt, user_payload, output_schema = build_generation_input(body, citations)
+    system_prompt, user_payload, output_schema = build_generation_input(synthetic_case, citations)
     try:
         provider = get_provider(settings)
         completion = await provider.generate(
@@ -175,7 +181,7 @@ async def create_synthetic_ai_draft(
         )
     except ModelUnavailableError:
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_unavailable",),
         )
@@ -193,7 +199,7 @@ async def create_synthetic_ai_draft(
         return response
     except (ModelProviderError, ValueError):
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_provider_error",),
         )
@@ -214,7 +220,7 @@ async def create_synthetic_ai_draft(
         output = ModelDraftOutput.model_validate_json(completion.content)
     except (ValidationError, ValueError):
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_output_invalid",),
             verification_status="rejected",
@@ -236,10 +242,10 @@ async def create_synthetic_ai_draft(
         )
         return response
 
-    verification = verify_model_draft(output, request=body, citations=citations)
+    verification = verify_model_draft(output, request=synthetic_case, citations=citations)
     if not verification.passed:
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("verifier_rejected_output",),
             verification_status="rejected",
@@ -263,7 +269,7 @@ async def create_synthetic_ai_draft(
         return response
 
     response = build_verified_response(
-        body,
+        synthetic_case,
         citations=citations,
         output=output,
         verification=verification,
