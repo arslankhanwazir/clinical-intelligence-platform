@@ -39,3 +39,11 @@
 3. M4 security foundation is a blocker to any real patient data.
 4. Synthetic-only design, test data, screenshots and demos remain the rule until applicable approvals are obtained.
 5. The language model never becomes the system of record, rules authority, authorization engine or audit authority.
+
+ 
+## Remote M1/M2 close-out and latest M6 engineering state — 29 November 2026
+
+- **M1:** Product-owner-controlled drafting and decisions remain complete. A remote-only site workflow discovery protocol, named public reviewer/department routes and PM&DC verification procedure are now consolidated in PR #16. M1 remains blocked at the external clinic workflow and clinician-signature exit gate.
+- **M2:** Project-team source-rights screening, remote clinician/legal contact preparation and the updated DRAP/MDB public-evidence screen are consolidated in PR #16. M2 remains blocked by clinical review, written commercial source rights, accepted hazard ratings and Pakistan-admitted legal/regulatory opinion.
+- **M6:** PR #15 now also blocks self-asserted clinician approvals and client-claimed source-rights clearance in draft registration. Latest code head `dfeba6b5c87de9933717c220b241e974f18a4648` passed API CI (SQLite 106 passed/9 skipped; PostgreSQL 115 passed; quality checks and Gitleaks passed). M6 clinical exit still depends on signed M1/M2 specifications and independent reviewer-approved expected outputs.
+- PR #15 and PR #16 are separate open feature branches; neither is merged to `main`. Do not begin M7 until M1, M2 and M6 exit evidence is complete.
