@@ -19,7 +19,9 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [x] Quality-flag abstention for stale/conflicting/unusable required values.
 - [x] Exact-unit contract with required unit path and explicit allow-list; no conversion or clinical interpretation.
 - [x] Unit-bearing inputs must be finite numeric values; booleans, strings, NaN and infinity are rejected.
-- [x] Result explicitly states `clinical_rule_logic_executed=false`.
+- [x] Generic typed applicability/exclusion evaluator supports equality, membership and numeric comparisons and returns `applicable`, `not_applicable`, `excluded`, `blocked` or `not_evaluable`; this is generic predicate machinery, not clinical logic.
+- [x] Every expression over a unit-bearing input must bind one exact declared `unit_token`; missing, mismatched or quality-flagged units abstain and are never converted.
+- [x] Evaluator result explicitly states `clinical_rule_logic_executed=false` and `clinical_recommendation_generated=false`.
 - [x] Immutable `rule_pack_versions` persistence with tenant-scoped unique pack/version.
 - [x] PostgreSQL ENABLE/FORCE RLS with tenant policy; restricted app role has SELECT/INSERT only.
 - [x] Database triggers reject update/delete; version changes require a new immutable row.
@@ -27,7 +29,7 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [x] Secured API routes list and register draft metadata only; tenant-level clinical safety reviewer or administrator role is required, including the existing MFA policy.
 - [x] API rejects approved/non-draft submissions; duplicate version conflicts and denied actions are audited.
 - [x] No clinical evaluation endpoint or approval/activation route is exposed.
-- [x] GitHub Actions passed on code head `b3d1e1f5d4175a5d0f5f63d005b54f0c25bcef7c`: Ruff format/lint, Mypy, pip-audit; SQLite (83 passed, 9 skipped); PostgreSQL restricted-role/RLS (92 passed); Gitleaks. API CI run: `46291436346`; secret scan run: `46291436347`.
+- [x] GitHub Actions passed on code head `46c076587ca185b88d6af10a8ac2959238478b7d`: Ruff format/lint, Mypy, pip-audit; SQLite (102 passed, 9 skipped); PostgreSQL restricted-role/RLS (111 passed); Gitleaks. API CI run: `46293596699`; secret scan run: `46293596691`.
 
 ## Still required before M6 can be accepted
 
@@ -61,6 +63,6 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 
 ## Current release decision
 
-**M6 is not complete and no clinical rule pack is active.** PR #15 provides the technical registry and inactive input gate only. The API can create and list drafts, not approve, activate or evaluate clinical rules. The PR is open and unmerged; `main` remains unchanged. M6 clinical logic remains blocked by M1/M2 intended-use, source-rights and qualified clinical approval requirements.
+**M6 is not complete and no clinical rule pack is active.** PR #15 provides the technical registry, neutral input gate and generic synthetic-only applicability/exclusion evaluator. The API can create and list drafts, not approve, activate or evaluate clinical rules. The PR is open and unmerged; `main` remains unchanged. M6 clinical logic remains blocked by M1/M2 intended-use, source-rights and qualified clinical approval requirements.
 
 Do not convert pending checklist items into inferred approvals. If source rights, intended-use authority, rule meaning, units or expected outputs are unknown, retain the blocked/not-evaluable state.
