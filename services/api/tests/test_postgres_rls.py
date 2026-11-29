@@ -663,7 +663,12 @@ def test_evidence_tables_have_forced_row_level_security():
 def test_application_role_cannot_update_or_delete_evidence_tables():
     db = SessionLocal()
     try:
-        for table in ("evidence_source_versions", "evidence_sections", "evidence_document_blobs", "evidence_source_workflow_events"):
+        for table in (
+            "evidence_source_versions",
+            "evidence_sections",
+            "evidence_document_blobs",
+            "evidence_source_workflow_events",
+        ):
             can_update, can_delete = db.execute(
                 text(
                     f"SELECT has_table_privilege(current_user, '{table}', 'UPDATE'), "
