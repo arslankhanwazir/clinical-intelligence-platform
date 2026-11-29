@@ -423,6 +423,7 @@ def test_m8_route_rejects_non_synthetic_purpose(client, tenant_id):
     )
     assert response.status_code == 403
 
+
 @pytest.mark.anyio
 async def test_verifier_recomputes_chunk_and_evidence_reference_hashes():
     context = _valid_context()
