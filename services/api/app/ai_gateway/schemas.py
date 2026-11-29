@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.evidence.schemas import EvidenceCitation
 
-
 class SyntheticContract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
@@ -23,12 +22,10 @@ class SyntheticFact(SyntheticContract):
     source_reference: str = Field(pattern=r"^SYNTH-SRC-[A-Z0-9_-]{1,40}$")
     quality_state: Literal["valid", "flagged", "conflicted", "stale"] = "valid"
 
-
 class SyntheticMissingField(SyntheticContract):
     field_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")
     label: str = Field(min_length=1, max_length=100)
     reason_code: Literal["not_recorded", "stale", "conflict", "quality_flag", "not_provided"]
-
 
 class SyntheticDraftRequest(SyntheticContract):
     case_id: str = Field(pattern=r"^SYNTH-[A-Z0-9][A-Z0-9_-]{0,31}$")
@@ -53,16 +50,13 @@ class SyntheticDraftRequest(SyntheticContract):
             raise ValueError("synthetic context exceeds the M8 input limit")
         return self
 
-
 class FactSupport(SyntheticContract):
     fact_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")
     exact_quote: str = Field(min_length=1, max_length=300)
 
-
 class EvidenceSupport(SyntheticContract):
     citation_id: str = Field(pattern=r"^ev_[a-f0-9]{64}$")
     exact_quote: str = Field(min_length=1, max_length=500)
-
 
 class DraftClaim(SyntheticContract):
     text: str = Field(min_length=3, max_length=400)
@@ -79,7 +73,6 @@ class DraftClaim(SyntheticContract):
             raise ValueError("claim support references must be unique")
         return self
 
-
 class DraftQuestion(SyntheticContract):
     question: str = Field(min_length=3, max_length=240)
     fact_ids: tuple[str, ...] = Field(default=(), max_length=10)
@@ -90,7 +83,6 @@ class DraftQuestion(SyntheticContract):
         if not self.fact_ids and not self.missing_field_ids:
             raise ValueError("clinician questions must point to a supplied fact or missing field")
         return self
-
 
 class ModelDraftOutput(SyntheticContract):
     decision: Literal["draft", "abstain"]
@@ -123,7 +115,6 @@ class ModelDraftOutput(SyntheticContract):
             raise ValueError("missing_field_ids must be unique")
         return self
 
-
 class VerifiedFact(SyntheticContract):
     fact_id: str
     label: str
@@ -133,29 +124,24 @@ class VerifiedFact(SyntheticContract):
     source_reference: str
     quality_state: Literal["valid", "flagged", "conflicted", "stale"]
 
-
 class VerifiedEvidenceSupport(SyntheticContract):
     citation_id: str
     exact_quote: str
     citation: EvidenceCitation
-
 
 class VerifiedClaim(SyntheticContract):
     text: str
     fact_support: tuple[VerifiedFact, ...] = ()
     evidence_support: tuple[VerifiedEvidenceSupport, ...] = ()
 
-
 class RetrievedEvidence(SyntheticContract):
     citation_id: str
     citation: EvidenceCitation
-
 
 class DraftVerification(SyntheticContract):
     status: Literal["passed", "rejected", "not_run"]
     checks: tuple[str, ...] = ()
     reason_codes: tuple[str, ...] = ()
-
 
 class SyntheticDraftResponse(SyntheticContract):
     status: Literal["draft", "abstained"]
