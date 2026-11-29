@@ -470,6 +470,11 @@ def submit_source_for_clinical_review(
     )
     if latest is None or latest.state != "rights_cleared" or latest.rights_state != "cleared":
         raise HTTPException(status_code=409, detail="Rights must be cleared before clinical review")
+    prior_events = list_source_workflow_events(
+        db, tenant_id=tenant.tenant_id, source_version_id=source.id
+    )
+    if not verify_source_event_chain(prior_events):
+        raise HTTPException(status_code=409, detail="Evidence source review history failed integrity verification")
     if principal.subject in {source.created_by, latest.actor_sub}:
         raise HTTPException(status_code=403, detail="Author and rights reviewer cannot submit the source as its independent reviewer")
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
@@ -516,8 +521,13 @@ def record_source_clinical_review(
     rights_reviewers = {
         event.actor_sub for event in events if event.event_type in {"rights_cleared", "rights_rejected"}
     }
-    if principal.subject == source.created_by or principal.subject in rights_reviewers:
-        raise HTTPException(status_code=403, detail="Clinical approval requires an independent reviewer")
+    submitters = {event.actor_sub for event in events if event.event_type == "review_submitted"}
+    if (
+        principal.subject == source.created_by
+        or principal.subject in rights_reviewers
+        or principal.subject in submitters
+    ):
+        raise HTTPException(status_code=403, detail="Clinical approval requires a reviewer independent of author, rights reviewer and submitter")
     if not verify_source_event_chain(events):
         raise HTTPException(status_code=409, detail="Evidence source review history failed integrity verification")
     if _blob_or_none(db, tenant.tenant_id, source.id) is None:
