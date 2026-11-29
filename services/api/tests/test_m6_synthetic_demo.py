@@ -41,3 +41,12 @@ def test_m6_synthetic_demo_records_pack_and_case_lineage():
     assert {case["case_id"] for case in report["cases"]} == {
         f"M6-SYN-{index:03d}" for index in range(1, 10)
     }
+    for case in report["cases"]:
+        result = case["result"]
+        assert case["input_sha256"] == result["input_snapshot_sha256"]
+        assert result["pack_version"] == report["rule_pack"]["version"]
+        assert result["effective_from"] == "2026-01-01"
+        assert result["effective_to"] == "2027-01-01"
+        assert result["evaluated_on"] == report["as_of"]
+        assert result["evidence_sources"][0]["version"] == "fixture-1"
+        assert result["evidence_sources"][0]["locator"] == "fixture:m6-synthetic-routing"
