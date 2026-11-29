@@ -45,6 +45,14 @@ def context_blockers(context: SynthesisContext) -> tuple[str, ...]:
         reasons.append("required_information_missing")
 
     required_facts = [fact for fact in context.facts if fact.required_for_draft]
+    fact_values_by_label: dict[str, set[str]] = {}
+    for fact in context.facts:
+        normalized_label = " ".join(fact.label.casefold().split())
+        fact_values_by_label.setdefault(normalized_label, set()).add(
+            json.dumps(fact.value, sort_keys=True, ensure_ascii=False)
+        )
+    if any(len(values) > 1 for values in fact_values_by_label.values()):
+        reasons.append("duplicate_fact_label_conflict")
     if not required_facts:
         reasons.append("required_fact_set_empty")
     for fact in required_facts:
@@ -103,6 +111,12 @@ def _selection_blockers(
 
     if not selection.selected_fact_ids:
         reasons.append("model_selected_no_facts")
+    selected_fact_ids = set(selection.selected_fact_ids)
+    required_fact_ids = {
+        fact.fact_id for fact in context.facts if fact.required_for_draft
+    }
+    if not required_fact_ids.issubset(selected_fact_ids):
+        reasons.append("required_fact_not_selected")
     if not selection.selected_evidence:
         reasons.append("model_selected_no_evidence")
 
@@ -162,6 +176,11 @@ def _render_evidence(
                 section_locator=item.section_locator,
                 document_sha256=item.document_sha256,
                 chunk_sha256=item.chunk_sha256,
+                publisher=item.publisher,
+                licence=item.licence,
+                effective_from=item.effective_from,
+                effective_to=item.effective_to,
+                review_due_date=item.review_due_date,
             )
         )
     return tuple(rendered)
@@ -174,7 +193,7 @@ def _summary_text(
 ) -> str:
     lines = [
         "Draft - clinician review required.",
-        "Synthetic demonstration only. No diagnosis or treatment recommendation is generated.",
+        "Synthetic extract only. No clinical assessment, treatment instruction or autonomous action is generated.",
         "",
         "Recorded facts:",
     ]
@@ -267,7 +286,7 @@ def verify_and_render(
         "rule_results": context.rule_results,
         "clinician_questions": questions,
         "model_name": model_name,
-        "prompt_version": "m8-extractive-evidence-selector/1.0.0",
+        "prompt_version": PROMPT_VERSION,
         "input_context_sha256": input_context_sha256,
         "model_output_sha256": model_output_sha256,
         "verifier_version": VERIFIER_VERSION,
