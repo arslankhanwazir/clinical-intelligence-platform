@@ -60,3 +60,13 @@ Use synthetic data only until all applicable clinical, regulatory, security, pri
 **M6 synthetic engineering demonstrator (29 Nov 2026):** `services/api/demo/m6_synthetic_demo.py` exercises nine synthetic non-clinical cases, records rule-pack/version and input/report hashes, and explicitly records no clinical logic or recommendation. Latest verified code head `5dbd7128442eab0aedf8f085fc96fdbb5d59859e`: SQLite 109 passed/9 skipped, PostgreSQL restricted-role/RLS 118 passed, quality checks and Gitleaks passed. This is not a clinician-approved hypertension rule pack.
 
 **M7 engineering started:** a separate stacked branch is building an original, synthetic-only page-aware evidence ingestion and retrieval pipeline with provenance and source review/rights/freshness gates. Real clinical-source ingestion remains blocked pending source-specific commercial permission and clinician approval.
+
+
+## M6–M8 engineering close-out — 30 November 2026
+
+This record supersedes earlier interim milestone-status notes. PRs remain open/unmerged; no deployment or clinical use is authorized.
+
+- **M6:** verified code head `730adbc37c8ada927bca4576ea19c71225270f84`. [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487605) passed (SQLite 134 passed/12 skipped; PostgreSQL 146 passed; Ruff, Mypy, pip-audit passed). [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46321487627) passed. Rule approval binds the exact manifest hash; trusted evaluation requires server-resolved M7 source-version/document hashes and rights status.
+- **M7:** the close-out branch carries a forward merge of the M6 head. Download verifies the full source approval-event chain before returning the original PDF; citations include immutable M7 source-version IDs. The additional final download-acceptance cases are being verified on the updated M7 branch.
+- **M8:** canonical implementation is PR #20 only; `/api/v1/ai` is the single retained gateway. Integrated orchestration is synthetic-only, with M6 deterministic output isolated from the model and exact M7 source/document/page/section provenance. The final M8 code check and history scan are recorded in the canonical M8 acceptance checklist.
+- **External blockers:** clinician-signed rules and expected outcomes, real source rights/permissions, clinician and institutional authority verification, and clinical/legal/regulatory approvals remain external. The live Windows Ollama model smoke test has not been performed; no model was installed or downloaded as part of this close-out.
