@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from app.ai_gateway.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_payload, payload_as_json
+from app.ai_gateway.prompts import (
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    build_user_payload,
+    payload_as_json,
+)
 from app.ai_gateway.providers import ModelProvider, OllamaChatProvider
 from app.ai_gateway.schemas import (
     DraftQuestion,
@@ -103,7 +108,9 @@ def build_abstention_response(
         clinician_questions=tuple(questions),
         evidence=_retrieved_evidence(citations),
         verification=DraftVerification(
-            status=verification_status, checks=verification_checks, reason_codes=verification_reasons
+            status=verification_status,
+            checks=verification_checks,
+            reason_codes=verification_reasons,
         ),
         model=model,
         prompt_version=PROMPT_VERSION,
@@ -134,9 +141,7 @@ def build_verified_response(
     claims = _verified_claims(output, request, citations)
     summary = "\n".join(claim.text for claim in claims)
     selected = set(output.missing_field_ids)
-    missing_fields = tuple(
-        item for item in request.missing_fields if item.field_id in selected
-    )
+    missing_fields = tuple(item for item in request.missing_fields if item.field_id in selected)
     return SyntheticDraftResponse(
         status="draft",
         case_id=request.case_id,
