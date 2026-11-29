@@ -95,6 +95,12 @@ class RulePackWorkflowEvent(Base):
             name="fk_rule_pack_workflow_events_tenant_pack",
         ),
         UniqueConstraint("tenant_id", "id", name="uq_rule_pack_workflow_events_tenant_id"),
+        UniqueConstraint(
+            "tenant_id",
+            "rule_pack_version_id",
+            "sequence_no",
+            name="uq_rule_pack_workflow_event_sequence",
+        ),
         CheckConstraint(
             "event_type IN ("
             "'submitted_for_review', 'approved', 'rejected', 'activated', "
@@ -122,6 +128,7 @@ class RulePackWorkflowEvent(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(String(36), nullable=False)
     rule_pack_version_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    sequence_no: Mapped[int] = mapped_column(nullable=False)
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     from_state: Mapped[str] = mapped_column(String(20), nullable=False)
     to_state: Mapped[str] = mapped_column(String(20), nullable=False)
