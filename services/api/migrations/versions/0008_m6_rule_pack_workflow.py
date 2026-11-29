@@ -24,6 +24,8 @@ def upgrade() -> None:
         sa.Column("from_state", sa.String(20), nullable=False),
         sa.Column("to_state", sa.String(20), nullable=False),
         sa.Column("manifest_sha256", sa.String(64), nullable=False),
+        sa.Column("previous_event_sha256", sa.String(64), nullable=False),
+        sa.Column("event_sha256", sa.String(64), nullable=False),
         sa.Column("actor_sub", sa.String(255), nullable=False),
         sa.Column("approval_reference", sa.String(80), nullable=True),
         sa.Column("reason", sa.String(500), nullable=True),
@@ -69,7 +71,18 @@ def upgrade() -> None:
             "length(manifest_sha256) = 64",
             name="ck_rule_pack_workflow_events_manifest_hash_length",
         ),
-        sa.CheckConstraint("sequence_no > 0", name="ck_rule_pack_workflow_events_positive_sequence_no"),
+        sa.CheckConstraint(
+            "length(previous_event_sha256) = 64",
+            name="ck_rule_pack_workflow_events_previous_hash_length",
+        ),
+        sa.CheckConstraint(
+            "length(event_sha256) = 64",
+            name="ck_rule_pack_workflow_events_event_hash_length",
+        ),
+        sa.CheckConstraint(
+            "sequence_no > 0",
+            name="ck_rule_pack_workflow_events_positive_sequence_no",
+        ),
     )
     op.create_index(
         "ix_rule_pack_workflow_events_tenant_pack_time",
