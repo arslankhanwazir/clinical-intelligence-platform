@@ -10,7 +10,7 @@ from app.clinical_rules.models import RulePackVersion
 from app.clinical_rules.repository import create_draft_rule_pack_version
 from app.clinical_rules.schemas import RequiredInput, RulePackManifest, RulePackState
 from app.db.models import AuditEvent
-from conftest import admin_session, tenant_scoped_session
+from conftest import admin_session, set_tenant_context, tenant_scoped_session
 
 
 def _draft_pack(version: str = "0.1.0") -> RulePackManifest:
@@ -42,6 +42,7 @@ def test_draft_rule_pack_version_is_persisted_with_audit_event(tenant_id):
             pack=pack,
         )
         db.commit()
+        set_tenant_context(db, tenant_id)
 
         persisted = db.scalar(
             select(RulePackVersion).where(
@@ -135,6 +136,7 @@ def test_duplicate_tenant_pack_version_is_rejected(tenant_id):
             pack=_draft_pack(),
         )
         db.commit()
+        set_tenant_context(db, tenant_id)
 
         with pytest.raises(IntegrityError):
             create_draft_rule_pack_version(
