@@ -127,7 +127,6 @@ def create_draft_rule_pack(
             pack=pack,
         )
         db.commit()
-        db.refresh(row)
         return row
     except ValueError as exc:
         _audit_failed_write(
