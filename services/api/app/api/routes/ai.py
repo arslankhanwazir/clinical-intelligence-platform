@@ -8,7 +8,6 @@ from app.ai_gateway.prompts import PROMPT_VERSION
 from app.ai_gateway.providers import ModelProviderError, ModelUnavailableError
 from app.ai_gateway.schemas import (
     ModelDraftOutput,
-    SyntheticDraftRequest,
     SyntheticDraftResponse,
     SyntheticDraftSubmission,
 )
