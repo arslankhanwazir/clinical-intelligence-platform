@@ -89,7 +89,7 @@ def _source_body(source_id: str, *, effective_to: date | None = None) -> dict:
         "jurisdiction": "ZZ",
         "language": "en",
         "publication_date": today.isoformat(),
-        "effective_from": today.isoformat(),
+        "effective_from": (effective_to - timedelta(days=30) if effective_to else today).isoformat(),
         "effective_to": effective_to.isoformat() if effective_to else None,
         "review_due_date": (today + timedelta(days=90)).isoformat(),
         "licence": "Synthetic fixture only; not a third-party licence",
