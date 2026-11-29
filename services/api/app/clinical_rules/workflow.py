@@ -40,14 +40,16 @@ def current_workflow_state(db: Session, pack: RulePackVersion) -> WorkflowState:
 def list_workflow_events(
     db: Session, *, tenant_id: str, pack_id: str
 ) -> list[RulePackWorkflowEvent]:
-    return db.scalars(
-        select(RulePackWorkflowEvent)
-        .where(
-            RulePackWorkflowEvent.tenant_id == tenant_id,
-            RulePackWorkflowEvent.rule_pack_version_id == pack_id,
-        )
-        .order_by(RulePackWorkflowEvent.sequence_no.asc())
-    ).all()
+    return list(
+        db.scalars(
+            select(RulePackWorkflowEvent)
+            .where(
+                RulePackWorkflowEvent.tenant_id == tenant_id,
+                RulePackWorkflowEvent.rule_pack_version_id == pack_id,
+            )
+            .order_by(RulePackWorkflowEvent.sequence_no.asc())
+        ).all()
+    )
 
 
 def _lock_tenant_lifecycle(db: Session, tenant_id: str) -> None:
