@@ -5,7 +5,6 @@ from app.clinical_rules.evaluator import evaluate_rule_conditions
 from app.evidence.pipeline import ingest_markdown_document, search_evidence
 from app.synthesis.context import build_synthetic_context, evidence_context_from_m7
 from app.synthesis.schemas import SynthesisFact, SynthesisRuleResult
-from app.evidence.schemas import EvidenceDocumentManifest, EvidenceReviewState, EvidenceRightsState
 from demo.m6_synthetic_demo import build_synthetic_pack, load_cases
 from demo.m7_synthetic_evidence_demo import build_demo_manifest
 
