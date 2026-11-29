@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.db import models  # noqa: F401 - register model metadata
 from app.patient_context import models as patient_context_models  # noqa: F401 - register M5 metadata
+from app.clinical_rules import models as clinical_rule_models  # noqa: F401 - register M6 metadata
 
 config = context.config
 if config.config_file_name is not None:
