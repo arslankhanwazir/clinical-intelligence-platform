@@ -1,0 +1,95 @@
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class RulePackState(StrEnum):
+    DRAFT = "draft"
+    IN_REVIEW = "in_review"
+    APPROVED = "approved"
+    RETIRED = "retired"
+
+
+class RightsState(StrEnum):
+    UNREVIEWED = "unreviewed"
+    PERMISSION_REQUIRED = "permission_required"
+    NOT_PERMITTED = "not_permitted"
+    CLEARED = "cleared"
+
+
+class EvidenceSourceReference(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source_id: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=300)
+    version: str = Field(min_length=1, max_length=120)
+    jurisdiction: str = Field(min_length=2, max_length=120)
+    locator: str = Field(min_length=1, max_length=240)
+    rights_state: RightsState = RightsState.UNREVIEWED
+
+
+class ApprovalRecord(BaseModel):
+    """Approval metadata only; this model does not verify identity or credentials."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    approver_subject: str = Field(min_length=1, max_length=255)
+    approver_role: Literal["qualified_clinician", "clinical_safety_reviewer"]
+    approval_scope: str = Field(min_length=1, max_length=160)
+    approved_at: datetime
+    approval_reference: str = Field(min_length=1, max_length=240)
+
+    @field_validator("approved_at")
+    @classmethod
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("approved_at must include a timezone")
+        return value
+
+
+class RequiredInput(BaseModel):
+    """A neutral data-presence requirement, not a clinical decision rule."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    requirement_id: str = Field(min_length=1, max_length=120)
+    input_path: str = Field(
+        min_length=1,
+        max_length=240,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$",
+    )
+    description: str = Field(min_length=1, max_length=500)
+
+
+class RulePackManifest(BaseModel):
+    """Versioned metadata envelope for a future governed rule pack."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal["1.0"] = "1.0"
+    pack_id: str = Field(
+        min_length=2,
+        max_length=80,
+        pattern=r"^[a-z0-9][a-z0-9._-]+$",
+    )
+    version: str = Field(min_length=1, max_length=80)
+    jurisdiction: str = Field(min_length=2, max_length=120)
+    care_pathway: str = Field(min_length=1, max_length=160)
+    state: RulePackState = RulePackState.DRAFT
+    effective_from: date | None = None
+    effective_to: date | None = None
+    evidence_sources: tuple[EvidenceSourceReference, ...] = ()
+    approvals: tuple[ApprovalRecord, ...] = ()
+    required_inputs: tuple[RequiredInput, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_effective_window(self) -> "RulePackManifest":
+        if (
+            self.effective_from is not None
+            and self.effective_to is not None
+            and self.effective_to < self.effective_from
+        ):
+            raise ValueError("effective_to must be on or after effective_from")
+        return self
