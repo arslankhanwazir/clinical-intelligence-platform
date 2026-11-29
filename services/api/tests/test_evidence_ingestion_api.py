@@ -546,7 +546,7 @@ def test_approved_clinician_download_returns_original_pdf_bytes(
     assert response.status_code == 200, response.text
     assert response.content == pdf_bytes
     assert response.headers["content-type"] == "application/pdf"
-    assert f'evidence-{source_id}.pdf' in response.headers["content-disposition"]
+    assert f"evidence-{source_id}.pdf" in response.headers["content-disposition"]
 
 
 def test_authorised_admin_can_download_rights_cleared_staged_pdf_for_review(
