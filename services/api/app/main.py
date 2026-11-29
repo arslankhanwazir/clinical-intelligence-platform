@@ -8,7 +8,15 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.api.routes import audit, clinical_rules, evidence, health, patient_context, security, synthesis
+from app.api.routes import (
+    audit,
+    clinical_rules,
+    evidence,
+    health,
+    patient_context,
+    security,
+    synthesis,
+)
 from app.core.config import get_settings
 from app.core.rate_limit import increment_request_count
 from app.db.session import engine
