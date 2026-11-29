@@ -533,7 +533,7 @@ def test_draft_endpoint_is_disabled_by_default(client, tenant_id):
     response = client.post(
         "/api/v1/ai/drafts",
         headers=headers,
-        json={"case_id": "SYNTH-CASE-004", "evidence_query": "synthetic evidence"},
+        json={"case_id": "SYNTH-CASE-001"},
     )
     assert response.status_code == 503
 
@@ -549,8 +549,6 @@ def _restore_settings(original):
         app.dependency_overrides.pop(get_settings, None)
     else:
         app.dependency_overrides[get_settings] = original
-
-
 
 def test_public_draft_endpoint_rejects_caller_supplied_facts_and_query(client, tenant_id):
     app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
