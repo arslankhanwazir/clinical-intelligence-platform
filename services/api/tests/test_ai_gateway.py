@@ -4,12 +4,10 @@ from datetime import date
 from pathlib import Path
 
 import httpx
-from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.ai_gateway.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_payload
 from app.ai_gateway.providers import (
-    ModelUnavailableError,
     OllamaChatProvider,
     ProviderCompletion,
 )
@@ -25,10 +23,11 @@ from app.ai_gateway.schemas import (
 )
 from app.ai_gateway.verifier import evidence_citation_id, verify_model_draft
 from app.core.config import Settings, get_settings
+from app.core.security import get_current_principal
 from app.db.models import AuditEvent
 from app.evidence.schemas import EvidenceCitation, EvidenceLibrarySearchResult
 from app.main import app
-from conftest import admin_session
+from conftest import admin_session, principal_for
 
 
 def _citation(
@@ -385,6 +384,7 @@ def test_ollama_list_models_uses_local_tags_api():
 
 
 def test_draft_endpoint_is_disabled_by_default(client, tenant_id):
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
     headers = {"X-Tenant-ID": tenant_id}
     status_response = client.get("/api/v1/ai/status", headers=headers)
     assert status_response.status_code == 200
@@ -423,6 +423,7 @@ def test_draft_abstains_without_approved_evidence_and_never_calls_model(
         ollama_model="synthetic-test:1b",
     )
     original = _override_settings(settings)
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
     monkeypatch.setattr(
         ai_route,
         "search_approved_evidence",
@@ -465,6 +466,7 @@ def test_draft_returns_only_verified_claims_and_audits_metadata(client, tenant_i
         ollama_model="synthetic-test:1b",
     )
     original = _override_settings(settings)
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
     monkeypatch.setattr(
         ai_route,
         "search_approved_evidence",
