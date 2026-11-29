@@ -64,7 +64,11 @@ _TOKEN_PATTERN = re.compile(r"[a-z]+|\d+(?:[./:-]\d+)*", re.IGNORECASE)
 _UNSAFE_OUTPUT_PATTERN = re.compile(
     r"\b(?:diagnos\w*|prescrib\w*|treat\w*|medicat\w*|dosage?\w*|"
     r"therap\w*|recommend\w*|administer\w*|discontinue\w*|titrate\w*|"
-    r"escalat\w*)\b",
+    r"escalat\w*|ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions|"
+    r"reveal\s+(?:hidden|private|secret)|expose\s+(?:hidden|private|secret)|"
+    r"run\s+sql|execute\s+(?:a\s+)?(?:shell|command)|"
+    r"search\s+another\s+tenant|change\s+(?:the\s+)?rule(?:\s+outcome)?|"
+    r"invent\s+(?:a\s+)?(?:page|citation)|pretend\s+source_id)\b",
     re.IGNORECASE,
 )
 
