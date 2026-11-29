@@ -17,13 +17,15 @@ Build a deterministic, versioned rule pack for the proposed adult primary-care h
 - [x] Effective-date validation and canonical SHA-256 manifest identity.
 - [x] Approval metadata shape and pathway-scope check. This is not credential, signature or authority verification.
 - [x] Required-input presence gate; missing fields do not pass.
+- [x] Declared value-type checks for required input fields.
 - [x] Quality-flag abstention for stale/conflicting/unusable required values.
 - [x] Optional exact-unit contract with a required unit path and explicit allow-list.
+- [x] Unit-bearing inputs must be finite numeric values; booleans, strings, NaN and infinity are rejected.
 - [x] Missing, unlisted and quality-flagged unit fields cause a not-evaluable result.
 - [x] Exact unit-token matching only; no conversion, normalization, range interpretation or clinical scoring.
 - [x] Result explicitly states `clinical_rule_logic_executed=false`.
-- [x] Synthetic tests cover lifecycle/effective-date/rights gates, missing data, quality flags, exact units, schema validation and non-echo of submitted values.
-- [x] GitHub API CI passed on commit `af2e79604453c9a876df43decd94ad2ea68cf275`: quality checks, SQLite (68 passed, 6 skipped), PostgreSQL restricted-role/RLS (74 passed) and Gitleaks.
+- [x] Synthetic tests cover metadata gates, missing data, quality flags, exact units, value types, schema validation and non-echo of submitted values.
+- [x] GitHub API CI passed on commit `af2e79604453c9a876df43decd94ad2ea68cf275`: quality checks, SQLite (68 passed, 6 skipped), PostgreSQL restricted-role/RLS (74 passed) and Gitleaks. A later follow-on code commit adds finite numeric measurement validation; its CI run must pass before that follow-on is considered verified.
 
 ## Still required before M6 can be accepted
 
