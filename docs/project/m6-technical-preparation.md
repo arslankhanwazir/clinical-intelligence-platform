@@ -1,8 +1,8 @@
-# M6 technical preparation — versioned draft rule-pack registry and inactive gate
+# M6 technical preparation — versioned rule-pack registry and governed lifecycle
 
-**Status:** Engineering preparation implemented in open PR #15. The clinician-approved hypertension rule pack is not implemented or approved.  
+**Status:** The synthetic M6 engineering slice is implemented in open PR #15; the clinical acceptance gate remains blocked. No clinician-approved hypertension rule pack exists.  
 **Data:** Synthetic fixtures only.  
-**Last verified code head:** `46c076587ca185b88d6af10a8ac2959238478b7d` (29 November 2026).
+**Latest code head:** `10cd90b4c3e6052888551eded34b6a3d79bc416f` (30 November 2026). Latest full CI verification is pending; earlier run results are listed below without being attributed to this head.
 
 ## What this implementation provides
 
@@ -24,32 +24,36 @@
 
 ### Versioned, tenant-scoped storage
 
-- Alembic migration `0007_m6_rule_pack_versions` creates the `rule_pack_versions` table.
+- Alembic migration `0007_m6_rule_pack_versions` creates the `rule_pack_versions` table; `0008_m6_rule_pack_workflow` creates append-only lifecycle history.
 - A tenant can store a pack identifier and version only once; the persisted row includes the canonical manifest JSON, its SHA-256 digest, jurisdiction, pathway, state, effective dates, creator and timestamp.
 - Rows are immutable: a new version is a new row; database triggers reject update/delete.
 - PostgreSQL RLS is enabled and forced with the `app.tenant_id` policy.
-- The restricted API database role is granted SELECT/INSERT only on this table; it cannot update or delete versions.
+- The restricted API database role is granted SELECT/INSERT only on the immutable version and workflow-event tables; it cannot update or delete either table.
 - The draft repository method writes the version and its append-only audit event in the same transaction. It accepts draft state only.
 
-### Secured draft registry API
+### Secured registry and review lifecycle API
 
 - `GET /api/v1/clinical-rules/rule-packs` lists tenant-scoped rule-pack version metadata.
-- `POST /api/v1/clinical-rules/rule-packs` registers a new draft version.
-- Both endpoints require an active tenant-level `clinical_safety_reviewer` or `tenant_admin` membership; the existing privileged-role MFA assurance policy is applied.
-- Duplicate tenant/pack/version registrations return a conflict; rejected role/state and conflict attempts are audited.
-- The API deliberately has no approval, activation, retirement or clinical-evaluation endpoint in this slice.
+- `POST /api/v1/clinical-rules/rule-packs` registers a new draft version. Draft creation rejects client-supplied approvals and client-asserted `rights_state=cleared`.
+- `GET /api/v1/clinical-rules/rule-packs/{version_id}/history` returns the derived workflow state and ordered immutable events.
+- `POST /api/v1/clinical-rules/rule-packs/{version_id}/submit` submits a draft for review.
+- Reviewer-only endpoints record approve/reject/activate/rollback/retire transitions. Submission is available to the tenant-level registry manager role; approval and operational transitions require the tenant-level `clinical_safety_reviewer` role and the existing privileged-role MFA assurance policy.
+- Approval requires a different actor from the pack author, a matching immutable manifest hash, an approval-artifact SHA-256 reference, complete effective dates, jurisdiction-matched source references marked cleared, and non-empty required-input/rule definitions. Activation/rollback recheck effective dates and source metadata.
+- Only one active version is allowed per tenant, jurisdiction and pathway. Replacement and rollback are recorded as explicit events. A new immutable version is required for content changes.
+- Duplicate tenant/pack/version registrations, rejected actions and authorization failures are audited.
+- Workflow rows are tenant-scoped, forced-RLS protected and append-only. Each per-version sequence is hash-linked; a verifier checks sequence, previous hash and event digest.
 
 ## What this does NOT provide
 
 - No hypertension threshold, diagnostic criterion, treatment target, medication, dose, triage or urgency rule.
 - No diagnosis or clinical decision-support result. The generic condition evaluator is a pure, synthetic-testable library function only; there is no persisted rule-evaluation record or clinical evaluation API.
 - No evidence ingestion or retrieval service; source references in a manifest are metadata only.
-- No automatic verification of source licences/permissions, clinician credentials, signatures or authority.
-- No approval transition endpoint. Approval fields are not proof of a real approval, and the API can register drafts only.
+- No automatic verification of source licences/permissions, clinician credentials, signatures or institutional authority. The workflow stores an approval-artifact digest reference; it does not validate the document or the signer's identity.
+- No clinical evaluation API and no persisted patient-level rule evaluation. The neutral evaluator remains a pure library function for synthetic testing only.
 - No frontend/UI, no patient values, no PHI and no live clinical use.
 - No clinical or regulatory approval and no authorization for patient care.
 
-The approval metadata model only checks the shape of metadata in the pure gate. It does not verify a real reviewer or documentary evidence. The source-rights state is also metadata; `cleared` must later be backed by verifiable permission/licence evidence. The API does not accept an approved pack state for registration.
+The lifecycle does not establish the truth of an external approval or licence. The reviewer role must only be assigned by an identity process that has verified the person's authority; this code does not check PM&DC registration. The approval-artifact hash is a reference, not a validated signature. Source-rights clearance must be entered only by a future trusted review process backed by the actual permission/licence. Draft registration cannot assert it. No active clinical pack is currently possible through the available trusted evidence.
 
 ## Input-gate execution contract
 
@@ -132,3 +136,23 @@ This demonstrates generic evaluator plumbing only. Fixture lifecycle/source/appr
 
 **Important scope boundary:** these remain generic synthetic condition results. There is no clinical rule execution, no patient-value persistence, no clinical evaluation API and no real clinician/source approval. The fingerprint is a development reproducibility digest, not a privacy control for future PHI.
 
+
+
+## Governed workflow and result lineage — 30 November 2026
+
+- The evaluator returns exact pack ID/version/manifest digest, effective date window, evaluation date and source ID/version/jurisdiction/locator/rights metadata.
+- The evaluator fingerprints the canonical JSON input snapshot and never echoes raw input values; non-object or non-canonicalizable contexts abstain.
+- Immutable workflow events contain sequence number, actor, transition, manifest digest, approval-artifact digest reference, reason/timestamp, previous-event hash and event hash.
+- A per-version verifier detects broken sequence, changed event content and broken previous-hash links. Database triggers prevent updates/deletes; PostgreSQL FORCE RLS isolates tenant history.
+- Lifecycle transition endpoints are present but do not make a clinical rule pack approved merely because a caller sends a hash reference. The trusted clinician credential, source permission and signature verification remain external gates.
+- No hypertension thresholds, clinical conversions, medication/titration, triage or patient-care output has been invented or enabled.
+
+## Latest verification record
+
+The full run on prior code head `5572904f61d832a54b9a86016d52ca1af33c10ba` (GitHub Actions API CI `46301821836`) reported:
+- SQLite: 122 passed, 12 skipped.
+- PostgreSQL: 133 passed, 1 failed because the immutable version read used `SELECT ... FOR UPDATE` under a role without UPDATE privilege.
+- Ruff format: 8 files required formatting.
+- Gitleaks run `46301821841`: passed.
+
+Those two code issues were corrected in subsequent commits on 30 November 2026, including removal of `FOR UPDATE` (tenant advisory lock remains in the transition service) and Ruff formatting. A fresh green run for head `10cd90b4c3e6052888551eded34b6a3d79bc416f` has not yet been confirmed. Do not report the current head as CI-passed until all jobs are green.
