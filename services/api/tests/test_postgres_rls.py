@@ -7,7 +7,8 @@ from sqlalchemy import delete, select, text, update
 
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
-from app.evidence.models import EvidenceSourceVersion
+from app.evidence.models import EvidenceSourceVersion, EvidenceSourceWorkflowEvent
+from app.evidence.repository import append_source_workflow_event
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -637,7 +638,7 @@ def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
 def test_evidence_tables_have_forced_row_level_security():
     db = SessionLocal()
     try:
-        for table in ("evidence_source_versions", "evidence_sections"):
+        for table in ("evidence_source_versions", "evidence_sections", "evidence_document_blobs", "evidence_source_workflow_events"):
             enabled, forced = db.execute(
                 text(
                     "SELECT relrowsecurity, relforcerowsecurity "
@@ -657,7 +658,7 @@ def test_evidence_tables_have_forced_row_level_security():
 def test_application_role_cannot_update_or_delete_evidence_tables():
     db = SessionLocal()
     try:
-        for table in ("evidence_source_versions", "evidence_sections"):
+        for table in ("evidence_source_versions", "evidence_sections", "evidence_document_blobs", "evidence_source_workflow_events"):
             can_update, can_delete = db.execute(
                 text(
                     f"SELECT has_table_privilege(current_user, '{table}', 'UPDATE'), "
@@ -791,6 +792,74 @@ def test_evidence_source_versions_reject_update_and_delete(tenant_id):
         admin.rollback()
         with pytest.raises(DBAPIError):
             admin.execute(delete(EvidenceSourceVersion).where(EvidenceSourceVersion.id == row_id))
+            admin.commit()
+        admin.rollback()
+    finally:
+        admin.close()
+ 
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql",
+    reason="PostgreSQL M7 workflow event immutability integration test",
+)
+def test_evidence_source_workflow_events_reject_update_and_delete(tenant_id):
+    admin = admin_session()
+    source_id = str(uuid4())
+    event_id = None
+    try:
+        admin.add(
+            EvidenceSourceVersion(
+                id=source_id,
+                tenant_id=tenant_id,
+                source_id="synthetic.workflow-immutability",
+                version="1.0",
+                publisher="Synthetic",
+                title="Workflow immutability fixture",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://workflow-immutability",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="e" * 64,
+                manifest_json={"synthetic": True},
+                created_by="synthetic-test",
+            )
+        )
+        admin.commit()
+        event = append_source_workflow_event(
+            admin,
+            tenant_id=tenant_id,
+            source_version_id=source_id,
+            event_type="rights_cleared",
+            state="rights_cleared",
+            rights_state="cleared",
+            actor_sub="synthetic-rights-reviewer",
+            correlation_id="m7-workflow-immutability-test",
+            evidence_reference="SYNTHETIC-ONLY",
+            approval_sha256="f" * 64,
+        )
+        event_id = event.id
+        admin.commit()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                update(EvidenceSourceWorkflowEvent)
+                .where(EvidenceSourceWorkflowEvent.id == event_id)
+                .values(state="rights_rejected")
+            )
+            admin.commit()
+        admin.rollback()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                delete(EvidenceSourceWorkflowEvent).where(
+                    EvidenceSourceWorkflowEvent.id == event_id
+                )
+            )
             admin.commit()
         admin.rollback()
     finally:
