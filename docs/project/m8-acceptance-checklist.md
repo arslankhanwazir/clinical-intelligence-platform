@@ -1,7 +1,7 @@
 # M8 acceptance checklist — AI synthesis and verification
 
 **Blueprint source:** PDF 01 M8 (Weeks 10–12), PDF 02 model gateway/verifier/security contracts, PDF 03 Evidence Ledger and clinician review experience.
-**Status:** Implementation is on draft PR #19, based on M7. Acceptance is pending final CI and a local Ollama runtime smoke test. No clinical use is authorized.
+**Status:** Synthetic engineering complete on draft PR #19, based on M7; final CI and Gitleaks passed on the recorded head. Live local Ollama smoke test and actual-model adversarial evaluation remain pending. No clinical use is authorized.
 **Data boundary:** The API accepts only synthetic case IDs, jurisdiction ZZ and synthetic source IDs. No PHI, real patient records, live clinical guidelines or third-party evidence are part of this milestone.
 
 ## Approved M8 requirements
@@ -26,8 +26,8 @@ The model is not the system of record, rules engine, authorization engine or aud
 
 ## Verification required
 
-- [ ] Final NORTHSTAR API CI passes on the final M8 PR head: SQLite, PostgreSQL 16 restricted-role/RLS, Ruff format/lint, Mypy and pip-audit.
-- [ ] Gitleaks history scan passes on the final PR head.
+- [x] Final NORTHSTAR API CI passes on final M8 PR head `4993f710fd085c60f267dadf405c1b938dbd763c`: run #547 (`46310931999`) — SQLite 184 passed/17 skipped/10 warnings; PostgreSQL 16 restricted-role/RLS 201 passed/10 warnings; Ruff format (73 files), Ruff lint, Mypy (47 source files) and pip-audit passed.
+- [x] Gitleaks history scan passed on final PR head: Secret scan #658 (`46310931910`).
 - [ ] Local Ollama smoke test on the owner's workstation: exact model tag appears in ollama list, status route identifies it, and a synthetic request passes structured parsing and verifier checks. If no suitable local model is installed, this remains a documented runtime gate and no live model result is claimed.
 - [ ] Run the synthetic injection corpus against the selected local model and record model tag, prompt version, parameters, cases, verifier outcomes and abstentions.
 - [ ] Record a repeatable local evaluation report in project records.
@@ -41,4 +41,4 @@ The model is not the system of record, rules engine, authorization engine or aud
 - Real source permissions, M1 intended use, M2 clinical/legal/regulatory review and M6 clinician-approved rules/expected results remain external gates.
 - M8 is not clinical validation, regulatory clearance, production approval or authorization for real patient data.
 
-**M8 engineering completion requires green CI and recorded synthetic verification. The local runtime smoke test must be reported separately and must not be invented.**
+**M8 synthetic engineering is complete.** PR #19 remains draft/open/unmerged. Final verified head: `4993f710fd085c60f267dadf405c1b938dbd763c`. The local runtime smoke test and real-model adversarial evaluation remain separate workstation gates and must not be invented.
