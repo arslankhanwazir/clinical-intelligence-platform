@@ -1,6 +1,6 @@
 import math
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict
 
@@ -24,6 +24,13 @@ class RuleConditionResult(BaseModel):
     result_code: str | None = None
     condition_expressions_evaluated: bool = False
     clinical_rule_logic_executed: Literal[False] = False
+
+
+class _RuleConditionMetadata(TypedDict):
+    pack_id: str
+    pack_version: str
+    pack_sha256: str
+    rule_id: str
 
 
 def _get_path(values: dict[str, Any], path: str) -> Any:
@@ -118,7 +125,7 @@ def evaluate_rule_conditions(
         raise ValueError("rule_id is not present in the supplied rule pack")
 
     gate = evaluate_input_requirements(pack, context, as_of=as_of)
-    base = {
+    base: _RuleConditionMetadata = {
         "pack_id": pack.pack_id,
         "pack_version": pack.version,
         "pack_sha256": gate.pack_sha256,
