@@ -426,15 +426,31 @@ def test_m8_route_rejects_non_synthetic_purpose(client, tenant_id):
 @pytest.mark.anyio
 async def test_verifier_recomputes_chunk_and_evidence_reference_hashes():
     context = _valid_context()
-    tampered = context.evidence[0].model_copy(
+    tampered_chunk = context.evidence[0].model_copy(
         update={"snippet": context.evidence[0].snippet + " altered"}
     )
-    tampered_context = context.model_copy(update={"evidence": (tampered,)})
+    tampered_chunk_context = context.model_copy(update={"evidence": (tampered_chunk,)})
     provider = StubProvider(json.dumps(_valid_selection(context)))
 
-    result = await SynthesisCoordinator().create_draft(tampered_context, provider)
+    chunk_result = await SynthesisCoordinator().create_draft(tampered_chunk_context, provider)
 
-    assert result.status == "abstain"
-    assert "evidence_chunk_hash_mismatch" in result.reason_codes
-    assert "evidence_reference_hash_mismatch" in result.reason_codes
-    assert result.summary_text is None
+    assert chunk_result.status == "abstain"
+    assert chunk_result.reason_codes == ("evidence_chunk_hash_mismatch",)
+    assert chunk_result.summary_text is None
+
+    replacement_ref = "f" * 64
+    if replacement_ref == context.evidence[0].evidence_ref_id:
+        replacement_ref = "e" * 64
+    tampered_reference = context.evidence[0].model_copy(
+        update={"evidence_ref_id": replacement_ref}
+    )
+    tampered_reference_context = context.model_copy(
+        update={"evidence": (tampered_reference,)}
+    )
+    reference_result = await SynthesisCoordinator().create_draft(
+        tampered_reference_context, provider
+    )
+
+    assert reference_result.status == "abstain"
+    assert reference_result.reason_codes == ("evidence_reference_hash_mismatch",)
+    assert reference_result.summary_text is None
