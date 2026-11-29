@@ -6,7 +6,7 @@ from typing import Any, Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict
 
-from app.clinical_rules.engine import evaluate_input_requirements
+from app.clinical_rules.engine import evaluate_input_requirements, pack_manifest_sha256
 from app.clinical_rules.schemas import (
     EvidenceSourceReference,
     RequiredInput,
@@ -60,7 +60,7 @@ def _get_path(values: dict[str, Any], path: str) -> Any:
     return current
 
 
-def _context_sha256(context: dict[str, Any]) -> str | None:
+def _context_sha256(context: Any) -> str | None:
     """Hash the exact JSON input snapshot without returning or persisting its values.
 
     Non-JSON values, mixed/non-string object keys and non-finite numbers cannot be reproduced
@@ -170,11 +170,28 @@ def evaluate_rule_conditions(
         raise ValueError("rule_id is not present in the supplied rule pack")
 
     evaluation_date = as_of or date.today()
+    pack_digest = pack_manifest_sha256(pack)
+    if not isinstance(context, dict):
+        return RuleConditionResult(
+            status="not_evaluable",
+            reason_codes=("input_context_schema_invalid",),
+            pack_id=pack.pack_id,
+            pack_version=pack.version,
+            pack_sha256=pack_digest,
+            rule_id=rule.rule_id,
+            effective_from=pack.effective_from,
+            effective_to=pack.effective_to,
+            evaluated_on=evaluation_date,
+            evidence_sources=pack.evidence_sources,
+            input_snapshot_sha256=None,
+            condition_expressions_evaluated=False,
+        )
+
     digest = _context_sha256(context)
     base: _RuleConditionMetadata = {
         "pack_id": pack.pack_id,
         "pack_version": pack.version,
-        "pack_sha256": "",
+        "pack_sha256": pack_digest,
         "rule_id": rule.rule_id,
         "effective_from": pack.effective_from,
         "effective_to": pack.effective_to,
@@ -189,7 +206,7 @@ def evaluate_rule_conditions(
         return RuleConditionResult(
             status="not_evaluable",
             reason_codes=("input_snapshot_not_canonicalizable",),
-            pack_sha256="",
+            pack_sha256=pack_digest,
             condition_expressions_evaluated=False,
             **{key: value for key, value in base.items() if key != "pack_sha256"},
         )
