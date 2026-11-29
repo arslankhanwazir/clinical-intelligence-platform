@@ -48,10 +48,20 @@ class Settings(BaseSettings):
     api_rate_limit_requests_per_minute: int = Field(default=120, ge=1, le=10000)
     api_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
 
+    evidence_storage_dir: Path = PROJECT_ROOT / "data" / "evidence"
+    evidence_max_upload_bytes: int = Field(default=25_000_000, ge=1024, le=250_000_000)
+    evidence_max_pages: int = Field(default=1000, ge=1, le=10000)
+    evidence_max_chunk_chars: int = Field(default=1200, ge=100, le=20000)
+
     @field_validator("database_url", mode="before")
     @classmethod
     def stable_sqlite_location(cls, value):
         return _resolve_database_url(value)
+
+    @field_validator("evidence_storage_dir", mode="before")
+    @classmethod
+    def stable_evidence_storage_location(cls, value):
+        return Path(value).expanduser().resolve()
 
     @field_validator("oidc_privileged_acr_values", mode="before")
     @classmethod
@@ -63,6 +73,12 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def production_configuration_must_be_explicit(self):
         if self.app_env == "production":
+            if "evidence_storage_dir" not in self.model_fields_set:
+                raise ValueError(
+                    "Production requires an explicitly configured evidence storage directory"
+                )
+            if not self.evidence_storage_dir.is_absolute():
+                raise ValueError("Production evidence storage directory must be absolute")
             db_url = self.database_url.get_secret_value()
             if not db_url.startswith("postgresql+psycopg://"):
                 raise ValueError("Production requires PostgreSQL via postgresql+psycopg://")
