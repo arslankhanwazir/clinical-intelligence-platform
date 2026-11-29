@@ -19,9 +19,7 @@ def _evidence_ref_id(
     section_locator: str,
     chunk_sha256: str,
 ) -> str:
-    identity = "|".join(
-        (source_id, version, str(page_number), section_locator, chunk_sha256)
-    )
+    identity = "|".join((source_id, version, str(page_number), section_locator, chunk_sha256))
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
