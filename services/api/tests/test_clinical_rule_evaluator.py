@@ -35,9 +35,7 @@ def _approved_synthetic_pack(
                 ),
             ),
         )
-    input_path = (
-        "context.score" if value_type == "number" else "context.category"
-    )
+    input_path = "context.score" if value_type == "number" else "context.category"
     return RulePackManifest(
         pack_id="synthetic.expression-pack",
         version="0.0.1-test",
