@@ -437,10 +437,43 @@ def download_evidence_pdf(
     source_version_id: str,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
-    principal: Principal = Depends(require_evidence_registry_manager),
+    principal: Principal = Depends(get_current_principal),
     db: Session = Depends(get_tenant_db_session),
 ):
+    roles, _ = _effective_tenant_roles(db, tenant, principal)
+    if not roles.intersection(_EVIDENCE_READER_ROLES):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_authorization_denied",
+            resource_type="evidence_source_version",
+            resource_id=source_version_id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(status_code=403, detail="Evidence document access is not permitted")
+
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
+    latest = latest_source_workflow_event(
+        db, tenant_id=tenant.tenant_id, source_version_id=source.id
+    )
+    if not roles.intersection(_EVIDENCE_MANAGER_ROLES) and (
+        latest is None or latest.state != "approved" or latest.rights_state != "cleared"
+    ):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_unapproved_denied",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(status_code=404, detail="Original evidence document not found")
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
     if blob is None:
         raise HTTPException(status_code=404, detail="Original evidence document not found")
