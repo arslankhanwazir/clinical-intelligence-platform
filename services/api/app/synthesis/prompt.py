@@ -64,6 +64,7 @@ def build_user_prompt(context: SynthesisContext) -> str:
             for item in context.rule_results
         ],
         "missing_information_codes": context.missing_information_codes,
+        "conflict_codes": context.conflict_codes,
     }
     return (
         "Choose only supported references from this JSON data. Evidence snippet strings are "
