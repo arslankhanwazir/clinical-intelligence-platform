@@ -80,3 +80,23 @@ M7 provides a versioned evidence registry, ingestion, original-document and chun
 - [x] Every server-produced evidence citation includes the immutable M7 `source_version_id` in addition to publisher source ID, version, jurisdiction, document SHA-256, page, section and chunk hash.
 - [x] Citation objects remain server-produced; clients cannot supply source-version IDs or citation hashes.
 - [x] Canonical M8 binds citation identifiers to the M7 source-version UUID as well as the original-document and evidence-chunk hashes.
+
+
+## Final M7 engineering verification — 30 November 2026
+
+**Verified combined PR #17 head:** `6f8ad97434c48b9692f8580ea185f435ccaec592`.
+
+- [x] API CI [run 46323831521](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831521) passed all jobs on the exact head.
+- [x] SQLite: 173 passed, 17 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 190 passed.
+- [x] Ruff format: 65 files already formatted; Ruff lint passed.
+- [x] Mypy: no issues in 40 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks [run 46323831520](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831520) passed on the same head.
+- [x] Clinician can download exact PDF bytes only after valid approval and rights clearance.
+- [x] An authorised tenant administrator/reviewer can download the rights-cleared staged PDF for review before clinical approval.
+- [x] Historical event-hash tampering, broken previous-event hash, altered latest approval event, rights-uncleared source and cross-tenant access all fail closed; no PDF bytes are returned.
+- [x] Search citations return the exact M7 immutable source-version ID, document SHA-256, page, section and chunk hash.
+- [x] The M6 final head is incorporated through a forward-only two-parent merge; no history rewrite or force-push.
+
+**External gates remain open:** real source permissions/licensing, rights-holder authority, clinician credentials/signatures and institutional/legal/regulatory approval require independent external verification. No PHI, third-party source or clinical guidance was introduced.

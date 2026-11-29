@@ -70,3 +70,20 @@ This record supersedes earlier interim milestone-status notes. PRs remain open/u
 - **M7:** the close-out branch carries a forward merge of the M6 head. Download verifies the full source approval-event chain before returning the original PDF; citations include immutable M7 source-version IDs. The additional final download-acceptance cases are being verified on the updated M7 branch.
 - **M8:** canonical implementation is PR #20 only; `/api/v1/ai` is the single retained gateway. Integrated orchestration is synthetic-only, with M6 deterministic output isolated from the model and exact M7 source/document/page/section provenance. The final M8 code check and history scan are recorded in the canonical M8 acceptance checklist.
 - **External blockers:** clinician-signed rules and expected outcomes, real source rights/permissions, clinician and institutional authority verification, and clinical/legal/regulatory approvals remain external. The live Windows Ollama model smoke test has not been performed; no model was installed or downloaded as part of this close-out.
+
+
+## Final M7 evidence-download close-out — 30 November 2026
+
+**M7 verified combined branch head:** `6f8ad97434c48b9692f8580ea185f435ccaec592` (two-parent forward merge from final M6 docs/code plus M7 evidence-download tests).
+
+- **API CI:** [run 46323831521](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831521) passed all three jobs on the exact M7 head.
+- **SQLite:** 173 passed, 17 PostgreSQL-only skips.
+- **PostgreSQL 16 restricted-role/RLS:** 190 passed.
+- **Quality:** Ruff format (65 files), Ruff lint, Mypy (40 files) and pip-audit (no known vulnerabilities) passed.
+- **Gitleaks:** [run 46323831520](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46323831520) passed.
+- **Download tests:** successful approved-clinician download; successful rights-cleared staged-document download for tenant administrator/reviewer; tampered historical event, broken previous-event hash, altered latest approval event, missing rights and cross-tenant denial. Every integrity/authorization failure returns no PDF bytes.
+- **Citation lineage:** server-produced citation includes immutable M7 source-version UUID and original-document SHA-256 plus page/section/chunk hashes.
+
+The M6 code head remains `730adbc37c8ada927bca4576ea19c71225270f84`; its code CI and Gitleaks runs are linked in the M6 acceptance checklist. M6 documentation head `5904f236d965bc74bb0925bd344baff7d98894d7` also passed API CI run `46323767342`.
+
+**External restrictions:** no real source permissions, rights-holder authority, PM&DC registration, clinician signature or institutional approval has been independently verified. M7 remains synthetic engineering only.
