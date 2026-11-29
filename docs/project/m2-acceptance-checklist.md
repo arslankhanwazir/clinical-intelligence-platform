@@ -30,3 +30,19 @@
 - [ ] Signed M2 scope, source/version policy, exclusions, rule approval workflow, regulatory actions and hazards register accepted.
 
 **M2 status: DRAFT PREPARED - BLOCKED - NOT COMPLETE.** No clinical rules, thresholds, medication recommendations, real patient data or live clinical use are authorized.
+
+ 
+## Remote close-out addendum — 2026-11-29
+
+Additional project-team work completed:
+- [x] PSIM remote clinician-referral route identified; unsent request draft saved.
+- [x] PHL Peshawar chapter / official Secretariat contact route identified; web-form request wording prepared but not submitted.
+- [x] KTH Cardiology remote permission route identified; no department permission or clinician participation assumed.
+- [x] PM&DC credential verification process documented.
+- [x] DRAP combined MDB 136th–139th decision set screened; the 136th file contains an unrelated web-based digital pathology viewer listed Class A. A text search of the 137th–139th files did not surface a software/CDSS entry; this limited search is not a legal precedent or classification decision for NORTHSTAR.
+- [x] Scoped enquiry to Pakistan healthcare/life-sciences counsel prepared as an unsent draft.
+- [x] Detailed M1/M2 remote close-out and source evidence pack added at docs/project/m1-m2-remote-closeout-2026-11-29.md.
+
+External exit gates remain unchanged. No clinician, clinic, rights holder, counsel or regulator has approved NORTHSTAR. No clinical source is cleared for commercial reuse, and no hazard risk rating is accepted.
+
+**M2 decision:** Project-team desk research and remote preparation are complete to the extent possible without external authority. M2 remains NOT COMPLETE until every applicable external gate in the checklist is evidenced.
