@@ -25,9 +25,9 @@
 
 ## Verified CI
 
-Code head: `58e68bca53edb3f6154bed725558b615fb2a4a93`
-NORTHSTAR API CI run #474: all jobs passed.
-Secret scan run #531: passed.
+Code head: `b85630b17448bc07eea3802d509600315f8b3136`
+NORTHSTAR API CI run #477: all jobs passed.
+Secret scan run #536: passed.
 
 - [x] SQLite: 170 passed, 17 skipped (PostgreSQL-only tests), 10 warnings.
 - [x] PostgreSQL 16 restricted-role/RLS: 187 passed, 10 warnings.
