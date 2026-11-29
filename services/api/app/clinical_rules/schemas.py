@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -119,3 +119,22 @@ class RulePackManifest(BaseModel):
         ):
             raise ValueError("effective_to must be on or after effective_from")
         return self
+
+
+class RulePackVersionResponse(BaseModel):
+    """Tenant-visible rule-pack version metadata; contains no patient context or evaluation values."""
+
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    id: str
+    pack_id: str
+    version: str
+    jurisdiction: str
+    care_pathway: str
+    state: RulePackState
+    effective_from: date | None
+    effective_to: date | None
+    manifest_sha256: str
+    manifest_json: dict[str, Any]
+    created_by: str
+    created_at: datetime
