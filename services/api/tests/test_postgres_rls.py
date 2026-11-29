@@ -511,7 +511,6 @@ def test_application_role_cannot_update_or_delete_rule_pack_versions():
         db.close()
 
 
-
 @pytest.mark.skipif(
     engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
 )
@@ -576,9 +575,7 @@ def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_w
 
     scoped = tenant_scoped_session(tenant_id)
     try:
-        visible_tenants = set(
-            scoped.scalars(select(RulePackWorkflowEvent.tenant_id)).all()
-        )
+        visible_tenants = set(scoped.scalars(select(RulePackWorkflowEvent.tenant_id)).all())
         assert visible_tenants == {tenant_id}
         hidden = scoped.scalar(
             select(RulePackWorkflowEvent.id).where(
