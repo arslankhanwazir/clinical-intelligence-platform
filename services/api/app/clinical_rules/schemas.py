@@ -26,8 +26,8 @@ class EvidenceSourceReference(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     source_id: str = Field(min_length=1, max_length=120)
-    source_version_id: str = Field(min_length=36, max_length=36)
-    document_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    source_version_id: str | None = Field(default=None, min_length=36, max_length=36)
+    document_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     title: str = Field(min_length=1, max_length=300)
     version: str = Field(min_length=1, max_length=120)
     jurisdiction: str = Field(min_length=2, max_length=120)
