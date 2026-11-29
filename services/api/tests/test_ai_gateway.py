@@ -526,6 +526,7 @@ def _restore_settings(original):
     else:
         app.dependency_overrides[get_settings] = original
 
+
 def test_public_submission_rejects_client_owned_facts_and_query():
     from pydantic import ValidationError
 
