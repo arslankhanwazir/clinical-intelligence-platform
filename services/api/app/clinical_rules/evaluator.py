@@ -53,6 +53,8 @@ def _evaluate_expression(
     actual = _get_path(values, expression.input_path)
     if actual is _MISSING or actual is None:
         return "not_evaluable"
+    if isinstance(actual, float) and not math.isfinite(actual):
+        return "not_evaluable"
 
     operator = expression.operator
     expected = expression.expected_value
