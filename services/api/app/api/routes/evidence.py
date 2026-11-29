@@ -648,9 +648,9 @@ def get_evidence_source_history(
 
 @router.get("/search", response_model=EvidenceLibrarySearchResult)
 def search_approved_evidence(
+    request: Request,
     q: str = Query(min_length=1, max_length=500),
     jurisdiction: str = Query(min_length=2, max_length=120),
-    request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(get_current_principal),
     db: Session = Depends(get_tenant_db_session),
