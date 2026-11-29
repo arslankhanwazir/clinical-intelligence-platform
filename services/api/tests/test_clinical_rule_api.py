@@ -115,12 +115,7 @@ def test_registry_rejects_non_draft_pack(client, tenant_id):
 
     db = admin_session()
     try:
-        assert (
-            db.query(RulePackVersion)
-            .filter(RulePackVersion.tenant_id == tenant_id)
-            .count()
-            == 0
-        )
+        assert db.query(RulePackVersion).filter(RulePackVersion.tenant_id == tenant_id).count() == 0
         denial = (
             db.query(AuditEvent)
             .filter(
