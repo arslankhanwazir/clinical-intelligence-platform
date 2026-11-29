@@ -312,7 +312,7 @@ def transition_rule_pack(
     prior_events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
     if not verify_workflow_event_chain(prior_events, expected_manifest_sha256=pack.manifest_sha256):
         raise ValueError("rule_pack_workflow_history_integrity_failed")
-    current = prior_events[-1].to_state if prior_events else "draft"
+    current = current_workflow_state(db, pack)
     created: list[RulePackWorkflowEvent] = []
 
     if action == "submit":
