@@ -11,7 +11,7 @@ from datetime import date
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
@@ -27,10 +27,7 @@ def current_workflow_state(db: Session, pack: RulePackVersion) -> WorkflowState:
             RulePackWorkflowEvent.tenant_id == pack.tenant_id,
             RulePackWorkflowEvent.rule_pack_version_id == pack.id,
         )
-        .order_by(
-            RulePackWorkflowEvent.occurred_at.desc(),
-            RulePackWorkflowEvent.id.desc(),
-        )
+        .order_by(RulePackWorkflowEvent.sequence_no.desc())
         .limit(1)
     )
     if latest is None:
@@ -47,10 +44,7 @@ def list_workflow_events(
             RulePackWorkflowEvent.tenant_id == tenant_id,
             RulePackWorkflowEvent.rule_pack_version_id == pack_id,
         )
-        .order_by(
-            RulePackWorkflowEvent.occurred_at.asc(),
-            RulePackWorkflowEvent.id.asc(),
-        )
+        .order_by(RulePackWorkflowEvent.sequence_no.asc())
     ).all()
 
 
@@ -124,10 +118,17 @@ def _record_event(
     approval_reference: str | None = None,
     reason: str | None = None,
 ) -> RulePackWorkflowEvent:
+    prior_sequence = db.scalar(
+        select(func.max(RulePackWorkflowEvent.sequence_no)).where(
+            RulePackWorkflowEvent.tenant_id == pack.tenant_id,
+            RulePackWorkflowEvent.rule_pack_version_id == pack.id,
+        )
+    )
     event = RulePackWorkflowEvent(
         id=str(uuid4()),
         tenant_id=pack.tenant_id,
         rule_pack_version_id=pack.id,
+        sequence_no=(prior_sequence or 0) + 1,
         event_type=event_type,
         from_state=from_state,
         to_state=to_state,
