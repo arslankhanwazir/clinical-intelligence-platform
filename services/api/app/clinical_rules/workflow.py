@@ -231,9 +231,7 @@ def _record_event(
     approval_reference: str | None = None,
     reason: str | None = None,
 ) -> RulePackWorkflowEvent:
-    existing_events = list_workflow_events(
-        db, tenant_id=pack.tenant_id, pack_id=pack.id
-    )
+    existing_events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
     if not verify_workflow_event_chain(
         existing_events, expected_manifest_sha256=pack.manifest_sha256
     ):
@@ -312,9 +310,7 @@ def transition_rule_pack(
 
     _lock_tenant_lifecycle(db, pack.tenant_id)
     prior_events = list_workflow_events(db, tenant_id=pack.tenant_id, pack_id=pack.id)
-    if not verify_workflow_event_chain(
-        prior_events, expected_manifest_sha256=pack.manifest_sha256
-    ):
+    if not verify_workflow_event_chain(prior_events, expected_manifest_sha256=pack.manifest_sha256):
         raise ValueError("rule_pack_workflow_history_integrity_failed")
     current = prior_events[-1].to_state if prior_events else "draft"
     created: list[RulePackWorkflowEvent] = []

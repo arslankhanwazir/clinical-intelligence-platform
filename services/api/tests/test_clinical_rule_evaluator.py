@@ -566,7 +566,10 @@ def test_trusted_evaluator_rejects_unreviewed_m7_rights_or_wrong_source_hash():
     source_pack = _approved_synthetic_pack()
     pack = source_pack.model_copy(update={"state": RulePackState.DRAFT, "approvals": ()})
     events = _trusted_workflow_events(pack, "tenant-trusted", "rule-version-001")
-    unreviewed = pack.evidence_sources
+    unreviewed = tuple(
+        item.model_copy(update={"rights_state": RightsState.UNREVIEWED})
+        for item in pack.evidence_sources
+    )
     context = {"values": {"context": {"category": "alpha"}}, "quality_flags": {}}
     result = evaluate_rule_conditions(
         pack,
