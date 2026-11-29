@@ -45,3 +45,13 @@
 - [ ] Qualified clinician verified and signs intended-use, requirements and exclusions — NOT DONE.
 
 **M1 decision:** All owner-controlled drafting is complete. M1 remains BLOCKED at its clinical/site exit gate; do not treat the proposed workflow as observed.
+
+
+### Private-hospital remote interview prospect — 2026-11-29
+
+- [x] Identified Peshawar General Hospital (PGH) General Internal Medicine as a relevant private-hospital workflow discovery prospect from its official service page.
+- [x] Saved an unsent email draft to contact@pgh.com.pk requesting authorised remote interview permission, a suitable participant and any formal institutional process.
+- [ ] PGH administration authorises the interview and identifies a participant — NOT RECEIVED.
+- [ ] Actual workflow interview and participant-confirmed current-state map — NOT COMPLETED.
+
+The PGH contact is a prospective discovery route only. It is not an agreed site, clinical reviewer appointment or endorsement.
