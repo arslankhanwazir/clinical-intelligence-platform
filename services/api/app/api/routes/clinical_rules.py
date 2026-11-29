@@ -65,14 +65,10 @@ def require_clinical_safety_reviewer(
 ) -> Principal:
     memberships = active_memberships(db, tenant, principal)
     reviewer_membership = any(
-        membership.site_id is None
-        and membership.role == "clinical_safety_reviewer"
+        membership.site_id is None and membership.role == "clinical_safety_reviewer"
         for membership in memberships
     )
-    if (
-        "clinical_safety_reviewer" not in principal.roles
-        or not reviewer_membership
-    ):
+    if "clinical_safety_reviewer" not in principal.roles or not reviewer_membership:
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
