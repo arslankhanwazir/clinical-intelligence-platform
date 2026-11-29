@@ -7,11 +7,13 @@ provider must only grant the reviewer role after the institution has verified cr
 
 from __future__ import annotations
 
-from datetime import date
+import hashlib
+import json
+from datetime import date, datetime, timezone
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
@@ -108,6 +110,90 @@ def _assert_approvable(pack: RulePackVersion, approval_reference: str | None) ->
         raise ValueError("a SHA-256 reference to the signed review artifact is required")
 
 
+_ZERO_WORKFLOW_HASH = "0" * 64
+
+
+def _timestamp_iso(value: datetime) -> str:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _workflow_event_payload(
+    *,
+    event_id: str,
+    tenant_id: str,
+    pack_id: str,
+    sequence_no: int,
+    event_type: str,
+    from_state: str,
+    to_state: str,
+    manifest_sha256: str,
+    actor_sub: str,
+    approval_reference: str | None,
+    reason: str | None,
+    occurred_at: datetime,
+    previous_event_sha256: str,
+) -> dict:
+    return {
+        "id": event_id,
+        "tenant_id": tenant_id,
+        "rule_pack_version_id": pack_id,
+        "sequence_no": sequence_no,
+        "event_type": event_type,
+        "from_state": from_state,
+        "to_state": to_state,
+        "manifest_sha256": manifest_sha256,
+        "actor_sub": actor_sub,
+        "approval_reference": approval_reference,
+        "reason": reason,
+        "occurred_at": _timestamp_iso(occurred_at),
+        "previous_event_sha256": previous_event_sha256,
+    }
+
+
+def _hash_workflow_event(payload: dict) -> str:
+    canonical = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def verify_workflow_event_chain(events: list[RulePackWorkflowEvent]) -> bool:
+    """Verify sequence, previous hash and each event's canonical content digest."""
+    previous_hash = _ZERO_WORKFLOW_HASH
+    expected_sequence = 1
+    for event in sorted(events, key=lambda item: item.sequence_no):
+        if event.sequence_no != expected_sequence:
+            return False
+        if event.previous_event_sha256 != previous_hash:
+            return False
+        payload = _workflow_event_payload(
+            event_id=event.id,
+            tenant_id=event.tenant_id,
+            pack_id=event.rule_pack_version_id,
+            sequence_no=event.sequence_no,
+            event_type=event.event_type,
+            from_state=event.from_state,
+            to_state=event.to_state,
+            manifest_sha256=event.manifest_sha256,
+            actor_sub=event.actor_sub,
+            approval_reference=event.approval_reference,
+            reason=event.reason,
+            occurred_at=event.occurred_at,
+            previous_event_sha256=event.previous_event_sha256,
+        )
+        calculated_hash = _hash_workflow_event(payload)
+        if event.event_sha256 != calculated_hash:
+            return False
+        previous_hash = event.event_sha256
+        expected_sequence += 1
+    return True
+
+
 def _record_event(
     db: Session,
     *,
@@ -120,17 +206,24 @@ def _record_event(
     approval_reference: str | None = None,
     reason: str | None = None,
 ) -> RulePackWorkflowEvent:
-    prior_sequence = db.scalar(
-        select(func.max(RulePackWorkflowEvent.sequence_no)).where(
+    previous = db.scalar(
+        select(RulePackWorkflowEvent)
+        .where(
             RulePackWorkflowEvent.tenant_id == pack.tenant_id,
             RulePackWorkflowEvent.rule_pack_version_id == pack.id,
         )
+        .order_by(RulePackWorkflowEvent.sequence_no.desc())
+        .limit(1)
     )
-    event = RulePackWorkflowEvent(
-        id=str(uuid4()),
+    sequence_no = (previous.sequence_no if previous else 0) + 1
+    previous_hash = previous.event_sha256 if previous else _ZERO_WORKFLOW_HASH
+    event_id = str(uuid4())
+    occurred_at = datetime.now(timezone.utc)
+    payload = _workflow_event_payload(
+        event_id=event_id,
         tenant_id=pack.tenant_id,
-        rule_pack_version_id=pack.id,
-        sequence_no=(prior_sequence or 0) + 1,
+        pack_id=pack.id,
+        sequence_no=sequence_no,
         event_type=event_type,
         from_state=from_state,
         to_state=to_state,
@@ -138,6 +231,24 @@ def _record_event(
         actor_sub=actor_sub,
         approval_reference=approval_reference,
         reason=reason,
+        occurred_at=occurred_at,
+        previous_event_sha256=previous_hash,
+    )
+    event = RulePackWorkflowEvent(
+        id=event_id,
+        tenant_id=pack.tenant_id,
+        rule_pack_version_id=pack.id,
+        sequence_no=sequence_no,
+        event_type=event_type,
+        from_state=from_state,
+        to_state=to_state,
+        manifest_sha256=pack.manifest_sha256,
+        previous_event_sha256=previous_hash,
+        event_sha256=_hash_workflow_event(payload),
+        actor_sub=actor_sub,
+        approval_reference=approval_reference,
+        reason=reason,
+        occurred_at=occurred_at,
     )
     db.add(event)
     db.flush()
@@ -152,7 +263,6 @@ def _record_event(
         correlation_id=correlation_id,
     )
     return event
-
 
 def transition_rule_pack(
     db: Session,
