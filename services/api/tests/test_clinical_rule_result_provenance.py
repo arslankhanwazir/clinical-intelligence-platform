@@ -80,3 +80,20 @@ def test_non_canonicalizable_input_snapshot_abstains_without_string_fallback():
     assert result.condition_expressions_evaluated is False
     assert result.clinical_rule_logic_executed is False
     assert result.clinical_recommendation_generated is False
+
+
+def test_non_object_context_abstains_without_raising():
+    pack = build_synthetic_pack()
+
+    result = evaluate_rule_conditions(
+        pack,
+        "synthetic.unit-route",
+        ["not", "an", "object"],
+        as_of=date(2026, 11, 29),
+    )
+
+    assert result.status == "not_evaluable"
+    assert result.reason_codes == ("input_context_schema_invalid",)
+    assert result.pack_sha256
+    assert result.input_snapshot_sha256 is None
+    assert result.clinical_rule_logic_executed is False
