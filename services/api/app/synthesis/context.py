@@ -51,6 +51,9 @@ def evidence_context_from_m7(
     for citation in search_result.citations:
         if citation.document_sha256 != search_result.document_sha256:
             raise ValueError("M7 result contains a citation from another document version")
+        calculated_chunk_hash = hashlib.sha256(citation.snippet.encode("utf-8")).hexdigest()
+        if calculated_chunk_hash != citation.chunk_sha256:
+            raise ValueError("M7 citation text does not match its chunk checksum")
         if citation.source_id != manifest.source_id or citation.version != manifest.version:
             raise ValueError("M7 result contains a citation from another source version")
         items.append(
