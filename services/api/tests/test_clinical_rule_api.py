@@ -100,6 +100,37 @@ def test_clinician_role_cannot_manage_rule_pack_registry(client, tenant_id):
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
+def _assert_draft_write_rejected_and_audited(client, tenant_id, body):
+    _add_manager_membership(tenant_id)
+    app.dependency_overrides[get_current_principal] = lambda: _manager(tenant_id)
+    response = client.post(
+        "/api/v1/clinical-rules/rule-packs",
+        headers={"X-Tenant-ID": tenant_id},
+        json=body,
+    )
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, response.text
+
+    db = admin_session()
+    try:
+        assert (
+            db.query(RulePackVersion)
+            .filter(RulePackVersion.tenant_id == tenant_id)
+            .count()
+            == 0
+        )
+        denial = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "clinical_rules.rule_pack_version.create_rejected",
+            )
+            .one()
+        )
+        assert denial.outcome == "denied"
+    finally:
+        db.close()
+
+
 def test_registry_rejects_non_draft_pack(client, tenant_id):
     body = _pack_body()
     body["state"] = "approved"
@@ -133,7 +164,6 @@ def test_registry_rejects_client_supplied_source_rights_clearance(client, tenant
         }
     ]
     _assert_draft_write_rejected_and_audited(client, tenant_id, body)
-
 
 
 def test_duplicate_rule_pack_version_returns_conflict_and_is_audited(client, tenant_id):
