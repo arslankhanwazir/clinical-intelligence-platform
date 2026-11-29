@@ -849,7 +849,6 @@ def search_approved_evidence(
 
     # Approval state is not enough: validate the complete immutable event chain
     # before allowing any source version to contribute a citation.
-    verified_rows = []
     checked_source_ids: set[str] = set()
     integrity_failed_source_ids: set[str] = set()
     for section, source, blob in rows:
@@ -860,9 +859,6 @@ def search_approved_evidence(
             if not verify_source_event_chain(source_events):
                 integrity_failed_source_ids.add(source.id)
             checked_source_ids.add(source.id)
-        if source.id not in integrity_failed_source_ids:
-            verified_rows.append((section, source, blob))
-
     # Rebuild output list separately so no mutable global state is used.
     evidence_citations = []
     from app.evidence.schemas import EvidenceCitation
