@@ -551,6 +551,30 @@ def _restore_settings(original):
         app.dependency_overrides[get_settings] = original
 
 
+
+def test_public_draft_endpoint_rejects_caller_supplied_facts_and_query(client, tenant_id):
+    app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id)
+    response = client.post(
+        "/api/v1/ai/drafts",
+        headers={"X-Tenant-ID": tenant_id},
+        json={
+            "case_id": "SYNTH-CASE-001",
+            "evidence_query": "patient blood pressure and medication",
+            "facts": [
+                {
+                    "fact_id": "bp",
+                    "label": "Patient blood pressure",
+                    "value": "180/120",
+                    "source_reference": "SYNTH-SRC-REAL-PATIENT",
+                    "quality_state": "valid",
+                }
+            ],
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Request validation failed"
+
+
 def test_draft_abstains_without_approved_evidence_and_never_calls_model(
     client, tenant_id, monkeypatch
 ):
@@ -584,7 +608,7 @@ def test_draft_abstains_without_approved_evidence_and_never_calls_model(
         response = client.post(
             "/api/v1/ai/drafts",
             headers={"X-Tenant-ID": tenant_id},
-            json={"case_id": "SYNTH-CASE-005", "evidence_query": "synthetic evidence"},
+            json={"case_id": "SYNTH-CASE-001"},
         )
     finally:
         _restore_settings(original)
@@ -637,17 +661,7 @@ def test_draft_returns_only_verified_claims_and_audits_metadata(client, tenant_i
         response = client.post(
             "/api/v1/ai/drafts",
             headers={"X-Tenant-ID": tenant_id},
-            json={
-                "case_id": "SYNTH-CASE-006",
-                "evidence_query": "synthetic quarterly schedule",
-                "missing_fields": [
-                    {
-                        "field_id": "last-review-date",
-                        "label": "Last review date",
-                        "reason_code": "not_recorded",
-                    }
-                ],
-            },
+            json={"case_id": "SYNTH-CASE-001"},
         )
     finally:
         _restore_settings(original)
