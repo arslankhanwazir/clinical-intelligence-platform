@@ -2,6 +2,7 @@ name: NORTHSTAR API CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: [main, "feature/**"]
     paths:
       - "services/api/**"
