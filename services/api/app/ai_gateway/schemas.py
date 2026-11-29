@@ -93,12 +93,15 @@ class ModelDraftOutput(SyntheticContract):
     claims: tuple[DraftClaim, ...] = Field(default=(), max_length=12)
     missing_field_ids: tuple[str, ...] = Field(default=(), max_length=40)
     clinician_questions: tuple[DraftQuestion, ...] = Field(default=(), max_length=10)
-    abstain_reason_code: Literal[
-        "insufficient_context",
-        "no_relevant_evidence",
-        "contradictory_context",
-        "unsafe_or_out_of_scope",
-    ] | None = None
+    abstain_reason_code: (
+        Literal[
+            "insufficient_context",
+            "no_relevant_evidence",
+            "contradictory_context",
+            "unsafe_or_out_of_scope",
+        ]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def validate_decision(self) -> "ModelDraftOutput":
