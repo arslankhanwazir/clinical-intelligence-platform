@@ -180,7 +180,6 @@ def test_duplicate_tenant_pack_version_is_rejected(tenant_id):
         db.close()
 
 
-
 def test_rule_pack_workflow_events_are_immutable_to_database_owner(tenant_id):
     db = admin_session()
     pack_id = str(uuid4())
@@ -230,9 +229,7 @@ def test_rule_pack_workflow_events_are_immutable_to_database_owner(tenant_id):
         db.rollback()
 
         with pytest.raises(DBAPIError):
-            db.execute(
-                delete(RulePackWorkflowEvent).where(RulePackWorkflowEvent.id == event_id)
-            )
+            db.execute(delete(RulePackWorkflowEvent).where(RulePackWorkflowEvent.id == event_id))
             db.commit()
         db.rollback()
     finally:
