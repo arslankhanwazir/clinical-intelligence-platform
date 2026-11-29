@@ -112,12 +112,7 @@ def _assert_draft_write_rejected_and_audited(client, tenant_id, body):
 
     db = admin_session()
     try:
-        assert (
-            db.query(RulePackVersion)
-            .filter(RulePackVersion.tenant_id == tenant_id)
-            .count()
-            == 0
-        )
+        assert db.query(RulePackVersion).filter(RulePackVersion.tenant_id == tenant_id).count() == 0
         denial = (
             db.query(AuditEvent)
             .filter(
