@@ -3,7 +3,7 @@ import json
 
 from pydantic import ValidationError
 
-from app.synthesis.prompt import PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
+from app.synthesis.prompt import SYSTEM_PROMPT, build_user_prompt
 from app.synthesis.provider import ModelProvider, ModelProviderError
 from app.synthesis.schemas import ModelSelection, SynthesisContext, SynthesisDraftResult
 from app.synthesis.verifier import abstain_result, context_blockers, sha256_json, verify_and_render
