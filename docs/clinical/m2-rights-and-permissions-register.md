@@ -28,3 +28,13 @@ Subject: Permission and licensing clarification for commercial clinical software
 We are independently developing a clinician-facing clinical decision-support product for a narrowly defined adult primary-care workflow in Pakistan. We are evaluating your publication as a possible source for clinician review. Please confirm the applicable licence and whether commercial electronic storage, indexing/retrieval, display of excerpts, translation, adaptation or use in a clinician-reviewed knowledge workflow is permitted. Please identify the authorized rights holder, permitted uses, required attribution, limitations and any fees or application process. We will not use the content commercially unless written permission or a clearly applicable licence is confirmed.
 
 **No request has been sent and no permission has been granted.**
+
+ 
+## Verification addendum — 2026-11-29
+
+- PHL 4th National Hypertension Guidelines: keep commercial rights BLOCKED. The guideline-specific copyright disclaimer and the journal-wide open-access wording require written clarification for this exact supplement. Request must cover storage, indexing/retrieval, excerpts, display, summarisation, transformation and derived software rules.
+- WHO 2021 hypertension pharmacological guideline: CC BY-NC-SA 3.0 IGO is non-commercial; commercial permission must be obtained from WHO, with third-party rights checked separately.
+- ISH 2026 Global Hypertension Practice Guidelines: the online-ahead-of-print record is dated 2026-10-20 and the PubMed issue date is 2026-12-01 (future relative to this review). Exact commercial reuse terms remain unverified; rights status UNKNOWN/BLOCKED.
+- DRAP statutes/notices: cite exact public instruments for counsel; do not assume unrestricted commercial reproduction of complete documents.
+
+No permission request is recorded as sent and no permission has been granted. See docs/project/m1-m2-remote-closeout-2026-11-29.md for the exact rights questions and reviewer process.

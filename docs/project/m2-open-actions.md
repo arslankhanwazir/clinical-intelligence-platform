@@ -37,3 +37,24 @@
 ## Regulatory research record
 
 Public references are recorded in `docs/project/m2-research-notes-2026-11-28.md` and `docs/regulatory/m2-drap-assessment-plan.md`. They are research inputs, not a legal opinion or a classification decision. Recheck the current consolidated rules and notices with qualified counsel before relying on any interpretation.
+
+ 
+## Remote execution update — 2026-11-29
+
+The following contact routes and request content are prepared; nothing below is marked as sent or accepted.
+
+| Action | Route / evidence | Current status |
+|---|---|---|
+| M2-09 | PSIM referral request to info@psim.org.pk | Gmail draft saved; NOT SENT |
+| M2-10 | PHL official contact form, Peshawar chapter route, +92-21-35641615 | Text prepared; NOT SUBMITTED |
+| M2-11 | KTH Cardiology department permission/referral | Public contact route identified; NOT CONTACTED |
+| M2-12 | PM&DC practitioner register verification | Procedure defined; no nominee to verify |
+| M2-13 | Pakistan healthcare/life-sciences counsel enquiry | Gmail draft to Contact@cepal.pk saved; NOT SENT |
+| M2-14 | Remote clinic workflow discovery | Protocol prepared; site permission and interview NOT OBTAINED |
+
+The consolidated evidence and exact wording are in docs/project/m1-m2-remote-closeout-2026-11-29.md. The original M2-01 to M2-08 clinical, rights, hazard and legal approval actions remain open.
+
+
+| Action | Route / evidence | Current status |
+|---|---|---|
+| M1-15 / M2-15 | Peshawar General Hospital General Internal Medicine private-hospital workflow discovery; official service page and contact@pgh.com.pk | Remote no-PHI permission request drafted in Gmail; NOT SENT; no site permission |

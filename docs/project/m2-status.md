@@ -33,3 +33,12 @@
 ## M2 exit decision
 
 M2 is **not complete** until the external M2 checklist items are satisfied and the required signed approvals/evidence exist. The team has completed all document drafting and public-source screening currently possible without inventing clinical or legal decisions. Continue only with work explicitly permitted by the master plan; do not start clinical rule coding or patient use.
+
+ 
+## Remote close-out update — 2026-11-29
+
+The project-team package now includes a remote reviewer/clinic engagement protocol, public contact routes for PSIM, PHL and KTH, a PM&DC verification procedure, a revised MBD decision-screen note and unsent PSIM/counsel email drafts. The PHL web-form wording is saved in docs/project/m1-m2-remote-closeout-2026-11-29.md.
+
+No response or consent has been received. No PM&DC nominee has been checked. No clinic workflow has been observed. No source permission, clinical sign-off, hazard acceptance, Pakistan-admitted legal opinion or DRAP determination is held.
+
+**Status remains:** PROJECT-TEAM PREPARATION COMPLETE; EXTERNAL CLINICAL / RIGHTS / REGULATORY APPROVAL BLOCKED.
