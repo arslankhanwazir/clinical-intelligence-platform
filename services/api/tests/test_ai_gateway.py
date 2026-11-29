@@ -222,6 +222,7 @@ def test_verifier_rejects_use_of_quality_flagged_fact():
             ),
         ),
     )
+    citation = _citation("Visit frequency quarterly")
     output = ModelDraftOutput(
         decision="draft",
         claims=(
@@ -235,14 +236,14 @@ def test_verifier_rejects_use_of_quality_flagged_fact():
                 ),
                 evidence_support=(
                     EvidenceSupport(
-                        citation_id=evidence_citation_id(_citation("Visit frequency quarterly")),
+                        citation_id=evidence_citation_id(citation),
                         exact_quote="Visit frequency quarterly",
                     ),
                 ),
             ),
         ),
     )
-    outcome = verify_model_draft(output, request=request, citations=())
+    outcome = verify_model_draft(output, request=request, citations=(citation,))
     assert outcome.passed is False
     assert "quality_flagged_fact_used" in outcome.reason_codes
 
