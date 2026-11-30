@@ -13,9 +13,9 @@
 
 ## 1. Executive Summary
 
-Milestone 11 completes the production deployment hardening, disaster recovery tooling, Zero-PHI observability, controlled FHIR R4 read-only interoperability, and automated release/rollback lifecycle for the NORTHSTAR Clinical Intelligence Platform.
+Milestone 11 implements the repository-level deployment hardening package, disaster-recovery tooling, Zero-PHI observability, controlled FHIR R4 read-only adapter, and automated release/rollback lifecycle for NORTHSTAR.
 
-All engineering requirements defined across PDF 01 (M11, weeks 18–20), PDF 02 (Engineering Structure), and the M11 Kickoff Plan have been implemented and verified through comprehensive automated test suites. 
+The latest branch-head GitHub Actions suites pass for the code and test paths listed below. This verifies repository automation and synthetic test environments only. It does **not** establish production readiness: no target-hospital host, real pgBackRest repository, physical restore, independent evidence-store restore, institutional TLS/DNS, or live EHR gateway has been validated. Accordingly, the M11 site acceptance gates remain open. 
 
 ### Core Architectural Invariants Maintained:
 - **Zero EHR Write-Back:** The platform remains strictly a Clinical Decision Support and intelligence layer. Ingestion is read-only; no automated prescriptions, diagnostic orders, or chart sign-offs are permitted.
@@ -51,7 +51,7 @@ All engineering requirements defined across PDF 01 (M11, weeks 18–20), PDF 02 
 
 ### Workstream 3: Zero-PHI Observability & Audit Verification
 - **Zero-PHI Logging Formatter (`services/api/app/core/logging.py`):** Rewrote formatter to completely discard caller format strings and arguments (`record.args`). Uses a closed allowlist of known technical event identifiers (`SAFE_EVENT_IDENTIFIERS`). Suppresses exception messages, arguments, and tracebacks, recording only the exception class name (`error_type`). Wired into FastAPI application startup. Verified with canary regression tests covering patient names, MRNs, clinical text, prompts, and tokens.
-- **Hardened NGINX Access Logging:** Configured `northstar_safe_zero_phi` format in `deploy/linux/nginx/northstar.conf`. Emits JSON containing `$uri` (path only), `$request_method`, `$status`, `$request_time`, and `$http_x_request_id`. Strictly excludes `$request`, `$query_string`, `$args`, `$http_referer`, and `$http_authorization`.
+- **Hardened NGINX Access Logging:** Configured `northstar_safe_zero_phi` in `deploy/linux/nginx/northstar.conf`. Emits only timestamp, HTTP method, status, and request duration. It excludes URI/path, client address, request ID/header values, referer, query string, authorization headers, and request body.
 - **Low-Cardinality & Truthful Prometheus Metrics (`services/api/app/core/metrics.py`):** Automatically parameterizes unmatched route paths (e.g. `/api/v1/patients/{id}`). Truthfully reports `-1` for unverified state, `1` for verified healthy, and `0` for failed. Dynamically ingests physical backup status from `/var/lib/northstar/backup/last_backup_status.json`. Exposes `northstar_http_request_duration_seconds` histogram buckets, sum, and count.
 - **Safe Health Probes (`services/api/app/api/routes/health.py`):** Dual `/health/live` (200 OK) and content-free `/health/ready` (503 on database failure without leaking connection strings or host addresses).
 - **Audit Hash-Chain Verifier (`services/api/app/audit/verifier.py` & CLI `verify_audit_chain.py`):** Validates SHA-256 chain continuity per tenant without requiring PostgreSQL superuser privileges or `BYPASSRLS`.
@@ -130,10 +130,22 @@ In keeping with NORTHSTAR's engineering integrity standard, this report explicit
 ### Pending Actual Hospital / Clinic Site Environment:
 1. **Target Hardware Deployment:** Actual deployment onto physical bare-metal servers or hypervisors meeting baseline hardware sizing.
 2. **Empirical Workload Measurement:** Running peak concurrent clinic load tests to measure empirical p95/p99 latency and CPU/RAM headroom.
-3. **Physical Disaster Recovery Drills:** Running `restore_drill.sh` on physical SAN/NAS storage arrays to measure empirical block restore and WAL replay times against the `< 1h` RTO and `< 15m` RPO targets.
-4. **Institutional TLS Binding:** Installing institutional TLS certificates issued by hospital Certificate Authorities and binding private DNS entries.
-5. **Hospital EHR Gateway Connectivity:** Live network authorization, IP routing, and mTLS handshake with production EHR FHIR endpoints.
-6. **Clinical & Institutional Governance:** Formal review and sign-off by institutional clinical directors, privacy officers, and legal counsel prior to live clinical pilot launch.
+3. **Physical PostgreSQL Disaster Recovery Drill:** Run pgBackRest restore against the target site's backup repository and storage, recording measured recovery time and recovery point. The proposed `< 1h` RTO and `< 15m` RPO are not measured or accepted targets yet.
+4. **Independent Evidence File-Store Backup/Restore:** Configure the institution's encrypted/versioned/off-host backup for `/var/lib/northstar/evidence`, restore the matching snapshot to a separate path, and verify all database-linked PDF SHA-256 digests. pgBackRest does not include these files.
+5. **Institutional TLS Binding:** Installing institutional TLS certificates issued by hospital Certificate Authorities and binding private DNS entries.
+6. **Hospital EHR Gateway Connectivity:** Live network authorization, IP routing, and mTLS handshake with production EHR FHIR endpoints.
+7. **Clinical & Institutional Governance:** Formal review and sign-off by institutional clinical directors, privacy officers, and legal counsel prior to live clinical pilot launch.
+
+### Latest Branch-Head Automated Verification (1 December 2026, Pakistan local date)
+
+Verified branch head: `57792e8d71a9331f6cd978b4e23bba85a2b7aaa4`.
+
+- [M11 Linux deployment validation](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056524): all four jobs passed; M11 backend suite 47 passed; PostgreSQL 16 RLS/audit, Linux shell/systemd/NGINX checks, and Next.js standalone build passed.
+- [Shared API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056632): SQLite 272 passed/18 skipped; PostgreSQL 290 passed; Ruff/Mypy/pip-audit quality checks passed.
+- [M10 evaluation/security QA](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056413): synthetic benchmark, Semgrep, Trivy, SBOM, 84-test Playwright/Axe regression, npm audit, and isolated ZAP OpenAPI scan passed.
+- [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056437): passed.
+
+ZAP was an isolated OpenAPI/API scan, not an independent penetration test. The GitHub jobs validate test infrastructure, not a physical hospital deployment or backup restoration.
 
 ---
 

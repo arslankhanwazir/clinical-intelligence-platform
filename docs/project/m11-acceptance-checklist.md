@@ -111,7 +111,8 @@ The following items are site-specific operational gates that require deployment 
 - [ ] **Physical Server Provisioning:** Installation on target physical bare-metal or private VM host meeting the benchmarked sizing baseline.
 - [ ] **Empirical Workload Sizing:** Execution of the hardware benchmark under live clinic concurrent user loads.
 - [ ] **Physical Restore Drill on Live Storage:** Execution of `restore_drill.sh` against target SAN/NAS/NVMe storage infrastructure to empirically record actual RTO/RPO metrics.
-- [ ] **Hospital Perimeter TLS & DNS:** Binding of institutional wildcard/SAN TLS certificates and private DNS resolution to NGINX.
+- [ ] **Independent Evidence File-Store Backup/Restore:** Configure the institution's encrypted/versioned/off-host backup for `/var/lib/northstar/evidence`, restore a matching snapshot to a separate path, and verify every database-linked PDF digest. pgBackRest database/WAL backups do not include these files.
+- [ ] **Hospital Perimeter TLS & DNS: Binding of institutional wildcard/SAN TLS certificates and private DNS resolution to NGINX.
 - [ ] **Live EHR FHIR Gateway Handshake:** Network authorization, mTLS configuration, and allowlisting with hospital FHIR endpoint.
 - [ ] **Clinical & Governance Board Sign-Off:** Clinical director and compliance officer sign-off on local backup retention, audit schedules, and break-glass procedures.
 

@@ -21,7 +21,7 @@ RECOVERY_TARGET_TIME=""
 DB_NAME="northstar_production"
 DB_USER="northstar_app"
 DB_PASSWORD="${NORTHSTAR_DB_PASSWORD:-}"
-EVIDENCE_DIR="/var/lib/northstar/evidence"
+EVIDENCE_DIR=""
 TENANT_IDS=()
 APP_ENV="${APP_ENV:-production}"
 SKIP_PGBACKREST_RESTORE=false
@@ -45,7 +45,7 @@ Options:
   --recovery-target-time=<time> Optional Point-in-Time Recovery target (e.g. '2026-11-30 18:00:00')
   --db-name=<name>              Database name to verify (default: northstar_production)
   --db-user=<user>              Database user role (default: northstar_app)
-  --evidence-dir=<path>         Path to evidence document repository for digest verification
+  --evidence-dir=<path>         Required separately restored evidence snapshot (not live evidence path)
   --tenant-id=<id>              Tenant ID from the authorized site registry (repeat for each tenant)
   --skip-pgbackrest-restore     Skip pgBackRest binary restore step (testing/CI only)
   --help                        Display this help message
@@ -272,12 +272,24 @@ else
     exit 1
 fi
 
+if [[ -z "${EVIDENCE_DIR}" ]]; then
+    err "--evidence-dir is required. Restore the evidence PDF store separately from pgBackRest first."
+    exit 1
+fi
 if [[ ! -d "${EVIDENCE_DIR}" ]]; then
-    err "Evidence storage directory is unavailable: ${EVIDENCE_DIR}"
+    err "Separately restored evidence directory is unavailable: ${EVIDENCE_DIR}"
     exit 1
 fi
 
-log "Running automated post-restore verification suite..."
+RESTORED_EVIDENCE_DIR="$(realpath -e -- "${EVIDENCE_DIR}")"
+ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"
+if [[ "${RESTORED_EVIDENCE_DIR}" == "${ACTIVE_EVIDENCE_DIR}" ]]; then
+    err "Evidence restore path resolves to the active production evidence directory. Use a separate restored snapshot."
+    exit 1
+fi
+EVIDENCE_DIR="${RESTORED_EVIDENCE_DIR}"
+
+log "Running post-restore verification against isolated evidence snapshot..."
 VERIFIER_ARGS=()
 if [[ -n "${EVIDENCE_DIR}" && -d "${EVIDENCE_DIR}" ]]; then
     VERIFIER_ARGS+=(--evidence-dir "${EVIDENCE_DIR}")

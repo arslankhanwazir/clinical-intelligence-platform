@@ -42,7 +42,7 @@ The intended product direction is to organize clinician-entered patient context,
 - `services/api/`: current FastAPI application, migrations, tests and pinned dependencies.
 - `docs/`: product, architecture, safety, security, decisions and milestone records.
 - `web/`: Next.js 16 clinical workspace frontend (M9), implementing all 11 clinician interfaces across 12 routes using synthetic demonstration fixtures.
-- Future M10 evaluation/security QA, M11 deployment hardening, M12 pilot-readiness pack and M13 controlled pilot remain roadmap work.
+- M10 evaluation/security QA and M11 deployment-hardening engineering are implemented on feature branches but not merged to main. M12 pilot readiness and M13 controlled pilot remain roadmap work.
 
 ## Quality and local development
 
@@ -158,3 +158,7 @@ The live Ollama smoke test on the Windows workstation was **not run** because th
 - **Controlled Read-Only FHIR R4 Adapter:** Ingestion adapter supporting 8 core clinical resources with base URL allowlisting, HTTPS enforcement, 15-second timeouts, 2 MB size limits, cryptographic provenance tagging, and Zero EHR write-back.
 - **Release Deployment & Automated Rollback:** Atomic symlink switching (`/opt/northstar/current -> /opt/northstar/releases/<version>`), pre-migration backup gate, and automated symlink rollback on failed health check with zero automated schema downgrade.
 - **M11 Linux CI:** GitHub Actions workflow `.github/workflows/m11-linux-validation.yml` testing shell syntax, systemd units, NGINX config, PostgreSQL 16 RLS, Python suites, and Next.js standalone build.
+
+**M11 verification status (1 December 2026):** Latest branch head `57792e8d71a9331f6cd978b4e23bba85a2b7aaa4` passed M11 Linux validation, shared API CI, M10 evaluation/security QA, and Gitleaks. The M11 backend job reported 47 passed; shared API jobs reported SQLite 272 passed/18 skipped and PostgreSQL 290 passed. The 84-test Playwright/Axe suite, Semgrep, Trivy, SBOM, npm audit, and isolated ZAP API scan also passed. These are repository/CI results, not a physical site deployment. The branch remains `feature/m11-deployment-hardening`; it is not merged to `main`.
+
+**Open site acceptance gates:** A real Linux host install, measured performance sizing, physical pgBackRest restore, independent encrypted/versioned backup and restore of the evidence PDF store (not covered by pgBackRest), institutional TLS/DNS and live FHIR mTLS, plus clinical/privacy/legal/institutional sign-offs remain pending. No patient use is authorized.

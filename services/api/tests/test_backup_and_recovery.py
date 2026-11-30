@@ -54,6 +54,10 @@ def test_backup_scripts_safety_guards_and_disclaimers():
     assert "NORTHSTAR_API_ENV_FILE" in restore_drill
     assert "NORTHSTAR_RESTORE_DATABASE_URL" in restore_drill
     assert 'cd "${API_DIR}"' in restore_drill
+    assert 'EVIDENCE_DIR=""' in restore_drill
+    assert '"--evidence-dir is required' in restore_drill
+    assert 'RESTORED_EVIDENCE_DIR="$(realpath -e -- "${EVIDENCE_DIR}")"' in restore_drill
+    assert 'ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"' in restore_drill
     assert '"${PYTHON_BIN}" -m app.core.restore_verifier' in restore_drill
 
 

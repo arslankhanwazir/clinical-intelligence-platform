@@ -124,7 +124,29 @@ wal_level = replica
 
 The archive command sources the passphrase for each WAL push; it does not rely on an interactive shell or a manually inherited environment.
 
-### D. Database and Role Creation
+### D. Install pgBackRest configuration and initialize the stanza
+
+Install the repository configuration that matches the PostgreSQL cluster and encrypted backup path:
+
+```bash
+sudo install -d -o postgres -g postgres -m 0750 /etc/pgbackrest
+sudo install -o postgres -g postgres -m 0640 \
+  deploy/linux/backup/pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
+sudo systemctl restart postgresql
+
+sudo -u postgres bash -c 'set -a; source /etc/northstar/backup.env; set +a; pgbackrest --stanza=northstar stanza-create'
+```
+
+After the application release and backup scripts are installed, create and verify an initial full physical backup before enabling the scheduled timers:
+
+```bash
+sudo -u postgres deploy/linux/backup/backup_create.sh full
+sudo -u postgres deploy/linux/backup/backup_verify.sh
+```
+
+Do not enable recurring backup timers until stanza creation, WAL archiving, and this first full backup have succeeded.
+
+### E. Database and Role Creation
 ```bash
 sudo -u postgres psql <<EOF
 CREATE DATABASE northstar_production;
