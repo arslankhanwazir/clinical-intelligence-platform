@@ -143,6 +143,33 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  frontend-regression:
+    name: M9 frontend responsive and accessibility regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install exact locked frontend dependencies
+        run: npm ci
+      - name: Type-check frontend
+        run: npm run typecheck
+      - name: Lint frontend
+        run: npm run lint
+      - name: Build production frontend
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run M9 responsive and axe-core regression suite
+        run: npx playwright test tests/m9
+
   web-dependency-audit:
     name: npm dependency audit
     runs-on: ubuntu-latest
