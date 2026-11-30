@@ -352,7 +352,7 @@ def verify_restored_database(
 
                     # B. Verify immutable PDF blobs using the actual evidence blob table.
                     # PostgreSQL RLS requires explicit tenant scopes; SQLite can enumerate local fixtures.
-                    blob_rows = []
+                    blob_rows: list[Any] = []
                     if engine.dialect.name == "postgresql" and not verified_tenant_ids:
                         checks["evidence_manifest_digest_match"] = None
                         details["evidence_verification"] = (

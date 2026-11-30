@@ -9,6 +9,8 @@ import time
 
 _lock = threading.Lock()
 
+_LATENCY_BUCKETS: tuple[float, ...] = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
+
 # Thread-safe in-memory metrics collectors (low-cardinality technical labels only)
 # Strictly forbidden in labels: patient_id, mrn, clinician, prompt, clinical values
 _request_counts: dict[tuple[str, str, str], int] = defaultdict(int)
@@ -21,7 +23,6 @@ _db_reachability: int = -1  # -1 = unverified, 1 = connected, 0 = unreachable
 _backup_status: dict[str, int] = {"northstar": -1}  # -1 = unverified, 1 = success, 0 = failed
 _audit_chain_valid: int = -1  # -1 = unverified, 1 = valid, 0 = tampered
 
-_LATENCY_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
 
 
 def record_http_request(method: str, route: str, status_code: int, duration_seconds: float) -> None:
