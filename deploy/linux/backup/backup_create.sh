@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # NORTHSTAR Clinical Intelligence Platform - Safe Physical Backup Runner
-# Executes physical base backups via pgBackRest with mutual exclusion locking.
+# Executes pgBackRest physical backups with mutual exclusion and machine-readable status.
 
 set -euo pipefail
 
@@ -16,56 +16,61 @@ if [[ ! "$BACKUP_TYPE" =~ ^(full|diff|incr)$ ]]; then
 fi
 
 mkdir -p "$LOCK_DIR"
+mkdir -p "$(dirname "$STATUS_FILE")"
 
-# Acquire mutual exclusion lock
+# Acquire a shared lock across full, differential and incremental backup jobs.
 exec 200>"$LOCK_FILE"
 if ! flock -n 200; then
     echo "ERROR: Another backup or restoration process is currently running. Exiting." >&2
     exit 1
 fi
 
-echo "=== Starting NORTHSTAR Physical Backup: Type=${BACKUP_TYPE} at $(date -u +"%Y-%m-%dT%H:%M:%SZ") ==="
-
-# Source credentials if present
 if [[ -f "/etc/northstar/backup.env" ]]; then
     # shellcheck disable=SC1091
-    source /etc/northstar/backup.env
+    source "/etc/northstar/backup.env"
 fi
 
 START_TIME=$(date +%s)
-mkdir -p "$(dirname "$STATUS_FILE")"
 
-# Execute pgBackRest backup
+write_status() {
+    local outcome="$1"
+    local completed_epoch="$2"
+    local elapsed="$3"
+    local completed_utc
+    local tmp_file
+
+    completed_utc=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    tmp_file="${STATUS_FILE}.tmp.$$"
+
+    cat > "$tmp_file" <<EOF
+{
+  "status": "$outcome",
+  "stanza": "$STANZA",
+  "type": "$BACKUP_TYPE",
+  "completed_at": $completed_epoch,
+  "timestamp": "$completed_utc",
+  "elapsed_seconds": $elapsed
+}
+EOF
+    chown postgres:northstar "$tmp_file"
+    chmod 0640 "$tmp_file"
+    mv -f "$tmp_file" "$STATUS_FILE"
+}
+
+echo "=== Starting NORTHSTAR Physical Backup: Type=${BACKUP_TYPE} at $(date -u +"%Y-%m-%dT%H:%M:%SZ") ==="
+
 if pgbackrest --stanza="$STANZA" --type="$BACKUP_TYPE" backup; then
     END_TIME=$(date +%s)
     ELAPSED=$((END_TIME - START_TIME))
+    write_status "success" "$END_TIME" "$ELAPSED"
     echo "=== Backup completed successfully in ${ELAPSED}s ==="
-
-    cat <<EOF > "$STATUS_FILE"
-{
-  "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
-  "status": "success",
-  "type": "$BACKUP_TYPE",
-  "elapsed_seconds": $ELAPSED,
-  "stanza": "$STANZA"
-}
-EOF
-    chmod 0644 "$STATUS_FILE" || true
     exit 0
 else
     END_TIME=$(date +%s)
     ELAPSED=$((END_TIME - START_TIME))
     echo "ERROR: pgBackRest backup failed!" >&2
-
-    cat <<EOF > "$STATUS_FILE"
-{
-  "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
-  "status": "failed",
-  "type": "$BACKUP_TYPE",
-  "elapsed_seconds": $ELAPSED,
-  "stanza": "$STANZA"
-}
-EOF
-    chmod 0644 "$STATUS_FILE" || true
+    if ! write_status "failed" "$END_TIME" "$ELAPSED"; then
+        echo "ERROR: Could not persist backup failure status." >&2
+    fi
     exit 1
 fi
