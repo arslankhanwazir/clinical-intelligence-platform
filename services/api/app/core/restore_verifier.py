@@ -53,7 +53,7 @@ def verify_restored_database(
 ) -> dict[str, Any]:
     """Execute non-destructive disaster recovery integrity checks against an isolated database target."""
     start_time = time.perf_counter()
-    checks: dict[str, bool] = {}
+    checks: dict[str, bool | None] = {}
     details: dict[str, Any] = {}
 
     # 1. Connection check with sanitized error reporting
@@ -129,50 +129,56 @@ def verify_restored_database(
                 details["fk_constraints_checked"] = len(fk_rows)
                 details["fk_violations"] = violations
             else:
-                checks["foreign_key_integrity"] = True
-                details["fk_note"] = f"FK check not implemented for dialect {engine.dialect.name}"
+                checks["foreign_key_integrity"] = None
+                details["fk_note"] = f"FK check skipped: unsupported dialect {engine.dialect.name}"
         except Exception as exc:
             checks["foreign_key_integrity"] = False
             details["fk_error"] = sanitize_connection_error(exc)
 
-        # 4. Tenant records and role privilege check
+        # 4. Tenant records and RLS verification
         try:
             tenants = session.scalars(select(Tenant)).all()
             checks["tenant_records_exist"] = len(tenants) > 0
             details["tenant_count"] = len(tenants)
 
-            # In PostgreSQL, verify connecting role does NOT have SUPERUSER or BYPASSRLS
-            if engine.dialect.name == "postgresql":
+            if engine.dialect.name != "postgresql":
+                # SQLite can validate application fixtures but cannot establish PostgreSQL RLS.
+                checks["tenant_isolation_enforced"] = None
+                details["tenant_isolation_note"] = "skipped: PostgreSQL RLS is not available on this dialect"
+            else:
                 role_privs = session.execute(
                     text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
                 ).fetchone()
-                if role_privs:
-                    is_super, bypass_rls = bool(role_privs[0]), bool(role_privs[1])
-                    details["connecting_role_is_superuser"] = is_super
-                    details["connecting_role_bypasses_rls"] = bypass_rls
-                    if is_super or bypass_rls:
-                        details["privilege_warning"] = (
-                            "Database connection role has superuser/bypassrls privileges"
-                        )
+                role_is_restricted = bool(
+                    role_privs and not bool(role_privs[0]) and not bool(role_privs[1])
+                )
+                details["connecting_role_is_superuser"] = bool(role_privs[0]) if role_privs else None
+                details["connecting_role_bypasses_rls"] = bool(role_privs[1]) if role_privs else None
 
-            # Check tenant isolation enforcement if multiple tenants exist
-            if len(tenants) >= 2 and engine.dialect.name == "postgresql":
-                t1, t2 = tenants[0].id, tenants[1].id
-                session.execute(text("SELECT set_config('app.tenant_id', :t1, true)"), {"t1": t1})
-                leaked = (
+                if not role_is_restricted:
+                    checks["tenant_isolation_enforced"] = False
+                    details["tenant_isolation_note"] = (
+                        "failed: verification requires a non-superuser role without BYPASSRLS"
+                    )
+                elif len(tenants) >= 2:
+                    t1, t2 = tenants[0].id, tenants[1].id
                     session.execute(
-                        text("SELECT count(*) FROM audit_events WHERE tenant_id = :t2"),
-                        {"t2": t2},
-                    ).scalar()
-                    or 0
-                )
-                checks["tenant_isolation_enforced"] = leaked == 0
-                details["cross_tenant_leaked_rows"] = leaked
-            else:
-                checks["tenant_isolation_enforced"] = True
-                details["tenant_isolation_note"] = (
-                    "Single tenant or non-PostgreSQL; RLS policy test skipped"
-                )
+                        text("SELECT set_config('app.tenant_id', :t1, true)"), {"t1": t1}
+                    )
+                    leaked = (
+                        session.execute(
+                            text("SELECT count(*) FROM audit_events WHERE tenant_id = :t2"),
+                            {"t2": t2},
+                        ).scalar()
+                        or 0
+                    )
+                    checks["tenant_isolation_enforced"] = leaked == 0
+                    details["cross_tenant_leaked_rows"] = leaked
+                else:
+                    checks["tenant_isolation_enforced"] = None
+                    details["tenant_isolation_note"] = (
+                        "skipped: at least two tenants are required to exercise cross-tenant RLS"
+                    )
         except Exception as exc:
             checks["tenant_records_exist"] = False
             checks["tenant_isolation_enforced"] = False
@@ -269,14 +275,22 @@ def verify_restored_database(
                     checks["evidence_manifest_digest_match"] = False
                     details["evidence_error"] = sanitize_connection_error(exc)
         else:
-            # Crucial: Do not report success for checks that were not executed
+            # Crucial: a skipped evidence check makes the overall result incomplete.
+            checks["evidence_manifest_digest_match"] = None
             details["evidence_verification"] = "skipped (no evidence directory provided)"
 
     elapsed = round(time.perf_counter() - start_time, 3)
-    all_passed = len(checks) > 0 and all(checks.values())
+    any_failed = any(value is False for value in checks.values())
+    any_skipped = any(value is None for value in checks.values())
+    if any_failed:
+        overall_status = "failed"
+    elif any_skipped:
+        overall_status = "incomplete"
+    else:
+        overall_status = "passed"
 
     return {
-        "status": "passed" if all_passed else "failed",
+        "status": overall_status,
         "verified_at": datetime.now(timezone.utc).isoformat(),
         "elapsed_seconds": elapsed,
         "checks": checks,
