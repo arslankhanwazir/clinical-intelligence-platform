@@ -213,61 +213,86 @@ def verify_restored_database(
             checks["audit_hash_chain_valid"] = False
             details["audit_error"] = sanitize_connection_error(exc)
 
-        # 6. Evidence document SHA-256 digest match against stored metadata/manifests
+        # 6. Verify evidence PDF hashes from a manifest and immutable blob metadata.
         if evidence_dir is not None:
             if not evidence_dir.is_dir():
                 checks["evidence_manifest_digest_match"] = False
-                details["evidence_error"] = f"Evidence directory not found: {evidence_dir}"
+                details["evidence_error"] = "Evidence directory is unavailable"
             else:
                 try:
+                    evidence_root = evidence_dir.resolve()
                     verified_count = 0
-                    mismatches = []
+                    mismatches: list[str] = []
+                    verification_performed = False
 
-                    # A. Check manifest.json in evidence directory if present
-                    manifest_file = evidence_dir / "manifest.json"
+                    # A. Verify an exported file manifest when present.
+                    manifest_file = evidence_root / "manifest.json"
                     if manifest_file.is_file():
+                        verification_performed = True
                         with open(manifest_file, "r", encoding="utf-8") as mf:
-                            m_data = json.load(mf)
-                        checksums = m_data.get("checksums", {})
-                        for rel_p, expected_sha in checksums.items():
-                            doc_f = evidence_dir / rel_p
-                            if not doc_f.is_file():
-                                mismatches.append(f"Missing file from manifest: {rel_p}")
-                                continue
-                            actual_sha = calculate_sha256(doc_f)
-                            if actual_sha != expected_sha:
-                                mismatches.append(f"Hash mismatch on {rel_p}")
-                            else:
-                                verified_count += 1
-
-                    # B. Check database evidence source versions if table exists
-                    try:
-                        ev_rows = session.execute(
-                            text(
-                                "SELECT id, source_id, version, document_sha256 FROM evidence_source_versions WHERE document_sha256 IS NOT NULL"
-                            )
-                        ).fetchall()
-                        for row in ev_rows:
-                            expected_hash = row[3]
-                            matching_files = [
-                                f
-                                for f in evidence_dir.glob("**/*")
-                                if f.is_file() and f.name.endswith(".pdf")
-                            ]
-                            found_match = False
-                            for pdf_file in matching_files:
-                                if calculate_sha256(pdf_file) == expected_hash:
-                                    found_match = True
+                            manifest_data = json.load(mf)
+                        checksums = manifest_data.get("checksums", {})
+                        if not isinstance(checksums, dict) or not checksums:
+                            mismatches.append("Evidence manifest contains no checksum entries")
+                        else:
+                            for relative_name, expected_hash in checksums.items():
+                                relative_path = Path(str(relative_name))
+                                if relative_path.is_absolute() or ".." in relative_path.parts:
+                                    mismatches.append("Evidence manifest contains an unsafe path")
+                                    continue
+                                document_path = (evidence_root / relative_path).resolve()
+                                try:
+                                    document_path.relative_to(evidence_root)
+                                except ValueError:
+                                    mismatches.append("Evidence manifest path escapes evidence storage")
+                                    continue
+                                if not document_path.is_file():
+                                    mismatches.append("Evidence manifest references a missing file")
+                                    continue
+                                if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+                                    mismatches.append("Evidence manifest contains an invalid SHA-256 digest")
+                                    continue
+                                if calculate_sha256(document_path).lower() != expected_hash.lower():
+                                    mismatches.append("Evidence manifest digest mismatch")
+                                else:
                                     verified_count += 1
-                                    break
-                            if matching_files and not found_match:
-                                mismatches.append(
-                                    f"No on-disk file matched document_sha256 {expected_hash[:16]}... for source {row[1]}"
-                                )
-                    except Exception:
-                        pass  # Table may not exist in test schema
 
-                    checks["evidence_manifest_digest_match"] = len(mismatches) == 0
+                    # B. Verify immutable PDF blobs using the actual evidence blob table.
+                    blob_rows = session.execute(
+                        text(
+                            "SELECT storage_key, content_sha256 "
+                            "FROM evidence_document_blobs WHERE content_sha256 IS NOT NULL"
+                        )
+                    ).fetchall()
+                    for row in blob_rows:
+                        verification_performed = True
+                        storage_key, expected_hash = str(row[0]), str(row[1])
+                        relative_key = Path(storage_key)
+                        if relative_key.is_absolute() or ".." in relative_key.parts:
+                            mismatches.append("Evidence metadata contains an unsafe storage key")
+                            continue
+                        document_path = (evidence_root / relative_key).resolve()
+                        try:
+                            document_path.relative_to(evidence_root)
+                        except ValueError:
+                            mismatches.append("Evidence storage key escapes evidence directory")
+                            continue
+                        if not document_path.is_file():
+                            mismatches.append("Evidence metadata references a missing PDF")
+                            continue
+                        if calculate_sha256(document_path).lower() != expected_hash.lower():
+                            mismatches.append("Evidence document digest does not match stored metadata")
+                        else:
+                            verified_count += 1
+
+                    if verification_performed:
+                        checks["evidence_manifest_digest_match"] = len(mismatches) == 0
+                    else:
+                        checks["evidence_manifest_digest_match"] = None
+                        details["evidence_verification"] = (
+                            "skipped: no manifest entries or stored evidence blobs were available"
+                        )
+
                     details["evidence_verified_files"] = verified_count
                     if mismatches:
                         details["evidence_mismatches"] = mismatches
