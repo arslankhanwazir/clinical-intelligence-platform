@@ -11,8 +11,8 @@
 
 The following recovery targets represent baseline operational objectives. In clinical deployments, compliance with these targets must be empirically demonstrated and audited through periodic restore drills:
 
-- **Recovery Point Objective (RPO):** `< 15 minutes` (achieved via continuous PostgreSQL WAL archiving).
-- **Recovery Time Objective (RTO):** `< 1 hour` (achieved via physical pgBackRest block restore + WAL replay).
+- **Recovery Point Objective (RPO):** `< 15 minutes` (proposed site acceptance target; actual recovery point must be measured from archived WAL during a restore drill).
+- **Recovery Time Objective (RTO):** `< 1 hour` (proposed site acceptance target; actual recovery time must be measured during a physical restore drill).
 - **Audit Ledger Integrity:** Zero tolerance for cryptographic hash-chain discontinuity across restores.
 - **Evidence Preservation:** 100% SHA-256 match between restored database metadata and `/var/lib/northstar/evidence` document files.
 
@@ -31,10 +31,10 @@ NORTHSTAR installs dedicated systemd timers in `deploy/linux/systemd/`:
 | :--- | :--- | :--- |
 | `northstar-backup-full.timer` | Sunday at 01:00 UTC | Full physical cluster backup with AES-256 encryption |
 | `northstar-backup-diff.timer` | Mon–Sat at 01:00 UTC | Differential physical backup of modified blocks |
-| `northstar-backup-verify.timer` | Daily at 04:00 UTC | Automated stanza checksum verification (`pgbackrest verify`) |
+| `northstar-backup-verify.timer` | Hourly at 15 minutes past the hour | Automated stanza/archive health verification |
 | Continuous Archiving | Real-time on WAL fill/timeout | Continuous WAL segment archiving to backup storage |
 
-All backup services run under user `postgres` with `RuntimeDirectory=northstar-backup` managing `/run/northstar-backup` runtime locks. The physical backup repository is hosted at `/var/lib/northstar/backup/pgbackrest` (chown `postgres:postgres`, mode 0700). Backup execution writes structured status output to `/var/lib/northstar/backup/last_backup_status.json` with permissions 0644 for observability consumption.
+All backup services run under user `postgres` with `RuntimeDirectory=northstar-backup` managing `/run/northstar-backup` runtime locks. The physical backup repository is hosted at `/var/lib/northstar/backup/pgbackrest` (owner `postgres:postgres`, mode 0700). A secret passphrase must be configured in `/etc/northstar/backup.env` before enabling backup timers. Backup execution writes only technical status metadata to `/var/lib/northstar/backup/last_backup_status.json` (owner `postgres:postgres`, mode 0644) for observability consumption.
 
 ### B. Manual Backup Creation
 To trigger an immediate physical backup (e.g. prior to an application upgrade):
@@ -60,12 +60,15 @@ The drill restores into an isolated target cluster or temporary PostgreSQL insta
 - Target directory path must contain `drill`, `test`, or `staging`.
 
 ```bash
+# Obtain every tenant ID from the institution's authorized tenant registry first.
 sudo deploy/linux/backup/restore_drill.sh \
   --stanza=northstar \
   --target-dir=/var/lib/postgresql/drill_data \
   --port=5433 \
   --recovery-target-time="2026-11-30 01:00:00 UTC" \
-  --evidence-dir=/var/lib/northstar/evidence
+  --evidence-dir=/var/lib/northstar/evidence \
+  --tenant-id="$TENANT_ID_1" \
+  --tenant-id="$TENANT_ID_2"
 ```
 
 ### B. Automated Post-Restore Integrity Verification
@@ -74,17 +77,19 @@ Once the database is restored and isolated instance started via `pg_ctl`, the au
 ```bash
 cd /opt/northstar/current/services/api
 python -m app.core.restore_verifier \
-  --db-url "postgresql+psycopg://northstar_app:password@localhost:5433/northstar_production" \
-  --evidence-dir "/var/lib/northstar/evidence"
+  --database-url "$NORTHSTAR_RESTORE_DATABASE_URL" \
+  --evidence-dir "/var/lib/northstar/evidence" \
+  --tenant-id "$TENANT_ID_1" \
+  --tenant-id "$TENANT_ID_2"
 ```
 
 The verifier executes and records:
 1. **Connectivity Check:** Validates network handshake and read permissions. Error messages sanitize passwords and credentials.
 2. **Schema & Migration Head:** Confirms current Alembic revision matches release expectation.
-3. **Foreign Key Integrity:** Executes genuine foreign key constraint validation checking for orphaned child rows across all tables.
-4. **Tenant Isolation:** Verifies tenant schema boundaries and confirms that query role does not possess `SUPERUSER` or `BYPASSRLS` privileges.
-5. **Audit Hash-Chain Continuity:** Iterates all tenant audit events in sequence, recalculating SHA-256 hashes from the genesis record to the latest event to verify zero tampering or missed writes.
-6. **Evidence Manifest Verification:** Checks stored document SHA-256 hashes against on-disk files and `manifest.json`. Skipped checks are truthfully reported as `skipped` rather than `passed`.
+3. **Foreign Key Integrity:** On PostgreSQL, confirms every foreign-key constraint in the public schema is marked validated; on SQLite, executes `PRAGMA foreign_key_check`.
+4. **Tenant Isolation:** Requires a non-superuser, non-`BYPASSRLS` role and explicit tenant IDs. Cross-tenant visibility is tested only when two supplied tenants have audit rows; otherwise the check is marked incomplete.
+5. **Audit Hash-Chain Continuity:** Verifies the ordered audit chain separately for each supplied tenant ID using transaction-local tenant context. A restricted role cannot enumerate every tenant, so omitting tenant IDs makes the check incomplete.
+6. **Evidence Manifest Verification:** Checks manifest file digests and database evidence-blob SHA-256 metadata against files under the evidence storage root. Unavailable tenant scopes or skipped checks are never reported as passed.
 
 ---
 
