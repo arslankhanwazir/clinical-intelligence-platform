@@ -30,7 +30,7 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-MemoryDenyWriteExecute=yes
+MemoryDenyWriteExecute=no
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 ```
 
@@ -76,7 +76,7 @@ location = /metrics {
 1. **Zero Hardcoded Secrets:** No secrets, passwords, private keys, or API tokens are checked into git.
 2. **Dedicated Environment Files:** Configuration is stored in `/etc/northstar/api.env` (`root:northstar-api`, mode 0640) and `/etc/northstar/web.env` (`root:northstar-web`, mode 0640). The separate backup passphrase file `/etc/northstar/backup.env` is owned by `root:postgres`, mode 0640, and readable only by root and the PostgreSQL service group.
 3. **Frontend Omission:** Client-side Next.js code never receives database connection strings, service account tokens, or internal keys.
-4. **Health Probe Safety:** Database connection failures return `503 Service Unavailable` with `{"status": "unready"}` without leaking tracebacks, usernames, or database hostnames.
+4. **Health Probe Safety:** Database connection failures return `503 Service Unavailable` with `{"detail": "Core dependency unavailable"}` without leaking tracebacks, usernames, or database hostnames.
 
 ---
 
