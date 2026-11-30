@@ -50,6 +50,10 @@ mkdir -p /var/log/northstar/api
 mkdir -p /var/log/northstar/web
 mkdir -p /var/log/northstar/backup
 
+# Shared state root is traversable only by the trusted NORTHSTAR service group.
+chown root:northstar /var/lib/northstar
+chmod 0750 /var/lib/northstar
+
 # 3. Apply least-privilege POSIX ownership and permissions
 chown -R root:root /opt/northstar
 chmod 0755 /opt/northstar
