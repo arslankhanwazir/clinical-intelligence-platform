@@ -146,25 +146,74 @@ def verify_restored_database(
                     details["tenant_isolation_note"] = (
                         "failed: verification requires a non-superuser role without BYPASSRLS"
                     )
-                elif len(tenants) >= 2:
-                    t1, t2 = tenants[0].id, tenants[1].id
-                    session.execute(
-                        text("SELECT set_config('app.tenant_id', :t1, true)"), {"t1": t1}
-                    )
-                    leaked = (
-                        session.execute(
-                            text("SELECT count(*) FROM audit_events WHERE tenant_id = :t2"),
-                            {"t2": t2},
-                        ).scalar()
-                        or 0
-                    )
-                    checks["tenant_isolation_enforced"] = leaked == 0
-                    details["cross_tenant_leaked_rows"] = leaked
                 else:
-                    checks["tenant_isolation_enforced"] = None
-                    details["tenant_isolation_note"] = (
-                        "skipped: at least two tenants are required to exercise cross-tenant RLS"
-                    )
+                    # Find two tenants that each have at least one audit row. Without real
+                    # rows on both sides, a zero-row result would not prove RLS isolation.
+                    isolation_pair: tuple[str, str] | None = None
+                    for visible_tenant in tenants:
+                        visible_id = visible_tenant.id
+                        session.execute(
+                            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                            {"tenant_id": visible_id},
+                        )
+                        own_rows = (
+                            session.execute(
+                                text(
+                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                ),
+                                {"tenant_id": visible_id},
+                            ).scalar()
+                            or 0
+                        )
+                        if own_rows <= 0:
+                            continue
+
+                        for foreign_tenant in tenants:
+                            foreign_id = foreign_tenant.id
+                            if foreign_id == visible_id:
+                                continue
+                            session.execute(
+                                text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                                {"tenant_id": foreign_id},
+                            )
+                            foreign_rows = (
+                                session.execute(
+                                    text(
+                                        "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                    ),
+                                    {"tenant_id": foreign_id},
+                                ).scalar()
+                                or 0
+                            )
+                            if foreign_rows > 0:
+                                isolation_pair = (visible_id, foreign_id)
+                                break
+                        if isolation_pair:
+                            break
+
+                    if isolation_pair is None:
+                        checks["tenant_isolation_enforced"] = None
+                        details["tenant_isolation_note"] = (
+                            "skipped: two tenants with existing audit rows are required to "
+                            "exercise cross-tenant RLS"
+                        )
+                    else:
+                        visible_id, foreign_id = isolation_pair
+                        session.execute(
+                            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                            {"tenant_id": visible_id},
+                        )
+                        leaked = (
+                            session.execute(
+                                text(
+                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                ),
+                                {"tenant_id": foreign_id},
+                            ).scalar()
+                            or 0
+                        )
+                        checks["tenant_isolation_enforced"] = leaked == 0
+                        details["cross_tenant_leaked_rows"] = leaked
         except Exception as exc:
             checks["tenant_records_exist"] = False
             checks["tenant_isolation_enforced"] = False
