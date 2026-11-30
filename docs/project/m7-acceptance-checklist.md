@@ -55,3 +55,60 @@ M7 provides a versioned evidence registry, ingestion, original-document and chun
 - [ ] M1 intended-use, M2 regulatory/legal and institutional gates are closed before patient-facing use.
 
 **M7 engineering completion is not M6 clinical acceptance, a regulatory determination, security certification or authorization to use real patient data.**
+
+## Verification close-out — 30 November 2026
+
+**Final PR head:** `4c1598595c076fa21b659c5b73bc2724e4cc3379`.
+
+- [x] M7 search now verifies the complete append-only source approval-history hash chain before returning citations. A source with invalid history is excluded and the search is audited as an integrity failure.
+- [x] Integration test corrupts the approval event digest and confirms search returns `not_found` with no citations.
+- [x] Review managers/admins can access a rights-cleared staged original for review; clinician access still requires latest approved + rights-cleared state.
+- [x] Exact all-term retrieval and unsupported-search tests confirm no fabricated citation is returned.
+- [x] NORTHSTAR API CI run #558 / `46313564755`: all three jobs passed.
+- [x] SQLite: 154 passed, 17 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 171 passed.
+- [x] Ruff format: 65 files already formatted; Ruff lint passed.
+- [x] Mypy: no issues in 40 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks history scan #723 / `46313564698`: passed.
+
+**Remaining M7 gates:** The event ledger stores permission/reviewer references and digests; it does not independently authenticate licences, rights-holder authority, clinician credentials/signatures or institutional/regulatory authorization. No real guideline, PHI or patient record is included. OCR, production object storage, malware scanning, retention and backup/restore remain outside M7.
+
+
+## Exact source-version citation identity — 30 November 2026
+
+- [x] Every server-produced evidence citation includes the immutable M7 `source_version_id` in addition to publisher source ID, version, jurisdiction, document SHA-256, page, section and chunk hash.
+- [x] Citation objects remain server-produced; clients cannot supply source-version IDs or citation hashes.
+- [x] Canonical M8 binds citation identifiers to the M7 source-version UUID as well as the original-document and evidence-chunk hashes.
+
+
+## Final M7 engineering verification — 30 November 2026
+
+**Verified final PR #17 branch head:** `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0`.
+
+- [x] API CI [run 46324033072](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033072) passed all jobs on the exact head.
+- [x] SQLite: 173 passed, 17 PostgreSQL-only skips.
+- [x] PostgreSQL 16 restricted-role/RLS: 190 passed.
+- [x] Ruff format: 65 files already formatted; Ruff lint passed.
+- [x] Mypy: no issues in 40 source files.
+- [x] pip-audit: no known vulnerabilities.
+- [x] Gitleaks [run 46324033089](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033089) passed on the same head.
+- [x] Clinician can download exact PDF bytes only after valid approval and rights clearance.
+- [x] An authorised tenant administrator/reviewer can download the rights-cleared staged PDF for review before clinical approval.
+- [x] Historical event-hash tampering, broken previous-event hash, altered latest approval event, rights-uncleared source and cross-tenant access all fail closed; no PDF bytes are returned.
+- [x] Search citations return the exact M7 immutable source-version ID, document SHA-256, page, section and chunk hash.
+- [x] The M6 final head is incorporated through a forward-only two-parent merge; no history rewrite or force-push.
+
+**External gates remain open:** real source permissions/licensing, rights-holder authority, clinician credentials/signatures and institutional/legal/regulatory approval require independent external verification. No PHI, third-party source or clinical guidance was introduced.
+
+
+## Final PR #17 branch-head acceptance record — 30 November 2026
+
+- **Final PR #17 branch head:** `dd811d355f8a21cd34e0e8d5dc4d3712d149dbe0`; its base is the final M6 PR #15 branch head `5904f236d965bc74bb0925bd344baff7d98894d7`.
+- **API CI:** [run 46324033072](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033072) passed on the exact branch head.
+- **SQLite:** 173 passed, 17 PostgreSQL-only skips.
+- **PostgreSQL 16 restricted-role/RLS:** 190 passed.
+- **Quality:** Ruff formatting/lint passed; Mypy reported no issues in 40 source files; pip-audit found no known vulnerabilities.
+- **Gitleaks:** [run 46324033089](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324033089) passed on the same branch head.
+- **PDF integrity:** full approval-event chain is checked before bytes are read/returned; authorised staged reviewer/admin access is retained; all tested integrity, rights and cross-tenant failures return no PDF bytes.
+- **PR state:** #17 remains open/unmerged. Its M6 dependency is forward-merged; no history rewrite or force-push occurred.

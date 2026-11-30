@@ -21,9 +21,13 @@ class RightsState(StrEnum):
 
 
 class EvidenceSourceReference(BaseModel):
+    """Immutable M7 source-version pointer; rights are verified against M7 at evaluation time."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     source_id: str = Field(min_length=1, max_length=120)
+    source_version_id: str | None = Field(default=None, min_length=36, max_length=36)
+    document_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     title: str = Field(min_length=1, max_length=300)
     version: str = Field(min_length=1, max_length=120)
     jurisdiction: str = Field(min_length=2, max_length=120)
@@ -179,7 +183,7 @@ class RulePackManifest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     pack_id: str = Field(
         min_length=2,
         max_length=80,

@@ -456,17 +456,15 @@ def download_evidence_pdf(
         raise HTTPException(status_code=403, detail="Evidence document access is not permitted")
 
     source = _source_or_404(db, tenant.tenant_id, source_version_id)
-    latest = latest_source_workflow_event(
+    events = list_source_workflow_events(
         db, tenant_id=tenant.tenant_id, source_version_id=source.id
     )
-    if not roles.intersection(_EVIDENCE_MANAGER_ROLES) and (
-        latest is None or latest.state != "approved" or latest.rights_state != "cleared"
-    ):
+    if not events:
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
             actor_sub=principal.subject,
-            action="evidence.document.download_unapproved_denied",
+            action="evidence.document.download_history_missing",
             resource_type="evidence_source_version",
             resource_id=source.id,
             outcome="denied",
@@ -474,6 +472,61 @@ def download_evidence_pdf(
         )
         db.commit()
         raise HTTPException(status_code=404, detail="Original evidence document not found")
+    if not verify_source_event_chain(events):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_integrity_failed",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="integrity_failure",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=503, detail="Evidence approval history failed integrity verification"
+        )
+
+    latest = events[-1]
+    is_manager = bool(roles.intersection(_EVIDENCE_MANAGER_ROLES))
+    # Reviewers/admins may inspect a staged original, but only while a trusted rights-clearance
+    # event remains the latest rights decision. Client-supplied metadata is never enough.
+    if latest.rights_state != "cleared":
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="evidence.document.download_rights_denied",
+            resource_type="evidence_source_version",
+            resource_id=source.id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise HTTPException(status_code=404, detail="Original evidence document not found")
+
+    if not is_manager:
+        today = date.today()
+        source_is_current = (
+            (source.effective_from is None or source.effective_from <= today)
+            and (source.effective_to is None or source.effective_to >= today)
+            and source.review_due_date >= today
+        )
+        if latest.state != "approved" or not source_is_current:
+            append_audit_event(
+                db,
+                tenant_id=tenant.tenant_id,
+                actor_sub=principal.subject,
+                action="evidence.document.download_unapproved_denied",
+                resource_type="evidence_source_version",
+                resource_id=source.id,
+                outcome="denied",
+                correlation_id=request.state.request_id,
+            )
+            db.commit()
+            raise HTTPException(status_code=404, detail="Original evidence document not found")
+
     blob = _blob_or_none(db, tenant.tenant_id, source.id)
     if blob is None:
         raise HTTPException(status_code=404, detail="Original evidence document not found")
@@ -847,14 +900,29 @@ def search_approved_evidence(
         matching.sort(key=lambda item: (-item[0], item[1], item[2], item[3]))
         citations = [(item[4], item[5], item[6], item[0]) for item in matching[:limit]]
 
+    # Approval state is not enough: validate the complete immutable event chain
+    # before allowing any source version to contribute a citation.
+    checked_source_ids: set[str] = set()
+    integrity_failed_source_ids: set[str] = set()
+    for section, source, blob in rows:
+        if source.id not in checked_source_ids:
+            source_events = list_source_workflow_events(
+                db, tenant_id=tenant.tenant_id, source_version_id=source.id
+            )
+            if not verify_source_event_chain(source_events):
+                integrity_failed_source_ids.add(source.id)
+            checked_source_ids.add(source.id)
     # Rebuild output list separately so no mutable global state is used.
     evidence_citations = []
     from app.evidence.schemas import EvidenceCitation
 
     for section, source, blob, _score in citations:
+        if source.id in integrity_failed_source_ids:
+            continue
         evidence_citations.append(
             EvidenceCitation(
                 source_id=source.source_id,
+                source_version_id=source.id,
                 title=source.title,
                 version=source.version,
                 jurisdiction=source.jurisdiction,
@@ -873,6 +941,7 @@ def search_approved_evidence(
                 review_due_date=source.review_due_date,
             )
         )
+    integrity_failed = bool(integrity_failed_source_ids)
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -880,13 +949,22 @@ def search_approved_evidence(
         action="evidence.search",
         resource_type="EvidenceLibrary",
         resource_id=None,
-        outcome="success" if evidence_citations else "not_found",
+        outcome=(
+            "integrity_failure"
+            if integrity_failed
+            else ("success" if evidence_citations else "not_found")
+        ),
         correlation_id=request.state.request_id if request is not None else "evidence-search",
     )
     db.commit()
+    reason_codes = []
+    if integrity_failed:
+        reason_codes.append("source_workflow_history_integrity_failed")
+    if not evidence_citations and not integrity_failed:
+        reason_codes.append("no_approved_evidence_match")
     return EvidenceLibrarySearchResult(
         status="available" if evidence_citations else "not_found",
-        reason_codes=() if evidence_citations else ("no_approved_evidence_match",),
+        reason_codes=tuple(reason_codes),
         jurisdiction=jurisdiction,
         as_of=as_of,
         citations=tuple(evidence_citations),

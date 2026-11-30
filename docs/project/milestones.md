@@ -91,3 +91,23 @@
 - **Remaining workstation validation:** the local Ollama model has not been verified as installed/available on the owner's Windows workstation. The live model smoke test and actual-model synthetic adversarial evaluation must be recorded separately. The gateway is disabled by default. No live model output or model-quality claim is made.
 - **M8 exit:** engineering tests passed; runtime evaluation remains open. No clinical use, patient data, external evidence ingestion or clinic pilot is authorized by this milestone. M1/M2/M6 external clinical, source-rights, legal/regulatory and institutional gates remain open.
 - **Next:** M9 frontend workspace, following PDF 03: responsive command center, synthetic patient timeline, encounter workspace, Evidence Ledger, AI draft/review surface and admin/security views. Use synthetic fixtures only.
+
+
+## M6–M8 verification close-out — 30 November 2026
+
+This section supersedes earlier interim notes where the old CI IDs or counts differ. Test counts below are from GitHub Actions jobs tied to the listed exact PR heads; no local-only count is represented as GitHub CI.
+
+| Milestone | Exact PR head | API CI | SQLite | PostgreSQL 16 restricted-role/RLS | Quality checks | Gitleaks |
+|---|---|---|---:|---:|---|---|
+| M6 / PR #15 | `420a9206c12ee5f521e1bebabaeec8c507532417` | #576 / `46316150799` passed | 122 passed / 12 skipped | 134 passed | Ruff format/lint, Mypy 33 files, pip-audit passed | #750 / `46316120356` passed |
+| M7 / PR #17 | `6fa79ef5c169c551f93051d154cf2c8ab89a0912` | #577 / `46316155347` passed | 154 passed / 17 skipped | 171 passed | Ruff format/lint, Mypy 40 files, pip-audit passed | #751 / `46316123418` passed |
+| M8 / PR #20 | `a0777895b4be55e10def6862411ac778dbd98e05` | #586 / `46316856977` passed | 186 passed / 17 skipped | 203 passed | Ruff format/lint, Mypy 48 files, pip-audit passed | #763 / `46316857068` passed |
+
+### Close-out findings
+
+- **M6:** the report's old PR #15 commit `6a57594abe65730d99bdea8be552175fa4366588` did fail CI #142 because of Ruff formatting and two PostgreSQL rule-pack persistence/RLS tests. The later branch fixes are covered by green CI #576 at the final PR head. M6 engineering is verified; clinical acceptance remains externally blocked.
+- **M7:** code change verifies the entire immutable source approval-history chain on evidence search before returning citations. Tampered history returns no citations and is audited as an integrity failure. Clinicians can download an original only after approval and rights clearance; tenant-level evidence managers may inspect a rights-cleared draft for review. M7 CI #577 is green on the documentation-updated PR head; code-specific integrity and access tests are also in the run.
+- **M8:** PR #20 is the sole canonical gateway. It uses local Ollama, is disabled by default, retrieves evidence through M7 on the server and rejects caller-supplied facts or evidence query in the public request. Only `SYNTH-CASE-001` is accepted and its facts/query come from `synthetic_case.py`. It has no model tools, DB/EHR writes or external inference host. Unsupported or unverifiable output abstains.
+- **M8 workstation gate:** `llama3.2:1b` is the target model tag for the Windows smoke test. The local model installation, actual model smoke test and real-model adversarial corpus have not been run. Do not report them as passed. Gateway remains disabled by default.
+- **M9:** the M9 branch has not been modified. API endpoint paths already match M8, but its body still sends facts/query fields and must change to a single case ID; response type needs full verification/evidence fields. See `docs/project/m9-api-compatibility-note.md`.
+- **External blockers:** M1 intended-use, M2 clinical/source licensing/legal/regulatory and institutional approvals, M6 clinician-signed rule specification and independently adjudicated expected outputs, and M7 trusted proof of source rights and reviewer authority remain open. No PHI, live clinic, merge or deployment is authorized.

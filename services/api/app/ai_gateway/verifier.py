@@ -84,6 +84,7 @@ def evidence_citation_id(citation: EvidenceCitation) -> str:
     """Stable ID bound to exact source version, location, and content hashes."""
     identity = {
         "source_id": citation.source_id,
+        "source_version_id": citation.source_version_id,
         "version": citation.version,
         "jurisdiction": citation.jurisdiction,
         "page_number": citation.page_number,
@@ -190,6 +191,9 @@ def verify_model_draft(
             if citation is None:
                 reasons.append("unknown_evidence_citation")
                 continue
+            if not citation.source_version_id:
+                reasons.append("evidence_source_version_missing")
+                continue
             quote = _normalize(evidence_support.exact_quote)
             if not quote or quote not in _normalize(citation.snippet):
                 reasons.append("evidence_quote_not_exact")
@@ -199,6 +203,11 @@ def verify_model_draft(
         if not support_quotes:
             reasons.append("claim_without_resolved_quote")
             continue
+
+        # Extractive-only boundary: copy one contiguous span from a verified support quote.
+        claim_span = _normalize(claim.text).rstrip(" .;:!?")
+        if not claim_span or not any(claim_span in _normalize(quote) for quote in support_quotes):
+            reasons.append("claim_not_extractive_from_verified_support")
 
         claim_tokens = _meaningful_tokens(claim.text)
         claim_numbers = {token for token in claim_tokens if any(char.isdigit() for char in token)}

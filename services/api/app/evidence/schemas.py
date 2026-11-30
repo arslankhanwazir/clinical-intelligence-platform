@@ -89,6 +89,7 @@ class EvidenceCitation(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     source_id: str
+    source_version_id: str | None = Field(default=None, min_length=36, max_length=36)
     title: str
     version: str
     jurisdiction: str

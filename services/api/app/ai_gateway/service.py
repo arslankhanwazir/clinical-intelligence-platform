@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, Literal
 
 from app.ai_gateway.prompts import (
@@ -12,6 +14,7 @@ from app.ai_gateway.providers import ModelProvider, OllamaChatProvider
 from app.ai_gateway.schemas import (
     DraftQuestion,
     DraftVerification,
+    M6RuleEvaluationTrace,
     ModelDraftOutput,
     RetrievedEvidence,
     SyntheticDraftRequest,
@@ -23,6 +26,18 @@ from app.ai_gateway.schemas import (
 from app.ai_gateway.verifier import VerificationOutcome, evidence_citation_id
 from app.core.config import Settings
 from app.evidence.schemas import EvidenceCitation
+
+
+def synthetic_case_snapshot_sha256(request: SyntheticDraftRequest) -> str:
+    """Hash the exact server-owned synthetic context snapshot."""
+    canonical = json.dumps(
+        request.model_dump(mode="json"),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
 
 
 def get_provider(settings: Settings) -> ModelProvider:
@@ -95,11 +110,18 @@ def build_abstention_response(
     model: str | None = None,
     selected_missing_field_ids: tuple[str, ...] | None = None,
     questions: tuple[DraftQuestion, ...] = (),
+    rule_evaluation: M6RuleEvaluationTrace | None = None,
+    patient_context_snapshot_sha256: str | None = None,
 ) -> SyntheticDraftResponse:
     selected = set(selected_missing_field_ids or ())
     missing_fields = tuple(
         item for item in request.missing_fields if not selected or item.field_id in selected
     )
+    trace = rule_evaluation or M6RuleEvaluationTrace(
+        status="blocked",
+        reason_codes=("m6_rule_evaluation_not_performed",),
+    )
+    snapshot_hash = patient_context_snapshot_sha256 or synthetic_case_snapshot_sha256(request)
     return SyntheticDraftResponse(
         status="abstained",
         case_id=request.case_id,
@@ -107,6 +129,9 @@ def build_abstention_response(
         missing_fields=missing_fields,
         clinician_questions=tuple(questions),
         evidence=_retrieved_evidence(citations),
+        patient_context_snapshot_sha256=snapshot_hash,
+        m6_rule_evaluation=trace,
+        rule_results_status=trace.status,
         verification=DraftVerification(
             status=verification_status,
             checks=verification_checks,
@@ -125,6 +150,8 @@ def build_verified_response(
     output: ModelDraftOutput,
     verification: VerificationOutcome,
     model: str,
+    rule_evaluation: M6RuleEvaluationTrace,
+    patient_context_snapshot_sha256: str,
 ) -> SyntheticDraftResponse:
     if output.decision == "abstain":
         return build_abstention_response(
@@ -137,6 +164,8 @@ def build_verified_response(
             model=model,
             selected_missing_field_ids=output.missing_field_ids,
             questions=output.clinician_questions,
+            rule_evaluation=rule_evaluation,
+            patient_context_snapshot_sha256=patient_context_snapshot_sha256,
         )
     claims = _verified_claims(output, request, citations)
     summary = "\n".join(claim.text for claim in claims)
@@ -151,7 +180,9 @@ def build_verified_response(
         missing_fields=missing_fields,
         clinician_questions=output.clinician_questions,
         evidence=_retrieved_evidence(citations),
-        rule_results_status="not_provided",
+        patient_context_snapshot_sha256=patient_context_snapshot_sha256,
+        m6_rule_evaluation=rule_evaluation,
+        rule_results_status=rule_evaluation.status,
         verification=DraftVerification(
             status="passed",
             checks=verification.checks,

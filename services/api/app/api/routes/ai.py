@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import text
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai_gateway.prompts import PROMPT_VERSION
+from app.ai_gateway.orchestration import resolve_server_owned_synthetic_rule
 from app.ai_gateway.providers import ModelProviderError, ModelUnavailableError
 from app.ai_gateway.schemas import (
+    M6RuleEvaluationTrace,
     ModelDraftOutput,
-    SyntheticDraftRequest,
     SyntheticDraftResponse,
+    SyntheticDraftSubmission,
 )
+from app.ai_gateway.synthetic_case import build_synthetic_request
 from app.ai_gateway.service import (
     build_abstention_response,
     build_generation_input,
@@ -47,6 +51,13 @@ def _record_draft_audit(
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
 ) -> None:
+    # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
+    # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(
+            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+            {"tenant_id": tenant.tenant_id},
+        )
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -117,7 +128,7 @@ async def ai_gateway_status(
     status_code=status.HTTP_200_OK,
 )
 async def create_synthetic_ai_draft(
-    body: SyntheticDraftRequest,
+    body: SyntheticDraftSubmission,
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("clinician")),
@@ -129,27 +140,22 @@ async def create_synthetic_ai_draft(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Synthetic AI draft generation is disabled",
         )
-    if not settings.ollama_model:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="No local Ollama model is configured",
-        )
 
-    # Retrieval is performed by the existing M7 server-side search; clients cannot pass citations.
-    retrieval = search_approved_evidence(
-        request,
-        q=body.evidence_query,
-        jurisdiction=body.jurisdiction,
-        tenant=tenant,
-        principal=principal,
-        db=db,
-        limit=5,
+    synthetic_case = build_synthetic_request(body.case_id)
+    resolution = resolve_server_owned_synthetic_rule(
+        db,
+        tenant_id=tenant.tenant_id,
+        case=synthetic_case,
+        evidence_storage_dir=settings.evidence_storage_dir,
     )
-    citations = tuple(retrieval.citations)
-    if retrieval.status != "available" or not citations:
+    trace: M6RuleEvaluationTrace = resolution.trace
+    snapshot_hash = resolution.patient_context_snapshot_sha256
+    if not resolution.eligible_for_draft:
         response = build_abstention_response(
-            body,
-            reason_codes=("no_approved_evidence",),
+            synthetic_case,
+            reason_codes=trace.reason_codes or ("m6_rule_evaluation_blocked",),
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
             db=db,
@@ -165,7 +171,70 @@ async def create_synthetic_ai_draft(
         )
         return response
 
-    system_prompt, user_payload, output_schema = build_generation_input(body, citations)
+    retrieval = search_approved_evidence(
+        request,
+        q=synthetic_case.evidence_query,
+        jurisdiction=synthetic_case.jurisdiction,
+        tenant=tenant,
+        principal=principal,
+        db=db,
+        limit=5,
+    )
+    expected_sources = {item.source_version_id: item for item in trace.evidence_sources}
+    citations = tuple(
+        citation
+        for citation in retrieval.citations
+        if citation.source_version_id in expected_sources
+        and citation.source_id == expected_sources[citation.source_version_id].source_id
+        and citation.version == expected_sources[citation.source_version_id].version
+        and citation.jurisdiction == expected_sources[citation.source_version_id].jurisdiction
+        and citation.document_sha256 == expected_sources[citation.source_version_id].document_sha256
+    )
+    if retrieval.status != "available" or not citations:
+        response = build_abstention_response(
+            synthetic_case,
+            reason_codes=("no_exact_approved_m7_evidence_for_rule_pack",),
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
+        )
+        _record_draft_audit(
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=None,
+            evidence_count=0,
+            verification_status="not_run",
+            reason_codes=response.reason_codes,
+            settings=settings,
+        )
+        return response
+
+    if not settings.ollama_model:
+        response = build_abstention_response(
+            synthetic_case,
+            citations=citations,
+            reason_codes=("model_not_configured",),
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
+        )
+        _record_draft_audit(
+            db=db,
+            request=request,
+            tenant=tenant,
+            principal=principal,
+            outcome="abstained",
+            model=None,
+            evidence_count=len(citations),
+            verification_status="not_run",
+            reason_codes=response.reason_codes,
+            settings=settings,
+        )
+        return response
+
+    # M6 results remain outside model input; Ollama receives only server-owned facts and M7 quotes.
+    system_prompt, user_payload, output_schema = build_generation_input(synthetic_case, citations)
     try:
         provider = get_provider(settings)
         completion = await provider.generate(
@@ -175,9 +244,11 @@ async def create_synthetic_ai_draft(
         )
     except ModelUnavailableError:
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_unavailable",),
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
             db=db,
@@ -193,9 +264,11 @@ async def create_synthetic_ai_draft(
         return response
     except (ModelProviderError, ValueError):
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_provider_error",),
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
             db=db,
@@ -214,12 +287,14 @@ async def create_synthetic_ai_draft(
         output = ModelDraftOutput.model_validate_json(completion.content)
     except (ValidationError, ValueError):
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("model_output_invalid",),
             verification_status="rejected",
             verification_reasons=("schema_validation_failed",),
             model=completion.model,
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
             db=db,
@@ -236,16 +311,18 @@ async def create_synthetic_ai_draft(
         )
         return response
 
-    verification = verify_model_draft(output, request=body, citations=citations)
+    verification = verify_model_draft(output, request=synthetic_case, citations=citations)
     if not verification.passed:
         response = build_abstention_response(
-            body,
+            synthetic_case,
             citations=citations,
             reason_codes=("verifier_rejected_output",),
             verification_status="rejected",
             verification_checks=verification.checks,
             verification_reasons=verification.reason_codes,
             model=completion.model,
+            rule_evaluation=trace,
+            patient_context_snapshot_sha256=snapshot_hash,
         )
         _record_draft_audit(
             db=db,
@@ -257,29 +334,30 @@ async def create_synthetic_ai_draft(
             evidence_count=len(citations),
             elapsed_ms=completion.elapsed_ms,
             verification_status="rejected",
-            reason_codes=verification.reason_codes,
+            reason_codes=response.reason_codes,
             settings=settings,
         )
         return response
 
     response = build_verified_response(
-        body,
+        synthetic_case,
         citations=citations,
         output=output,
         verification=verification,
         model=completion.model,
+        rule_evaluation=trace,
+        patient_context_snapshot_sha256=snapshot_hash,
     )
-    audit_outcome = response.status
     _record_draft_audit(
         db=db,
         request=request,
         tenant=tenant,
         principal=principal,
-        outcome=audit_outcome,
+        outcome=response.status,
         model=completion.model,
         evidence_count=len(citations),
         elapsed_ms=completion.elapsed_ms,
-        verification_status="passed" if verification.passed else "rejected",
+        verification_status="passed",
         reason_codes=response.reason_codes,
         settings=settings,
     )
