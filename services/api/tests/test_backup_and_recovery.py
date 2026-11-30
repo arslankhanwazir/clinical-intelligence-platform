@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.restore_verifier import sanitize_connection_error, verify_restored_database
 from app.db.audit import append_audit_event
 from app.db.models import Base, Tenant
+import app.evidence.models  # noqa: F401 -- register evidence tables in the test metadata
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BACKUP_DIR = REPO_ROOT / "deploy" / "linux" / "backup"
