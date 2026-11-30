@@ -201,7 +201,8 @@ if [[ "${SKIP_PGBACKREST_RESTORE}" != "true" ]]; then
 
     log "Starting isolated temporary PostgreSQL instance on port ${PORT}..."
     printf -v PG_CTL_START_CMD '%q -D %q -o %q -w start' "${PG_CTL_BIN}" "${CANONICAL_TARGET}" "-p ${PORT} -c listen_addresses=127.0.0.1"
-    su -s /bin/bash postgres -c "${PG_CTL_START_CMD}"
+    PG_CTL_START_WRAPPER="set -euo pipefail; set -a; source /etc/northstar/backup.env; set +a; exec ${PG_CTL_START_CMD}"
+    su -s /bin/bash postgres -c "${PG_CTL_START_WRAPPER}"
     ISOLATED_PG_RUNNING=true
 
     # Wait for cluster readiness
