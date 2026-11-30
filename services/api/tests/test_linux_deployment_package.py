@@ -69,8 +69,9 @@ def test_nginx_configuration_hardening_and_endpoints():
     assert "$args" not in log_format_body
     assert "$http_referer" not in log_format_body
     assert "$http_authorization" not in log_format_body
+    assert "$http_x_request_id" not in log_format_body
     assert "$request " not in log_format_body
-    # URI path segments can themselves contain patient or encounter identifiers.
+    # URI paths and client-supplied headers can contain identifiers.
     assert "$uri" not in log_format_body
     assert "$remote_addr" not in log_format_body
 
