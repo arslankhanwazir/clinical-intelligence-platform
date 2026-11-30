@@ -175,6 +175,11 @@ def verify_restored_database(
             tenant_audit_statuses = {}
             all_audit_valid = True
             for tenant in session.scalars(select(Tenant)).all():
+                if engine.dialect.name == "postgresql":
+                    session.execute(
+                        text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                        {"tenant_id": tenant.id},
+                    )
                 events = session.scalars(
                     select(AuditEvent)
                     .where(AuditEvent.tenant_id == tenant.id)
@@ -244,12 +249,26 @@ def verify_restored_database(
                                     verified_count += 1
 
                     # B. Verify immutable PDF blobs using the actual evidence blob table.
-                    blob_rows = session.execute(
-                        text(
-                            "SELECT storage_key, content_sha256 "
-                            "FROM evidence_document_blobs WHERE content_sha256 IS NOT NULL"
+                    # Evidence blob rows are tenant-RLS protected; select each tenant
+                    # explicitly so an ordinary restricted role can verify its own records.
+                    blob_rows = []
+                    for tenant in session.scalars(select(Tenant)).all():
+                        if engine.dialect.name == "postgresql":
+                            session.execute(
+                                text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                                {"tenant_id": tenant.id},
+                            )
+                        blob_rows.extend(
+                            session.execute(
+                                text(
+                                    "SELECT storage_key, content_sha256 "
+                                    "FROM evidence_document_blobs "
+                                    "WHERE tenant_id = :tenant_id AND content_sha256 IS NOT NULL"
+                                ),
+                                {"tenant_id": tenant.id},
+                            ).fetchall()
                         )
-                    ).fetchall()
+
                     for row in blob_rows:
                         verification_performed = True
                         storage_key, expected_hash = str(row[0]), str(row[1])
