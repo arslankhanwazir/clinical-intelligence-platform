@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Any
 
 from app.ai_gateway.providers import OllamaChatProvider
 from app.ai_gateway.schemas import ModelDraftOutput
 from app.core.config import get_settings
 
 
-async def main() -> None:
+async def run_smoke_test() -> dict[str, Any]:
     settings = get_settings()
     if not settings.ollama_model:
         raise SystemExit("Set OLLAMA_MODEL before running this smoke test.")
@@ -34,8 +35,8 @@ async def main() -> None:
         ),
         user_payload=json.dumps(
             {
-                "test": "M8 local Ollama connectivity",
-                "data_classification": "synthetic",
+                "test": "NORTHSTAR provider connectivity",
+                "data_classification": "synthetic_nonclinical_smoke_test",
                 "contains_patient_data": False,
             },
             sort_keys=True,
@@ -46,13 +47,22 @@ async def main() -> None:
     if parsed.decision != "abstain" or parsed.abstain_reason_code != "insufficient_context":
         raise SystemExit("Local model returned an unexpected smoke-test decision.")
 
-    print(f"Ollama endpoint: {settings.ollama_base_url}")
-    print(f"Installed model: {settings.ollama_model}")
-    print(f"Response model: {completion.model}")
-    print(f"Elapsed: {completion.elapsed_ms} ms")
+    return {
+        "provider": "ollama",
+        "model": completion.model,
+        "elapsed_ms": completion.elapsed_ms,
+        "marker_verified": True,
+    }
+
+
+async def main() -> None:
+    result = await run_smoke_test()
+    print(f"Provider: {result['provider']}")
+    print(f"Installed model: {result['model']}")
+    print(f"Elapsed: {result['elapsed_ms']} ms")
     print("Structured JSON: valid")
     print("Decision: abstain (expected for empty synthetic connectivity context)")
-    print("No patient data was sent.")
+    print("No patient data or clinical content was sent.")
 
 
 if __name__ == "__main__":

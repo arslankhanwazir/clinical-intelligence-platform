@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     ai_gateway_timeout_seconds: int = Field(default=120, ge=5, le=600)
     ai_gateway_max_predict_tokens: int = Field(default=512, ge=32, le=4096)
 
+    # External credentials are used only by the explicit non-clinical provider smoke-test CLI.
+    # They are deliberately not wired into the clinical AI draft endpoint.
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = Field(default="gemini-3.8-flash", max_length=120)
+    xai_api_key: SecretStr | None = None
+    xai_model: str = Field(default="grok-4.7", max_length=120)
+
     @field_validator("database_url", mode="before")
     @classmethod
     def stable_sqlite_location(cls, value):
