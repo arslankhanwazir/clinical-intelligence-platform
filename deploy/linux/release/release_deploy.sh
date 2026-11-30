@@ -149,9 +149,15 @@ sys.exit(1)
         fi
     fi
 
-    # 2. Check pgBackRest info if available
+    # 2. Check pgBackRest info if available, with the local encrypted-repository secret.
     if [[ "${BACKUP_FOUND}" != "true" ]] && command -v pgbackrest >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-        if python3 -c "
+        if [[ -r /etc/northstar/backup.env ]]; then
+            set -a
+            # shellcheck disable=SC1091
+            source /etc/northstar/backup.env
+            set +a
+        fi
+        if [[ -n "${PGBACKREST_REPO1_CIPHER_PASS:-}" && "${PGBACKREST_REPO1_CIPHER_PASS}" != REPLACE_* ]] && python3 -c "
 import json, sys, subprocess, time
 res = subprocess.run(['pgbackrest', '--stanza=northstar', '--output=json', 'info'], capture_output=True, text=True)
 if res.returncode == 0:
