@@ -57,6 +57,10 @@ jobs:
           sudo useradd -r -g northstar-api -G northstar -s /sbin/nologin northstar-api || true
           sudo useradd -r -g northstar-web -G northstar -s /sbin/nologin northstar-web || true
 
+          # Resolve service working directories and the API executable for static unit validation.
+          sudo mkdir -p /opt/northstar/current/services/api/.venv/bin /opt/northstar/current/web
+          sudo ln -sf /usr/bin/true /opt/northstar/current/services/api/.venv/bin/uvicorn
+
           # Test parsing of service and timer files without masking errors
           FAIL=0
           for unit in deploy/linux/systemd/*.service deploy/linux/systemd/*.timer; do
