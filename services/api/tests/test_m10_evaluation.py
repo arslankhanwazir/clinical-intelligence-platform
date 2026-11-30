@@ -133,7 +133,10 @@ def test_m10_property_quality_flags_always_block_unit_bearing_inputs(value, flag
 
     assert result.status == "not_evaluable"
     assert "required_inputs_have_quality_flags" in result.reason_codes
-    assert str(value) not in result.model_dump_json()
+    assert not any(
+        type(item) is type(value) and item == value
+        for item in _leaf_values(result.model_dump(mode="json"))
+    )
 
 
 def _citation(snippet: str) -> EvidenceCitation:
