@@ -99,70 +99,55 @@ def verify_pre_migration_backup(
     backup_repo_path: Path,
     max_age_seconds: int = 86400,
 ) -> Dict[str, Any]:
-    """Verify that a recent database backup exists before applying migrations.
+    """Require a recent successful pgBackRest status record before migrations.
 
-    Checks the backup repository and backup status file for successful backups
-    within max_age_seconds.
+    Arbitrary recently modified files in the repository are not proof of a
+    completed physical backup. The status record is written only after the
+    pgBackRest backup command exits successfully.
     """
-    if not backup_repo_path.exists():
+    if not backup_repo_path.is_dir():
         raise PreMigrationBackupMissingError(
             f"Backup repository path does not exist: {backup_repo_path}. "
-            "A pre-migration backup is required before running database migrations."
+            "A pre-migration pgBackRest backup is required."
         )
 
     now = time.time()
-
-    # Check last_backup_status.json in backup repo or parent directory
-    for candidate in [
+    candidates = (
         backup_repo_path / "last_backup_status.json",
         backup_repo_path.parent / "last_backup_status.json",
-    ]:
-        if candidate.is_file():
-            try:
-                with open(candidate, "r", encoding="utf-8") as f:
-                    st = json.load(f)
-                if st.get("status") == "success":
-                    completed_at = st.get("completed_at") or st.get("timestamp") or 0
-                    age = now - completed_at
-                    if age <= max_age_seconds:
-                        return {
-                            "status": "verified",
-                            "source": "status_file",
-                            "status_file": str(candidate),
-                            "age_seconds": round(age, 1),
-                        }
-            except Exception as exc:
-                logger.warning("Failed to parse backup status file %s: %s", candidate, exc)
+    )
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            with open(candidate, "r", encoding="utf-8") as f:
+                st = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            continue
 
-    # Search for backup markers, archives, or dump files
-    backup_files = [
-        f for f in backup_repo_path.glob("**/*") if f.is_file() and not f.name.endswith(".tmp")
-    ]
+        completed_at = st.get("completed_at")
+        if (
+            st.get("status") != "success"
+            or st.get("stanza") != "northstar"
+            or st.get("type") not in ("full", "diff", "incr")
+            or not isinstance(completed_at, (int, float))
+            or isinstance(completed_at, bool)
+        ):
+            continue
 
-    if not backup_files:
-        raise PreMigrationBackupMissingError(
-            f"No backup files found in {backup_repo_path}. "
-            "Run deploy/linux/backup/backup_create.sh before proceeding with deployment."
-        )
+        age_seconds = now - float(completed_at)
+        if 0 <= age_seconds <= max_age_seconds:
+            return {
+                "status": "verified",
+                "source": "status_file",
+                "status_file": str(candidate),
+                "age_seconds": round(age_seconds, 1),
+            }
 
-    recent_backups = [f for f in backup_files if (now - f.stat().st_mtime) <= max_age_seconds]
-
-    if not recent_backups:
-        raise PreMigrationBackupMissingError(
-            f"No backups newer than {max_age_seconds // 3600} hours found in {backup_repo_path}. "
-            "Please create a fresh database backup before running migrations."
-        )
-
-    newest_backup = max(backup_files, key=lambda f: f.stat().st_mtime)
-    age_seconds = now - newest_backup.stat().st_mtime
-
-    return {
-        "status": "verified",
-        "newest_backup": str(newest_backup.name),
-        "age_seconds": round(age_seconds, 1),
-        "total_backups_found": len(backup_files),
-    }
-
+    raise PreMigrationBackupMissingError(
+        "No recent successful pgBackRest backup status record was found. "
+        "Repository files or directory modification times alone are not accepted as backup proof."
+    )
 
 def switch_current_symlink(
     target_dir: Path,
@@ -308,7 +293,11 @@ def deploy_release(
         # It's a directory, not a symlink
         previous_target = current_symlink_path
 
-    # Run migrations if provided
+    # If this is a real application release, migrations are mandatory.
+    migrations_dir = new_release_dir / "services" / "api" / "alembic"
+    if migrations_dir.is_dir() and run_migrations_fn is None:
+        raise ReleaseError("Alembic migration runner is required for this release. Halting deployment.")
+
     if run_migrations_fn is not None:
         migration_success = run_migrations_fn()
         if not migration_success:
