@@ -140,7 +140,9 @@ class GeminiSmokeTestProvider:
                 response.raise_for_status()
                 result = response.json()
         except httpx.HTTPError as exc:
-            raise ProviderSmokeTestError("Gemini API request failed; check key, quota, and connectivity") from exc
+            raise ProviderSmokeTestError(
+                "Gemini API request failed; check key, quota, and connectivity"
+            ) from exc
         except ValueError as exc:
             raise ProviderSmokeTestError("Gemini API returned invalid JSON") from exc
 
@@ -150,7 +152,9 @@ class GeminiSmokeTestProvider:
         try:
             decoded = json.loads(output)
         except (TypeError, ValueError) as exc:
-            raise ProviderSmokeTestError("Gemini did not return the required smoke-test JSON") from exc
+            raise ProviderSmokeTestError(
+                "Gemini did not return the required smoke-test JSON"
+            ) from exc
         if (
             not isinstance(decoded, dict)
             or decoded.get("status") != "ok"
@@ -220,7 +224,9 @@ class GrokSmokeTestProvider:
                 response.raise_for_status()
                 result = response.json()
         except httpx.HTTPError as exc:
-            raise ProviderSmokeTestError("xAI API request failed; check key, quota, and connectivity") from exc
+            raise ProviderSmokeTestError(
+                "xAI API request failed; check key, quota, and connectivity"
+            ) from exc
         except ValueError as exc:
             raise ProviderSmokeTestError("xAI API returned invalid JSON") from exc
 
