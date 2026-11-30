@@ -206,7 +206,7 @@ jobs:
             NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
           GRANT CONNECT ON DATABASE northstar_test TO northstar_app;
           GRANT USAGE ON SCHEMA public TO northstar_app;
-          GRANT SELECT ON tenants, sites, user_memberships TO northstar_app;
+          GRANT SELECT ON tenants, sites, user_memberships, alembic_version TO northstar_app;
           GRANT SELECT, INSERT ON audit_events TO northstar_app;
           GRANT SELECT, INSERT, UPDATE, DELETE ON api_rate_limit_buckets TO northstar_app;
           GRANT SELECT, INSERT, UPDATE ON import_batches, patients, encounters, observations, medications, medication_statements, allergy_intolerances, conditions, patient_access_grants, data_quality_flags TO northstar_app;
