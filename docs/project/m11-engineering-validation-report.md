@@ -138,12 +138,12 @@ In keeping with NORTHSTAR's engineering integrity standard, this report explicit
 
 ### Latest Branch-Head Automated Verification (1 December 2026, Pakistan local date)
 
-Verified branch head: `57792e8d71a9331f6cd978b4e23bba85a2b7aaa4`.
+Verified branch head: `25b690060fb649e35990268ca6ec2a66e4a2e5d7`.
 
-- [M11 Linux deployment validation](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056524): all four jobs passed; M11 backend suite 47 passed; PostgreSQL 16 RLS/audit, Linux shell/systemd/NGINX checks, and Next.js standalone build passed.
-- [Shared API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056632): SQLite 272 passed/18 skipped; PostgreSQL 290 passed; Ruff/Mypy/pip-audit quality checks passed.
-- [M10 evaluation/security QA](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056413): synthetic benchmark, Semgrep, Trivy, SBOM, 84-test Playwright/Axe regression, npm audit, and isolated ZAP OpenAPI scan passed.
-- [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46520056437): passed.
+- [M11 Linux deployment validation](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46525288246): all four jobs passed; M11 backend suite 48 passed; PostgreSQL 16 RLS/audit, Linux shell/systemd/NGINX checks, and Next.js standalone build passed.
+- [Shared API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46525288358): SQLite 273 passed/18 skipped; PostgreSQL 290 passed; Ruff/Mypy/pip-audit quality checks passed.
+- [M10 evaluation/security QA](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46525288389): synthetic benchmark, Semgrep, Trivy, SBOM, 84-test Playwright/Axe regression, npm audit, and isolated ZAP OpenAPI scan passed.
+- [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46525288245): passed.
 
 ZAP was an isolated OpenAPI/API scan, not an independent penetration test. The GitHub jobs validate test infrastructure, not a physical hospital deployment or backup restoration.
 
