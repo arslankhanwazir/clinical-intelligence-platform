@@ -9,6 +9,7 @@ from hypothesis import given, settings, strategies as st
 from app.ai_gateway.schemas import (
     DraftClaim,
     EvidenceSupport,
+    FactSupport,
     ModelDraftOutput,
     SyntheticDraftRequest,
     SyntheticFact,
@@ -169,7 +170,12 @@ def test_m10_stale_or_conflicted_facts_are_rejected_even_when_quote_is_exact(qua
         claims=(
             DraftClaim(
                 text="Synthetic sample count 3 items",
-                fact_support=(),
+                fact_support=(
+                    FactSupport(
+                        fact_id="sample-count",
+                        exact_quote="Synthetic sample count 3 items",
+                    ),
+                ),
                 evidence_support=(
                     EvidenceSupport(
                         citation_id=evidence_citation_id(citation),
