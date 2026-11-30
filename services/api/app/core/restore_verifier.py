@@ -50,11 +50,18 @@ def calculate_sha256(file_path: Path) -> str:
 def verify_restored_database(
     database_url: str,
     evidence_dir: Path | None = None,
+    tenant_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Execute non-destructive disaster recovery integrity checks against an isolated database target."""
+    """Verify an isolated restore without bypassing tenant row-level security.
+
+    PostgreSQL tenant IDs must be supplied by the authorized site operator because
+    a restricted role must not enumerate other tenants to perform verification.
+    """
     start_time = time.perf_counter()
     checks: dict[str, bool | None] = {}
     details: dict[str, Any] = {}
+    requested_tenant_ids = list(dict.fromkeys(tid.strip() for tid in (tenant_ids or []) if tid.strip()))
+    verified_tenant_ids: list[str] = []
 
     # 1. Connection check with sanitized error reporting
     try:
@@ -123,14 +130,16 @@ def verify_restored_database(
 
         # 4. Tenant records and RLS verification
         try:
-            tenants = session.scalars(select(Tenant)).all()
-            checks["tenant_records_exist"] = len(tenants) > 0
-            details["tenant_count"] = len(tenants)
-
             if engine.dialect.name != "postgresql":
-                # SQLite can validate application fixtures but cannot establish PostgreSQL RLS.
+                # Local SQLite fixtures can be enumerated, but cannot establish PostgreSQL RLS.
+                local_tenants = session.scalars(select(Tenant)).all()
+                verified_tenant_ids = [tenant.id for tenant in local_tenants]
+                checks["tenant_records_exist"] = len(verified_tenant_ids) > 0
+                details["tenant_count"] = len(verified_tenant_ids)
                 checks["tenant_isolation_enforced"] = None
-                details["tenant_isolation_note"] = "skipped: PostgreSQL RLS is not available on this dialect"
+                details["tenant_isolation_note"] = (
+                    "skipped: PostgreSQL RLS is not available on this dialect"
+                )
             else:
                 role_privs = session.execute(
                     text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
@@ -142,25 +151,47 @@ def verify_restored_database(
                 details["connecting_role_bypasses_rls"] = bool(role_privs[1]) if role_privs else None
 
                 if not role_is_restricted:
+                    checks["tenant_records_exist"] = False
                     checks["tenant_isolation_enforced"] = False
                     details["tenant_isolation_note"] = (
                         "failed: verification requires a non-superuser role without BYPASSRLS"
                     )
+                elif not requested_tenant_ids:
+                    # A restricted tenant-scoped role cannot discover all tenant IDs.
+                    # Require an authorized operator to supply each tenant ID explicitly.
+                    checks["tenant_records_exist"] = None
+                    checks["tenant_isolation_enforced"] = None
+                    details["tenant_verification"] = (
+                        "incomplete: supply one or more --tenant-id values from the authorized site registry"
+                    )
                 else:
-                    # Find two tenants that each have at least one audit row. Without real
-                    # rows on both sides, a zero-row result would not prove RLS isolation.
+                    for tenant_id in requested_tenant_ids:
+                        session.execute(
+                            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                            {"tenant_id": tenant_id},
+                        )
+                        found_tenant = session.scalar(
+                            select(Tenant.id).where(Tenant.id == tenant_id)
+                        )
+                        if found_tenant is not None:
+                            verified_tenant_ids.append(tenant_id)
+
+                    checks["tenant_records_exist"] = (
+                        len(verified_tenant_ids) == len(requested_tenant_ids)
+                        and len(verified_tenant_ids) > 0
+                    )
+                    details["tenant_count"] = len(verified_tenant_ids)
+                    details["tenant_ids_supplied"] = len(requested_tenant_ids)
+
                     isolation_pair: tuple[str, str] | None = None
-                    for visible_tenant in tenants:
-                        visible_id = visible_tenant.id
+                    for visible_id in verified_tenant_ids:
                         session.execute(
                             text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
                             {"tenant_id": visible_id},
                         )
                         own_rows = (
                             session.execute(
-                                text(
-                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
-                                ),
+                                text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
                                 {"tenant_id": visible_id},
                             ).scalar()
                             or 0
@@ -168,8 +199,7 @@ def verify_restored_database(
                         if own_rows <= 0:
                             continue
 
-                        for foreign_tenant in tenants:
-                            foreign_id = foreign_tenant.id
+                        for foreign_id in verified_tenant_ids:
                             if foreign_id == visible_id:
                                 continue
                             session.execute(
@@ -178,9 +208,7 @@ def verify_restored_database(
                             )
                             foreign_rows = (
                                 session.execute(
-                                    text(
-                                        "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
-                                    ),
+                                    text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
                                     {"tenant_id": foreign_id},
                                 ).scalar()
                                 or 0
@@ -194,8 +222,8 @@ def verify_restored_database(
                     if isolation_pair is None:
                         checks["tenant_isolation_enforced"] = None
                         details["tenant_isolation_note"] = (
-                            "skipped: two tenants with existing audit rows are required to "
-                            "exercise cross-tenant RLS"
+                            "skipped: two supplied tenants with existing audit rows are required "
+                            "to exercise cross-tenant RLS"
                         )
                     else:
                         visible_id, foreign_id = isolation_pair
@@ -205,9 +233,7 @@ def verify_restored_database(
                         )
                         leaked = (
                             session.execute(
-                                text(
-                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
-                                ),
+                                text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
                                 {"tenant_id": foreign_id},
                             ).scalar()
                             or 0
@@ -219,36 +245,41 @@ def verify_restored_database(
             checks["tenant_isolation_enforced"] = False
             details["tenant_error"] = sanitize_connection_error(exc)
 
-        # 5. Audit hash-chain continuity per tenant
+        # 5. Audit hash-chain continuity for explicitly authorized tenant scopes.
         try:
-            tenant_audit_statuses = {}
-            all_audit_valid = True
-            for tenant in session.scalars(select(Tenant)).all():
-                if engine.dialect.name == "postgresql":
-                    session.execute(
-                        text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
-                        {"tenant_id": tenant.id},
-                    )
-                events = session.scalars(
-                    select(AuditEvent)
-                    .where(AuditEvent.tenant_id == tenant.id)
-                    .order_by(AuditEvent.occurred_at.asc(), AuditEvent.id.asc())
-                ).all()
-                if events:
-                    valid = verify_audit_chain(list(events))
-                    tenant_audit_statuses[tenant.id] = {
+            if engine.dialect.name == "postgresql" and not verified_tenant_ids:
+                checks["audit_hash_chain_valid"] = None
+                details["audit_verification"] = (
+                    "skipped: explicit tenant IDs are required for restricted PostgreSQL access"
+                )
+            else:
+                audit_tenant_ids = (
+                    verified_tenant_ids
+                    if engine.dialect.name == "postgresql"
+                    else [tenant.id for tenant in session.scalars(select(Tenant)).all()]
+                )
+                tenant_audit_statuses = {}
+                all_audit_valid = True
+                for tenant_id in audit_tenant_ids:
+                    if engine.dialect.name == "postgresql":
+                        session.execute(
+                            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                            {"tenant_id": tenant_id},
+                        )
+                    events = session.scalars(
+                        select(AuditEvent)
+                        .where(AuditEvent.tenant_id == tenant_id)
+                        .order_by(AuditEvent.occurred_at.asc(), AuditEvent.id.asc())
+                    ).all()
+                    valid = verify_audit_chain(list(events)) if events else True
+                    tenant_audit_statuses[tenant_id] = {
                         "event_count": len(events),
                         "valid": valid,
                     }
                     if not valid:
                         all_audit_valid = False
-                else:
-                    tenant_audit_statuses[tenant.id] = {
-                        "event_count": 0,
-                        "valid": True,
-                    }
-            checks["audit_hash_chain_valid"] = all_audit_valid
-            details["tenants_audit_status"] = tenant_audit_statuses
+                checks["audit_hash_chain_valid"] = all_audit_valid and bool(audit_tenant_ids)
+                details["tenants_audit_status"] = tenant_audit_statuses
         except Exception as exc:
             checks["audit_hash_chain_valid"] = False
             details["audit_error"] = sanitize_connection_error(exc)
@@ -298,25 +329,35 @@ def verify_restored_database(
                                     verified_count += 1
 
                     # B. Verify immutable PDF blobs using the actual evidence blob table.
-                    # Evidence blob rows are tenant-RLS protected; select each tenant
-                    # explicitly so an ordinary restricted role can verify its own records.
+                    # PostgreSQL RLS requires explicit tenant scopes; SQLite can enumerate local fixtures.
                     blob_rows = []
-                    for tenant in session.scalars(select(Tenant)).all():
-                        if engine.dialect.name == "postgresql":
-                            session.execute(
-                                text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
-                                {"tenant_id": tenant.id},
-                            )
-                        blob_rows.extend(
-                            session.execute(
-                                text(
-                                    "SELECT storage_key, content_sha256 "
-                                    "FROM evidence_document_blobs "
-                                    "WHERE tenant_id = :tenant_id AND content_sha256 IS NOT NULL"
-                                ),
-                                {"tenant_id": tenant.id},
-                            ).fetchall()
+                    if engine.dialect.name == "postgresql" and not verified_tenant_ids:
+                        checks["evidence_manifest_digest_match"] = None
+                        details["evidence_verification"] = (
+                            "incomplete: explicit tenant IDs are required to inspect RLS-protected blobs"
                         )
+                    else:
+                        evidence_tenant_ids = (
+                            verified_tenant_ids
+                            if engine.dialect.name == "postgresql"
+                            else [tenant.id for tenant in session.scalars(select(Tenant)).all()]
+                        )
+                        for tenant_id in evidence_tenant_ids:
+                            if engine.dialect.name == "postgresql":
+                                session.execute(
+                                    text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+                                    {"tenant_id": tenant_id},
+                                )
+                            blob_rows.extend(
+                                session.execute(
+                                    text(
+                                        "SELECT storage_key, content_sha256 "
+                                        "FROM evidence_document_blobs "
+                                        "WHERE tenant_id = :tenant_id AND content_sha256 IS NOT NULL"
+                                    ),
+                                    {"tenant_id": tenant_id},
+                                ).fetchall()
+                            )
 
                     for row in blob_rows:
                         verification_performed = True
@@ -339,13 +380,14 @@ def verify_restored_database(
                         else:
                             verified_count += 1
 
-                    if verification_performed:
-                        checks["evidence_manifest_digest_match"] = len(mismatches) == 0
-                    else:
-                        checks["evidence_manifest_digest_match"] = None
-                        details["evidence_verification"] = (
-                            "skipped: no manifest entries or stored evidence blobs were available"
-                        )
+                    if "evidence_manifest_digest_match" not in checks:
+                        if verification_performed:
+                            checks["evidence_manifest_digest_match"] = len(mismatches) == 0
+                        else:
+                            checks["evidence_manifest_digest_match"] = None
+                            details["evidence_verification"] = (
+                                "skipped: no manifest entries or stored evidence blobs were available"
+                            )
 
                     details["evidence_verified_files"] = verified_count
                     if mismatches:
@@ -385,9 +427,19 @@ def main() -> None:
     parser.add_argument(
         "--evidence-dir", default=None, type=Path, help="Evidence storage directory"
     )
+    parser.add_argument(
+        "--tenant-id",
+        action="append",
+        default=[],
+        help="Tenant ID from the authorized site registry; repeat once per tenant for PostgreSQL RLS checks",
+    )
     args = parser.parse_args()
 
-    results = verify_restored_database(args.database_url, args.evidence_dir)
+    results = verify_restored_database(
+        args.database_url,
+        args.evidence_dir,
+        tenant_ids=args.tenant_id,
+    )
     print(json.dumps(results, indent=2))
 
     sys.exit(0 if results["status"] == "passed" else 1)
