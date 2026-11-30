@@ -65,17 +65,24 @@ def generate_prometheus_metrics() -> str:
         try:
             with open(status_file, "r", encoding="utf-8") as f:
                 st = json.load(f)
-            stanza = st.get("stanza", "northstar")
-            if st.get("status") == "success":
-                completed_at = st.get("completed_at") or st.get("timestamp") or 0
-                if (time.time() - completed_at) <= 26 * 3600:
-                    _backup_status[stanza] = 1
-                else:
-                    _backup_status[stanza] = 0
-            else:
-                _backup_status[stanza] = 0
+            completed_at = st.get("completed_at")
+            stanza_status = -1
+            if st.get("status") == "failed":
+                stanza_status = 0
+            elif (
+                st.get("status") == "success"
+                and st.get("stanza") == "northstar"
+                and st.get("type") in ("full", "diff", "incr")
+                and isinstance(completed_at, (int, float))
+                and not isinstance(completed_at, bool)
+            ):
+                age_seconds = time.time() - float(completed_at)
+                stanza_status = 1 if 0 <= age_seconds <= 26 * 3600 else 0
+            with _lock:
+                _backup_status["northstar"] = stanza_status
         except Exception:
-            pass
+            with _lock:
+                _backup_status["northstar"] = -1
 
     lines: list[str] = [
         "# HELP northstar_http_requests_total Total number of HTTP requests processed.",
