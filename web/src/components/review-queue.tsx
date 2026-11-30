@@ -85,7 +85,7 @@ export function ReviewQueue() {
       <div className="my-4 flex items-start gap-2.5 rounded-xl border border-[#e1e7ef] bg-white p-3.5 text-xs shadow-xs">
         <Ban size={16} className="mt-0.5 shrink-0 text-caution" />
         <div className="leading-relaxed text-slate-700">
-          <strong className="text-ink">Bulk Approval Policy:</strong> Bulk approvals and automated chart sign-offs are strictly disabled. Each encounter must be independently reviewed by a qualified clinician with verified access to the patient record and evidence ledger.
+          <strong className="text-ink">Bulk Approval Policy:</strong> Bulk approvals and automated chart sign-offs are strictly disabled. Each encounter must be independently reviewed by a qualified clinician with verified access to the patient record and evidence ledger. Review interactions in this demo update local browser state only; no EHR write-back is executed.
         </div>
       </div>
 

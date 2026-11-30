@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock,
+  AlertTriangle, Building2, CheckCircle2, ChevronRight, Clock, Info,
   KeyRound, LockKeyhole, ShieldAlert, ShieldCheck, UserCheck, Users, X
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
@@ -10,8 +10,6 @@ import { StatusPill } from "@/components/status-pill";
 
 export function AdministrationWorkspace() {
   const [activeTab, setActiveTab] = useState<"tenant" | "roles" | "mfa" | "breakglass">("tenant");
-  const [showBreakGlassModal, setShowBreakGlassModal] = useState(false);
-  const [breakGlassReason, setBreakGlassReason] = useState("");
 
   return (
     <>
@@ -20,12 +18,7 @@ export function AdministrationWorkspace() {
         title="Administration"
         description="Tenant hierarchy, role-based access control grants, MFA enforcement policy, active sessions, and emergency break-glass override protocol."
         action={
-          <button
-            className="button button-danger"
-            onClick={() => setShowBreakGlassModal(true)}
-          >
-            <ShieldAlert size={14} /> Emergency break-glass override
-          </button>
+          <StatusPill tone="neutral">Non-operational governance specification</StatusPill>
         }
       />
 
@@ -237,89 +230,32 @@ export function AdministrationWorkspace() {
         <section className="panel p-5">
           <div className="flex items-start justify-between border-b border-slate-100 pb-3">
             <div>
-              <h2 className="text-base font-extrabold text-ink">Break-Glass Emergency Protocol</h2>
+              <h2 className="text-base font-extrabold text-ink">Emergency Break-Glass Governance Architecture</h2>
               <p className="mt-1 text-xs text-muted">
-                Governed override mechanism for life-threatening acute emergencies.
+                Non-operational reference architecture specification for emergency clinical overrides.
               </p>
             </div>
-            <StatusPill tone="danger">High-Risk Procedure</StatusPill>
+            <StatusPill tone="neutral">Non-operational reference</StatusPill>
           </div>
-          <div className="my-4 space-y-3 text-xs leading-relaxed text-slate-700">
-            <p>
-              In extreme clinical emergencies where a patient cannot give consent or when an unassigned clinician must immediately review chart context, the break-glass procedure temporarily elevates read permissions.
-            </p>
+          <div className="my-4 space-y-4 text-xs leading-relaxed text-slate-700">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+              <div className="font-extrabold text-ink flex items-center gap-1.5">
+                <Info size={15} className="text-accent" /> Architecture & Safety Boundaries (Specification Only):
+              </div>
+              <p className="text-[11px] text-muted leading-relaxed">
+                Break-glass access elevation is non-operational in this frontend milestone and is not supported by the underlying backend. No temporary access elevation, automated credential expiry, notification dispatch, or retrospective review is executed.
+              </p>
+            </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2 text-amber-900">
               <div className="font-extrabold flex items-center gap-1.5">
-                <AlertTriangle size={15} /> Mandatory Security Invariants:
+                <AlertTriangle size={15} /> Non-Collection of Patient Emergency Data:
               </div>
-              <ul className="list-disc pl-5 space-y-1 text-[11px] text-amber-800">
-                <li>Requires strong step-up MFA and explicit clinical justification reason code.</li>
-                <li>Strict time limit: maximum 2 hours duration before automatic credential revocation.</li>
-                <li>Immediate high-priority alert dispatched to Security Officer and Clinic Director.</li>
-                <li>Mandatory retrospective audit review required within 24 hours of invocation.</li>
-                <li>No broad &ldquo;admin can see all patients&rdquo; convenience permission is permitted.</li>
-              </ul>
+              <p className="text-[11px] text-amber-800 leading-relaxed">
+                In compliance with data protection policies, this interface does not collect emergency clinical details, patient identifiers, or justification text. Interactive override simulation is disabled.
+              </p>
             </div>
           </div>
         </section>
-      ) : null}
-
-      {/* Break-Glass Modal */}
-      {showBreakGlassModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldAlert size={20} className="text-red-600" />
-                <h3 className="text-base font-extrabold text-ink">Initiate Emergency Break-Glass Override</h3>
-              </div>
-              <button
-                type="button"
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100"
-                onClick={() => setShowBreakGlassModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="my-4 space-y-3 text-xs leading-relaxed">
-              <div className="rounded-lg bg-red-50 p-3 text-red-800 text-[11px]">
-                <strong>Warning:</strong> Initiating break-glass generates an immutable, tamper-evident security audit record and notifies the security compliance committee.
-              </div>
-              <div>
-                <label htmlFor="bg-reason" className="block font-bold text-ink mb-1">
-                  Clinical emergency reason (required for audit)
-                </label>
-                <textarea
-                  id="bg-reason"
-                  className="input min-h-20 text-xs"
-                  placeholder="State the acute clinical emergency, patient identifier, and immediate care necessity..."
-                  value={breakGlassReason}
-                  onChange={(e) => setBreakGlassReason(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setShowBreakGlassModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button button-danger"
-                disabled={!breakGlassReason.trim()}
-                onClick={() => {
-                  alert("Break-glass request recorded in local demonstration audit trail.");
-                  setShowBreakGlassModal(false);
-                }}
-              >
-                Confirm Break-Glass (Demo)
-              </button>
-            </div>
-          </div>
-        </div>
       ) : null}
     </>
   );

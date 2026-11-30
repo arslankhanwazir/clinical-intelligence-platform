@@ -71,6 +71,17 @@ export function IntegrationsCenter() {
         }
       />
 
+      {/* Integration Connection Status Disclaimer */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3.5 text-xs shadow-xs">
+        <div className="flex items-center gap-2.5 text-slate-700">
+          <Network size={16} className="text-accent shrink-0" />
+          <span>
+            <strong>Integration Connection Status:</strong> FHIR R4 read adapters and CDS Hooks endpoints are configured interface specifications; no external production EHR feed is genuinely connected. Ingestion tables and quarantine queues below reflect simulated test feeds.
+          </span>
+        </div>
+        <StatusPill tone="neutral">Configured specifications (Not connected)</StatusPill>
+      </div>
+
       {/* Navigation tabs */}
       <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2 text-xs">
         <button
@@ -114,7 +125,7 @@ export function IntegrationsCenter() {
                 <h2 className="panel-title">FHIR R4 Ingestion Endpoints</h2>
                 <p className="panel-subtitle">Standards-based import routes with strict schema validation</p>
               </div>
-              <StatusPill tone="success">5 adapters registered</StatusPill>
+              <StatusPill tone="neutral">5 configured specifications</StatusPill>
             </div>
             <div className="table-wrap">
               <table className="data-table">
@@ -130,11 +141,11 @@ export function IntegrationsCenter() {
                 </thead>
                 <tbody>
                   {[
-                    { res: "Patient", path: "/api/v1/patient-context/imports/fhir-r4", map: "Name, DOB, Sex, Identifier, MRN", limit: "120/min", sync: "2026-11-30 04:12", status: "Active" },
-                    { res: "Observation", path: "/api/v1/patient-context/imports/csv/Observation", map: "BP, Pulse, Weight, Height (LOINC units)", limit: "300/min", sync: "2026-11-30 05:00", status: "Active" },
-                    { res: "Condition", path: "/api/v1/patient-context/imports/json", map: "ICD-10, SNOMED-CT Problem List", limit: "120/min", sync: "2026-11-29 18:30", status: "Active" },
-                    { res: "MedicationRequest", path: "/api/v1/patient-context/imports/json", map: "RxNorm active therapy, dose, frequency", limit: "120/min", sync: "2026-11-29 14:20", status: "Active" },
-                    { res: "AllergyIntolerance", path: "/api/v1/patient-context/imports/json", map: "Substance, manifestation, verified status", limit: "120/min", sync: "2026-11-28 10:15", status: "Active" }
+                    { res: "Patient", path: "/api/v1/patient-context/imports/fhir-r4", map: "Name, DOB, Sex, Identifier, MRN", limit: "120/min", sync: "2026-11-30 04:12", status: "Configured (Simulated)" },
+                    { res: "Observation", path: "/api/v1/patient-context/imports/csv/Observation", map: "BP, Pulse, Weight, Height (LOINC units)", limit: "300/min", sync: "2026-11-30 05:00", status: "Configured (Simulated)" },
+                    { res: "Condition", path: "/api/v1/patient-context/imports/json", map: "ICD-10, SNOMED-CT Problem List", limit: "120/min", sync: "2026-11-29 18:30", status: "Configured (Simulated)" },
+                    { res: "MedicationRequest", path: "/api/v1/patient-context/imports/json", map: "RxNorm active therapy, dose, frequency", limit: "120/min", sync: "2026-11-29 14:20", status: "Configured (Simulated)" },
+                    { res: "AllergyIntolerance", path: "/api/v1/patient-context/imports/json", map: "Substance, manifestation, verified status", limit: "120/min", sync: "2026-11-28 10:15", status: "Configured (Simulated)" }
                   ].map((row) => (
                     <tr key={row.res}>
                       <td><span className="font-extrabold text-ink">{row.res}</span></td>
@@ -142,7 +153,7 @@ export function IntegrationsCenter() {
                       <td className="text-xs text-muted">{row.map}</td>
                       <td><span className="font-mono text-xs">{row.limit}</span></td>
                       <td className="text-[10px] text-muted">{row.sync}</td>
-                      <td><StatusPill tone="success">{row.status}</StatusPill></td>
+                      <td><StatusPill tone="neutral">{row.status}</StatusPill></td>
                     </tr>
                   ))}
                 </tbody>
@@ -159,7 +170,7 @@ export function IntegrationsCenter() {
                   Configured hooks for workflow-triggered clinical decision support without EHR lock-in.
                 </p>
               </div>
-              <StatusPill tone="info">CDS Hooks 2.0.1</StatusPill>
+              <StatusPill tone="neutral">Planned Specification (Not connected)</StatusPill>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">

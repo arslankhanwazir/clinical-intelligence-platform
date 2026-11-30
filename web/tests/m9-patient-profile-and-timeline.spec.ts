@@ -49,6 +49,9 @@ test.describe("M9 Patient Directory, Profile & Timeline", () => {
     await expect(page.getByText("SYNTH-E-104").first()).toBeVisible();
     await expect(page.getByText("Observation imported")).toBeVisible();
     await expect(page.getByText("SYNTH-OBS-221")).toBeVisible();
+
+    // Verify truth-in-presentation note
+    await expect(page.getByText(/Observations are not currently evaluated against active clinical guidelines/i)).toBeVisible();
   });
 
   test("handles unknown patient ID with 404", async ({ page }) => {

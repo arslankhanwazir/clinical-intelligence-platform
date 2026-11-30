@@ -29,10 +29,10 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     // Verify Canonical M8 synthesis draft elements
     await expect(workflowCol.getByText(/Case: SYNTH-CASE-001/i)).toBeVisible();
     await expect(workflowCol.getByText(/Jurisdiction: ZZ/i)).toBeVisible();
-    await expect(workflowCol.getByText(/Grounded Clinical Claims/i)).toBeVisible();
+    await expect(workflowCol.getByText(/Grounded Demonstration Claims/i)).toBeVisible();
 
     // Verify claims fact support and evidence support
-    await expect(workflowCol.getByText(/Recorded blood pressure of 152\/94 mmHg meets stage 2 hypertension criteria/i)).toBeVisible();
+    await expect(workflowCol.getByText(/Demonstration claim: Recorded blood pressure of 152\/94 mmHg/i)).toBeVisible();
     await expect(workflowCol.getByText(/Fact support:/i).first()).toBeVisible();
     await expect(workflowCol.getByText(/Evidence citation:/i).first()).toBeVisible();
 
@@ -43,7 +43,7 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     await expect(workflowCol.getByText(/Has the patient experienced peripheral edema/i)).toBeVisible();
 
     // Verify mandatory clinical disclaimer
-    await expect(workflowCol.getByText(/Synthetic engineering draft only\. Not a diagnosis/i)).toBeVisible();
+    await expect(workflowCol.getByText(/Simulated demonstration response only\. Not a diagnosis/i)).toBeVisible();
 
     // Verify Column 3: Evidence Ledger
     const evidenceCol = page.getByRole("region", { name: "Evidence ledger column" });
@@ -54,8 +54,8 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
 
     // Verify Output Verification status
     await expect(evidenceCol.getByText("Output Verification")).toBeVisible();
-    await expect(evidenceCol.getByText("100% Grounded")).toBeVisible();
-    await expect(evidenceCol.getByText("Negative (Clean)")).toBeVisible();
+    await expect(evidenceCol.getByText(/Simulated Fixture \(Not live\)/i)).toBeVisible();
+    await expect(evidenceCol.getByText(/Not run \(Demonstration mode\)/i)).toBeVisible();
 
     // Verify review gate interaction
     await workflowCol.getByRole("button", { name: /Accept & Attest/i }).click();

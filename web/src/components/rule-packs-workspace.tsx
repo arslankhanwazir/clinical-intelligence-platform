@@ -57,14 +57,14 @@ export function RulePacksWorkspace() {
       />
 
       {/* Gating & Clinical Disclaimer */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3 text-xs shadow-xs">
-        <div className="flex items-center gap-2 text-slate-700">
-          <ShieldAlert size={16} className="text-caution shrink-0" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs shadow-xs">
+        <div className="flex items-center gap-2.5 text-red-900">
+          <ShieldAlert size={18} className="text-red-700 shrink-0" />
           <span>
-            <strong>Clinical Approval Boundary:</strong> Rule packs here are candidate engineering specifications. No clinician-signed adult hypertension rule pack is activated for live patient care in Version 1.
+            <strong>Clinical Rule Execution Blocked:</strong> Clinical rule execution is strictly blocked pending qualified clinician review and formal clinical approval. No clinical rule pack is approved or activated for live patient care.
           </span>
         </div>
-        <StatusPill tone="warning">Engineering evaluation only</StatusPill>
+        <StatusPill tone="danger">Execution Blocked</StatusPill>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.6fr]">
@@ -150,49 +150,55 @@ export function RulePacksWorkspace() {
                   </div>
                 </div>
 
-                {/* Staging Logic Overview */}
+                {/* Rule Pack Manifest & Governance State */}
                 <div className="mt-4 space-y-3">
-                  <h4 className="text-xs font-extrabold text-ink">Deterministic Threshold Staging:</h4>
+                  <div className="rounded-lg border border-red-200 bg-red-50/50 p-3 text-xs space-y-1.5">
+                    <div className="font-bold text-red-900 flex items-center gap-1.5">
+                      <ShieldAlert size={15} className="text-red-700" /> Clinical Rule Execution Blocked
+                    </div>
+                    <p className="text-[11px] text-red-800 leading-relaxed">
+                      Clinical rule execution is strictly blocked pending qualified clinical review and formal regulatory/clinical sign-off. No clinical rule pack is authorized or activated for live patient care.
+                    </p>
+                  </div>
+
+                  <h4 className="text-xs font-extrabold text-ink">Rule Pack Manifest & Parameter Schema</h4>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
                     <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Normal Blood Pressure</div>
-                      <div className="text-[11px] text-muted mt-0.5">Systolic &lt; 120 mmHg AND Diastolic &lt; 80 mmHg</div>
+                      <div className="font-bold text-ink">Target Jurisdiction</div>
+                      <div className="text-[11px] text-muted mt-0.5">Synthetic Jurisdiction {selectedPack.jurisdiction} (Engineering evaluation only)</div>
                     </div>
                     <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Elevated Blood Pressure</div>
-                      <div className="text-[11px] text-muted mt-0.5">Systolic 120–129 mmHg AND Diastolic &lt; 80 mmHg</div>
+                      <div className="font-bold text-ink">Workflow Lifecycle State</div>
+                      <div className="text-[11px] text-muted mt-0.5 capitalize">{selectedPack.workflow_state} (Not clinically approved)</div>
                     </div>
                     <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Stage 1 Hypertension</div>
-                      <div className="text-[11px] text-muted mt-0.5">Systolic 130–139 mmHg OR Diastolic 80–89 mmHg</div>
+                      <div className="font-bold text-ink">Input Schema Requirements</div>
+                      <div className="text-[11px] text-muted mt-0.5">Systolic (mmHg), Diastolic (mmHg), Timestamp, Site ID</div>
                     </div>
-                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
-                      <div className="font-bold text-amber-900">Stage 2 Hypertension</div>
-                      <div className="text-[11px] text-amber-800 mt-0.5">Systolic &ge; 140 mmHg OR Diastolic &ge; 90 mmHg</div>
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
+                      <div className="font-bold text-ink">Abstention Policy</div>
+                      <div className="text-[11px] text-muted mt-0.5">Mandatory abstention on missing, conflicted, or stale vitals</div>
                     </div>
                   </div>
 
-                  {/* Exclusions & Boundary Gates */}
+                  {/* Governance & Lifecycle Safeguards */}
                   <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2 text-xs">
                     <div className="font-bold text-ink flex items-center gap-1.5">
-                      <ShieldCheck size={14} className="text-teal" /> Safety Exclusions & Contraindications
+                      <ShieldCheck size={14} className="text-teal" /> Multi-Clinician Approval Lifecycle
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-muted text-[11px]">
-                      <li><strong>Hypertensive Crisis:</strong> Systolic &gt; 180 or Diastolic &gt; 120 mmHg with acute symptoms triggers emergency escalation; automated staging blocked.</li>
-                      <li><strong>Pregnancy:</strong> Specific obstetric guidance required; general primary-care follow-up rules abstain.</li>
-                      <li><strong>Severe Renal Impairment:</strong> eGFR &lt; 30 mL/min requires specialist referral.</li>
-                      <li><strong>Missing Baseline Observations:</strong> Incomplete vitals prevent automatic rule finalization.</li>
-                    </ul>
+                    <p className="text-[11px] text-muted leading-relaxed">
+                      Before any rule pack can be activated for clinical decision support, the platform requires multi-clinician adjudication, formal hazard analysis, and signed clinical safety sign-off. Candidate engineering manifests are restricted to technical testing environments.
+                    </p>
                   </div>
 
                   {/* Independent Test Cases */}
                   <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-2 border border-slate-100">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-ink">Independent Test Suite (Unit Contracts)</span>
-                      <StatusPill tone="success">100% Passed (18/18)</StatusPill>
+                      <span className="font-bold text-ink">Engineering Unit Test Harness</span>
+                      <StatusPill tone="neutral">Software Tests Only (18 fixtures)</StatusPill>
                     </div>
                     <div className="text-[11px] text-muted leading-relaxed">
-                      All boundary values (119/79, 120/80, 139/89, 140/90, 180/120) and missing-data gating conditions pass deterministic test fixtures verified in M6.
+                      Software unit test fixtures verify technical input schema validation and parser boundaries only. These are NOT clinician-adjudicated clinical expected outputs and carry zero clinical endorsement or treatment guidance.
                     </div>
                   </div>
                 </div>
@@ -208,7 +214,7 @@ export function RulePacksWorkspace() {
           <div className="w-full max-w-2xl rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
-                <StatusPill tone="info">M6 Python Deterministic Module</StatusPill>
+                <StatusPill tone="neutral">Candidate Rule Kernel Interface</StatusPill>
                 <h3 className="text-base font-extrabold text-ink mt-1">Rule Pack Code Specification</h3>
               </div>
               <button
@@ -221,20 +227,32 @@ export function RulePacksWorkspace() {
             </div>
             <div className="my-4 space-y-2 text-xs">
               <pre className="rounded-xl bg-slate-900 p-4 text-emerald-400 font-mono text-[11px] overflow-x-auto leading-relaxed">
-{`# Deterministic Clinical Rule Kernel (M6)
-def evaluate_hypertension_staging(systolic: int, diastolic: int) -> RuleResult:
-    if systolic >= 180 or diastolic >= 120:
-        return RuleResult(stage="crisis", requires_immediate_action=True)
-    if systolic >= 140 or diastolic >= 90:
-        return RuleResult(stage="stage_2", target_followup_weeks=2)
-    if systolic >= 130 or diastolic >= 80:
-        return RuleResult(stage="stage_1", target_followup_weeks=4)
-    if systolic >= 120 and diastolic < 80:
-        return RuleResult(stage="elevated", lifestyle_counseling=True)
-    return RuleResult(stage="normal", routine_monitoring=True)`}
+{`# Candidate Rule Kernel Interface (M6 Architecture Boundary)
+# Clinical rule execution is BLOCKED pending clinical approval.
+
+class RuleEvaluationRequest:
+    case_id: str
+    jurisdiction: str  # e.g. "ZZ"
+    facts: list[FactItem]
+
+class CandidateRuleKernel:
+    """
+    Candidate interface contract.
+    Automated treatment advice and diagnostic claims are strictly forbidden.
+    Execution requires approved manifest and signed clinical approval.
+    """
+    def validate_inputs(self, request: RuleEvaluationRequest) -> ValidationResult:
+        # Technical schema validation: types, units, and timestamps
+        ...
+
+    def evaluate(self, request: RuleEvaluationRequest) -> RuleOutput:
+        # Live execution is BLOCKED pending clinical approval
+        raise ClinicalApprovalRequiredError(
+            "Clinical rule execution blocked: requires qualified clinical review and sign-off."
+        )`}
               </pre>
               <p className="text-[11px] text-muted">
-                <strong>Safety Rule:</strong> The LLM is never permitted to edit, override, or calculate rule results. Deterministic logic executes in tested application code only.
+                <strong>Safety Architecture:</strong> Rule kernels operate under deterministic boundaries in application code. Live execution is blocked until formal clinical sign-off is completed. No clinical recommendations are generated.
               </p>
             </div>
             <div className="flex justify-end pt-3 border-t border-slate-100">

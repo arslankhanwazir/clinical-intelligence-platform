@@ -231,7 +231,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
               </table>
             </div>
             <div className="px-5 pb-4 pt-3 text-[10px] text-muted border-t border-slate-100">
-              Deterministic threshold checks evaluate observations against approved guidelines; no arbitrary health score is generated.
+              Synthetic fixture observations are displayed with recorded units, ingestion timestamps, and source attribution. Observations are not currently evaluated against active clinical guidelines; automated clinical scoring is disabled.
             </div>
           </section>
 

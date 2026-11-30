@@ -323,15 +323,18 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                       <span className="rounded bg-white px-2 py-0.5 text-[10px] font-mono text-[#315fc6] border border-[#d2e2fa]">
                         Jurisdiction: {aiDraft.jurisdiction}
                       </span>
+                      <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] text-amber-900 border border-amber-200">
+                        Model: {aiDraft.model ?? "llama3.2:3b"} (Configured · Unavailable locally)
+                      </span>
                       <span className="rounded bg-white px-2 py-0.5 text-[10px] text-muted border border-slate-200">
-                        Provider: {aiDraft.provider} ({aiDraft.model ?? "local"})
+                        Prompt: {aiDraft.prompt_version}
                       </span>
                     </div>
                   </div>
 
                   {/* Grounded Claims with Fact & Evidence Support */}
                   <div>
-                    <h3 className="mb-2 text-xs font-extrabold text-ink">Grounded Clinical Claims ({aiDraft.claims.length})</h3>
+                    <h3 className="mb-2 text-xs font-extrabold text-ink">Grounded Demonstration Claims ({aiDraft.claims.length})</h3>
                     <div className="space-y-2.5">
                       {aiDraft.claims.map((claim, idx) => (
                         <div key={idx} className="rounded-lg border border-slate-100 bg-white p-3 shadow-xs">
@@ -481,13 +484,13 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                     type="button"
                     onClick={() => handleReviewAction("Accept")}
                   >
-                    <CheckCircle2 size={14} /> Accept & Attest
+                    <CheckCircle2 size={14} /> Accept & Attest (Demo)
                   </button>
                 </div>
               </div>
 
               <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
-                <strong>Review safety rule:</strong> Clinical actions here update the local demonstration state. Real attestation requires server-side authentication, verified clinician credentials, and cryptographic signing. No autonomous diagnosis or EHR write-back is executed.
+                <strong>Simulated demo interaction:</strong> Review actions update local browser demonstration state only. No backend attestation, cryptographic signature, or audit event is persisted. Automated chart sign-off and EHR write-back are strictly prohibited.
               </div>
             </div>
           </div>
@@ -508,7 +511,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                 aiDraft.evidence.map((item) => (
                   <div key={item.citation_id} className="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <StatusPill tone="info">M7 Approved Citation</StatusPill>
+                      <StatusPill tone="neutral">Demonstration Citation</StatusPill>
                       <span className="font-mono text-[9px] text-muted">{item.citation.source_id}</span>
                     </div>
                     <div className="mt-2 text-xs font-extrabold text-ink">
@@ -552,31 +555,38 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
             <div className="panel-header">
               <div>
                 <h2 id="verification-heading" className="panel-title">Output Verification</h2>
-                <p className="panel-subtitle">Independent deterministic verifier</p>
+                <p className="panel-subtitle">Independent verifier payload</p>
               </div>
-              <ShieldCheck size={16} className="text-teal" />
+              <ShieldCheck size={16} className="text-muted" />
             </div>
             <div className="panel-body space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted">Verification Status</span>
-                <StatusPill tone={aiDraft?.verification.status === "passed" ? "success" : "warning"}>
-                  {aiDraft?.verification.status ?? "Not run"}
+                <StatusPill tone="neutral">
+                  {aiDraft?.is_synthetic_fixture ? "Simulated Fixture (Not live)" : (aiDraft?.verification?.status ?? "Not run")}
                 </StatusPill>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted">Citation Resolution</span>
-                <span className="font-bold text-ink">100% Grounded</span>
+                <span className="text-muted">Live Verifier Execution</span>
+                <span className="font-mono text-[11px] text-muted">Not run (Demonstration mode)</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted">Prompt-Injection Gate</span>
-                <span className="font-bold text-success">Negative (Clean)</span>
+                <span className="text-muted">Reported Reason Codes</span>
+                <span className="font-mono text-[10px] text-muted">
+                  {aiDraft?.verification?.reason_codes?.join(", ") ?? "Not available"}
+                </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted">Unsupported Claims</span>
-                <span className="font-bold text-success">0 (None detected)</span>
+                <span className="text-muted">Model Inference Status</span>
+                <span className="font-mono text-[10px] text-muted">
+                  Configured (Unavailable locally)
+                </span>
               </div>
-              <div className="mt-2 rounded-lg bg-slate-50 p-2 text-[10px] text-muted">
-                Checks executed: {aiDraft?.verification.checks.join(", ") ?? "schema, facts, citations"}
+              <div className="mt-2 rounded-lg bg-amber-50/70 border border-amber-200 p-2.5 text-[10px] text-amber-900 leading-relaxed">
+                <strong>Demonstration response:</strong> This draft is generated from a synthetic test fixture. No live local Ollama model was run, and no live claim verifier was executed.
+              </div>
+              <div className="rounded-lg bg-slate-50 p-2 text-[10px] text-muted">
+                Checks in schema: {aiDraft?.verification?.checks?.join(", ") ?? "None"}
               </div>
             </div>
           </section>
@@ -586,7 +596,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
             <div className="panel-header">
               <div>
                 <h2 id="encounter-audit-heading" className="panel-title">Encounter Audit Trail</h2>
-                <p className="panel-subtitle">Append-only action history for this session</p>
+                <p className="panel-subtitle">Session action history (Simulated local demo trail)</p>
               </div>
               <Clock3 size={15} className="text-muted" />
             </div>

@@ -266,38 +266,38 @@ export interface HealthCheckResult {
 export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
   const citation1: EvidenceCitation = {
     source_id: "SYNTH-SRC-014",
-    title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+    title: "Demonstration Follow-up Reference (Synthetic Fixture)",
     version: "1.0",
     jurisdiction: "ZZ",
     document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
     page_number: 2,
-    section_title: "Classification & Staging",
-    section_locator: "Section 2.1 · Blood Pressure Thresholds",
+    section_title: "Technical Citation Locator",
+    section_locator: "Section 2.1 · Demonstration Locator Parameters",
     chunk_index: 1,
     chunk_sha256: "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2",
-    snippet: "Stage 2 hypertension is defined as systolic >= 140 mmHg or diastolic >= 90 mmHg. Structured follow-up required within 2-4 weeks.",
-    matched_terms: ["stage 2 hypertension", "blood pressure"],
-    publisher: "NORTHSTAR Synthetic Clinical Reference",
-    licence: "Evaluation Only · Synthetic Fixture",
+    snippet: "Demonstration reference snippet: synthetic guideline parameter definitions for provenance indexing test under jurisdiction ZZ.",
+    matched_terms: ["synthetic parameter", "blood pressure"],
+    publisher: "NORTHSTAR Synthetic Demonstration Repository",
+    licence: "Evaluation & Testing Only · Not a Clinical Guideline",
     effective_from: "2026-01-01",
     review_due_date: "2027-01-31"
   };
 
   const citation2: EvidenceCitation = {
     source_id: "SYNTH-SRC-014",
-    title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+    title: "Demonstration Follow-up Reference (Synthetic Fixture)",
     version: "1.0",
     jurisdiction: "ZZ",
     document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
     page_number: 3,
-    section_title: "Therapy Review",
-    section_locator: "Section 3.2 · Review of Monotherapy",
+    section_title: "Demonstration Therapy Review",
+    section_locator: "Section 3.2 · Review Gating Placeholder",
     chunk_index: 2,
     chunk_sha256: "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4",
-    snippet: "Prior to dose escalation or second agent addition, verify medication taking behavior, adverse reactions, and exclude white-coat effect.",
-    matched_terms: ["adherence", "monotherapy", "adverse reactions"],
-    publisher: "NORTHSTAR Synthetic Clinical Reference",
-    licence: "Evaluation Only · Synthetic Fixture",
+    snippet: "Demonstration reference snippet: structural protocol text illustrating verbatim quote extraction and chunk SHA-256 verification.",
+    matched_terms: ["demonstration", "adherence", "verification"],
+    publisher: "NORTHSTAR Synthetic Demonstration Repository",
+    licence: "Evaluation & Testing Only · Not a Clinical Guideline",
     effective_from: "2026-01-01",
     review_due_date: "2027-01-31"
   };
@@ -306,10 +306,10 @@ export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
     status: "draft",
     case_id: "SYNTH-CASE-001",
     jurisdiction: "ZZ",
-    summary: "Adult primary-care hypertension follow-up draft for case SYNTH-CASE-001. Patient presents with observed blood pressure 152/94 mmHg (28 Nov 2026) and current active amlodipine 5 mg record. Baseline renal profile is not recorded.",
+    summary: "Simulated demonstration draft for synthetic test case SYNTH-CASE-001. Patient presents with observed blood pressure 152/94 mmHg (28 Nov 2026) and current active amlodipine 5 mg record. Baseline renal profile is not recorded. (Simulated demonstration response).",
     claims: [
       {
-        text: "Recorded blood pressure of 152/94 mmHg meets stage 2 hypertension criteria under the synthetic follow-up protocol.",
+        text: "Demonstration claim: Recorded blood pressure of 152/94 mmHg matches demonstration test parameters for citation locator verification.",
         fact_support: [
           {
             fact_id: "bp_reading",
@@ -324,13 +324,13 @@ export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
         evidence_support: [
           {
             citation_id: "ev_7a4f91b000000000000000000000000000000000000000000000000000000001",
-            exact_quote: "Stage 2 hypertension is defined as systolic >= 140 mmHg or diastolic >= 90 mmHg.",
+            exact_quote: "Demonstration reference snippet: synthetic guideline parameter definitions for provenance indexing test under jurisdiction ZZ.",
             citation: citation1
           }
         ]
       },
       {
-        text: "Current active medication lists amlodipine 5 mg daily; adherence and potential side effects require clinician review before treatment change.",
+        text: "Demonstration claim: Current medication record for amlodipine 5 mg matches demonstration test parameters for clinician review verification.",
         fact_support: [
           {
             fact_id: "active_med_amlodipine",
@@ -345,7 +345,7 @@ export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
         evidence_support: [
           {
             citation_id: "ev_9c3e41a000000000000000000000000000000000000000000000000000000002",
-            exact_quote: "Prior to dose escalation or second agent addition, verify medication taking behavior, adverse reactions, and exclude white-coat effect.",
+            exact_quote: "Demonstration reference snippet: structural protocol text illustrating verbatim quote extraction and chunk SHA-256 verification.",
             citation: citation2
           }
         ]
@@ -383,19 +383,17 @@ export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
     verification: {
       status: "passed",
       checks: [
-        "schema_conformance",
-        "fact_support_grounded",
-        "evidence_citation_resolved",
-        "prompt_injection_negative",
-        "no_unsupported_claims"
+        "schema_conformance (simulated)",
+        "fact_grounding (simulated)",
+        "citation_resolution (simulated)"
       ],
-      reason_codes: ["verification_passed"]
+      reason_codes: ["simulated_demonstration_fixture", "live_verifier_not_executed"]
     },
     provider: "ollama",
     model: "llama3.2:3b",
     prompt_version: "m8-synthesis-v1.0",
     reason_codes: ["draft_generated", "citations_grounded"],
-    disclaimer: "Synthetic engineering draft only. Not a diagnosis, treatment recommendation, clinical instruction or approved patient-care output. A qualified clinician must independently review any future authorized clinical workflow.",
+    disclaimer: "Simulated demonstration response only. Not a diagnosis, treatment recommendation, clinical instruction or approved patient-care output. Generated from synthetic engineering fixture SYNTH-CASE-001.",
     is_synthetic_fixture: true
   };
 }
@@ -418,19 +416,19 @@ export function getSyntheticEvidenceSourcesList(): EvidenceSourceItem[] {
       id: "src_ver_014_v10",
       source_id: "SYNTH-SRC-014",
       version: "1.0",
-      publisher: "NORTHSTAR Project Synthetic Guidelines",
-      title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+      publisher: "NORTHSTAR Synthetic Demonstration Repository",
+      title: "Demonstration Guidance Document (Synthetic Fixture v1.0)",
       jurisdiction: "ZZ",
       language: "en",
       publication_date: "2026-01-01",
       effective_from: "2026-01-15",
       effective_to: "2027-01-15",
       review_due_date: "2027-01-31",
-      licence: "Evaluation & Testing Only · No Clinical Use",
-      rights_state: "cleared",
-      review_state: "approved",
-      workflow_state: "approved",
-      workflow_rights_state: "cleared",
+      licence: "Evaluation & Testing Only · No Clinical Approval · Demonstration Source",
+      rights_state: "unreviewed",
+      review_state: "draft",
+      workflow_state: "demonstration_draft",
+      workflow_rights_state: "unreviewed",
       freshness_state: "current",
       document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
       manifest_sha256: "98e4f1a20b7c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e",
@@ -440,18 +438,18 @@ export function getSyntheticEvidenceSourcesList(): EvidenceSourceItem[] {
       id: "src_ver_014_v11",
       source_id: "SYNTH-SRC-014",
       version: "1.1",
-      publisher: "NORTHSTAR Project Synthetic Guidelines",
-      title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol (Revised Draft)",
+      publisher: "NORTHSTAR Synthetic Demonstration Repository",
+      title: "Demonstration Guidance Document (Synthetic Fixture Revision v1.1)",
       jurisdiction: "ZZ",
       language: "en",
       publication_date: "2026-11-15",
       effective_from: null,
       effective_to: null,
       review_due_date: "2027-03-31",
-      licence: "Evaluation & Testing Only · No Clinical Use",
+      licence: "Evaluation & Testing Only · No Clinical Approval · Demonstration Source",
       rights_state: "unreviewed",
       review_state: "draft",
-      workflow_state: "in_review",
+      workflow_state: "demonstration_draft",
       workflow_rights_state: "unreviewed",
       freshness_state: "not_yet_effective",
       document_sha256: "f2c18d443e09a1b567c834d190e8a7156c23d4e7019f23e405829d78991182c0",
@@ -462,19 +460,19 @@ export function getSyntheticEvidenceSourcesList(): EvidenceSourceItem[] {
       id: "src_ver_018_v11",
       source_id: "SYNTH-SRC-018",
       version: "1.1",
-      publisher: "NORTHSTAR Project Synthetic Guidelines",
-      title: "Synthetic Documentation & Data Quality Standards",
+      publisher: "NORTHSTAR Synthetic Demonstration Repository",
+      title: "Demonstration Data Quality & Documentation Schema",
       jurisdiction: "ZZ",
       language: "en",
       publication_date: "2026-02-14",
       effective_from: "2026-02-15",
       effective_to: "2027-02-14",
       review_due_date: "2027-02-14",
-      licence: "Evaluation & Testing Only · No Clinical Use",
-      rights_state: "cleared",
-      review_state: "approved",
-      workflow_state: "approved",
-      workflow_rights_state: "cleared",
+      licence: "Evaluation & Testing Only · No Clinical Approval · Demonstration Source",
+      rights_state: "unreviewed",
+      review_state: "draft",
+      workflow_state: "demonstration_draft",
+      workflow_rights_state: "unreviewed",
       freshness_state: "current",
       document_sha256: "1f7b82c34d09a1e567b845c290e1a6245d12e3f6018d12e304819d6788114c80",
       manifest_sha256: "76c2d1a09b5a3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f",
@@ -485,14 +483,14 @@ export function getSyntheticEvidenceSourcesList(): EvidenceSourceItem[] {
       source_id: "SYNTH-SRC-009",
       version: "0.9",
       publisher: "Historical Synthetic Working Group",
-      title: "Archived Hypertension Pilot Guidelines (Superseded)",
+      title: "Archived Demonstration Guidance Document (Superseded)",
       jurisdiction: "ZZ",
       language: "en",
       publication_date: "2025-06-01",
       effective_from: "2025-06-15",
       effective_to: "2026-01-14",
       review_due_date: "2026-06-01",
-      licence: "Expired Demo Material",
+      licence: "Expired Demo Material · No Clinical Approval",
       rights_state: "not_permitted",
       review_state: "expired",
       workflow_state: "withdrawn",

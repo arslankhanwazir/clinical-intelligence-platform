@@ -69,7 +69,7 @@ export function EvidenceLibrary() {
       <PageHeading
         eyebrow="M7 · clinical evidence registry & search"
         title="Evidence Library"
-        description="Immutable registry of clinician-reviewed guideline documents, exact page/section citations, document hashes, and rights states."
+        description="Immutable registry of demonstration guideline documents, exact page/section citations, document hashes, and rights states."
         action={
           <button
             className="button button-secondary"
@@ -80,35 +80,46 @@ export function EvidenceLibrary() {
         }
       />
 
+      {/* Demonstration Fixture & Integrity Disclaimer */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3.5 text-xs shadow-xs">
+        <div className="flex items-center gap-2.5 text-slate-700">
+          <Info size={16} className="text-accent shrink-0" />
+          <span>
+            <strong>Demonstration Sources Only:</strong> Every record indexed below is a synthetic demonstration fixture for testing search, citation resolution, and page/section locator UI. None are genuine clinician-approved medical guidelines. Document and manifest SHA-256 hashes verify technical file integrity only; they do not prove clinical authenticity or source approval.
+          </span>
+        </div>
+        <StatusPill tone="neutral">Demonstration sources</StatusPill>
+      </div>
+
       {/* Metrics Row */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
         <div className="panel p-4">
-          <div className="data-label">Total Registered Versions</div>
+          <div className="data-label">Total Demonstration Fixtures</div>
           <div className="metric-value mt-1 text-2xl font-extrabold text-ink">
             {sources.length.toString().padStart(2, "0")}
           </div>
           <div className="metric-note mt-1">Immutable manifest checksums</div>
         </div>
         <div className="panel p-4">
-          <div className="data-label">Approved Sources</div>
-          <div className="metric-value mt-1 text-2xl font-extrabold text-success">
-            {approvedCount.toString().padStart(2, "0")}
+          <div className="data-label">Demonstration Records</div>
+          <div className="metric-value mt-1 text-2xl font-extrabold text-ink">
+            {sources.length.toString().padStart(2, "0")}
           </div>
-          <div className="metric-note mt-1">Eligible for decision support</div>
+          <div className="metric-note mt-1">Evaluation & UI testing only</div>
         </div>
         <div className="panel p-4">
-          <div className="data-label">In-Review / Draft</div>
+          <div className="data-label">Candidate Draft Fixtures</div>
           <div className="metric-value mt-1 text-2xl font-extrabold text-accent">
-            {inReviewCount.toString().padStart(2, "0")}
+            {sources.length.toString().padStart(2, "0")}
           </div>
-          <div className="metric-note mt-1">Pending clinician sign-off</div>
+          <div className="metric-note mt-1">Non-approved synthetic sources</div>
         </div>
         <div className="panel p-4">
-          <div className="data-label">Expired / Superseded</div>
+          <div className="data-label">Clinically Approved Sources</div>
           <div className="metric-value mt-1 text-2xl font-extrabold text-caution">
-            {expiredCount.toString().padStart(2, "0")}
+            00
           </div>
-          <div className="metric-note mt-1">Blocked from active synthesis</div>
+          <div className="metric-note mt-1">Zero clinical guidelines approved</div>
         </div>
       </div>
 
@@ -353,12 +364,12 @@ export function EvidenceLibrary() {
           <div className="w-full max-w-3xl rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <StatusPill tone="info">Guideline Version Diff</StatusPill>
+                <StatusPill tone="neutral">Illustrative Version Diff (Demonstration)</StatusPill>
                 <h3 className="mt-2 text-base font-extrabold text-ink">
                   SYNTH-SRC-014: Version 1.0 vs Version 1.1 Comparison
                 </h3>
                 <p className="text-xs text-muted">
-                  Audited difference between active approved version (v1.0) and revised draft under review (v1.1)
+                  Audited difference between baseline demonstration fixture (v1.0) and revised draft demonstration fixture (v1.1)
                 </p>
               </div>
               <button
@@ -372,33 +383,33 @@ export function EvidenceLibrary() {
 
             <div className="my-4 space-y-3 text-xs leading-relaxed">
               <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                  <div className="flex items-center justify-between font-bold text-emerald-900 border-b border-emerald-200 pb-1.5 mb-2">
-                    <span>Version 1.0 (Active Approved)</span>
-                    <StatusPill tone="success">Current</StatusPill>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="flex items-center justify-between font-bold text-ink border-b border-slate-200 pb-1.5 mb-2">
+                    <span>Demonstration Fixture v1.0</span>
+                    <StatusPill tone="neutral">Baseline Demo</StatusPill>
                   </div>
                   <div className="text-[11px] text-slate-700 space-y-1.5">
-                    <div>• Section 2.1: Blood pressure threshold definition (Stage 2 &ge; 140/90 mmHg).</div>
-                    <div>• Section 3.1: Monotherapy initiation with calcium channel blocker or ACE inhibitor.</div>
-                    <div>• Review schedule: 2 to 4 weeks follow-up.</div>
+                    <div>• Chunking Schema: 500-token fixed window with 50-token overlap for test indexing.</div>
+                    <div>• Locator Metadata: Page number and section locator coordinates indexed.</div>
+                    <div>• Status: Synthetic demonstration fixture without clinical approval.</div>
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5">
                   <div className="flex items-center justify-between font-bold text-blue-900 border-b border-blue-200 pb-1.5 mb-2">
-                    <span>Version 1.1 (Revised Draft)</span>
-                    <StatusPill tone="warning">In Review</StatusPill>
+                    <span>Demonstration Fixture v1.1</span>
+                    <StatusPill tone="warning">Revised Demo</StatusPill>
                   </div>
                   <div className="text-[11px] text-slate-700 space-y-1.5">
-                    <div>• Section 2.1: Retains stage 2 threshold criteria without modification.</div>
-                    <div>• Section 3.2: <strong>Added mandatory monotherapy adherence and tolerability check</strong> prior to dose escalation.</div>
-                    <div>• Section 4.1: <strong>Added renal lab prerequisite</strong> (baseline creatinine/eGFR gating).</div>
+                    <div>• Metadata Schema: <strong>Added synthetic jurisdiction tag (ZZ)</strong> for isolation testing.</div>
+                    <div>• Ingestion Checksum: <strong>Updated SHA-256 document manifest</strong> for parser verification.</div>
+                    <div>• Status: Draft demonstration fixture; not approved for patient care.</div>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 text-[11px] text-muted">
-                <strong>Governance Rule:</strong> Version 1.1 cannot be utilized by the decision support engine until reviewed and approved by an authorized clinical safety reviewer.
+              <div className="rounded-lg bg-amber-50/70 border border-amber-200 p-3 text-[11px] text-amber-900">
+                <strong>Illustrative Demonstration Fixture:</strong> This comparison demonstrates version-diff auditing UI capabilities. It is not a genuine publisher revision history, conveys no clinical advice, and does not constitute clinical source approval.
               </div>
             </div>
 

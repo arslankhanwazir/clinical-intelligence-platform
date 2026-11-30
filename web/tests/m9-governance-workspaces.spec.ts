@@ -21,14 +21,14 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/evidence-library");
 
     await expect(page.getByRole("heading", { name: "Evidence Library" })).toBeVisible();
-    await expect(page.getByText("Total Registered Versions")).toBeVisible();
+    await expect(page.getByText("Total Demonstration Fixtures")).toBeVisible();
     await expect(page.getByText("SYNTH-SRC-014").first()).toBeVisible();
     await expect(page.getByText("SYNTH-SRC-018")).toBeVisible();
 
     // Test version diff modal
     await page.getByRole("button", { name: /Compare versions/i }).click();
     await expect(page.getByText("SYNTH-SRC-014: Version 1.0 vs Version 1.1 Comparison")).toBeVisible();
-    await expect(page.getByText(/Added mandatory monotherapy adherence and tolerability check/i)).toBeVisible();
+    await expect(page.getByText(/Added synthetic jurisdiction tag \(ZZ\)/i)).toBeVisible();
     await page.getByRole("button", { name: /Close comparison/i }).click();
     await expect(page.getByText("SYNTH-SRC-014: Version 1.0 vs Version 1.1 Comparison")).not.toBeVisible();
 
@@ -43,16 +43,15 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
 
     await expect(page.getByRole("heading", { name: "Rule Packs" })).toBeVisible();
     await expect(page.getByText(/RP-HTN-001/i).first()).toBeVisible();
-    await expect(page.getByText("Deterministic Threshold Staging:")).toBeVisible();
-    await expect(page.getByText("Normal Blood Pressure")).toBeVisible();
-    await expect(page.getByText("Stage 2 Hypertension")).toBeVisible();
-    await expect(page.getByText(/Safety Exclusions & Contraindications/i)).toBeVisible();
-    await expect(page.getByText(/Hypertensive Crisis/i)).toBeVisible();
+    await expect(page.getByText(/Clinical Rule Execution Blocked/i).first()).toBeVisible();
+    await expect(page.getByText("Rule Pack Manifest & Parameter Schema")).toBeVisible();
+    await expect(page.getByText(/Multi-Clinician Approval Lifecycle/i)).toBeVisible();
+    await expect(page.getByText(/Software Tests Only \(18 fixtures\)/i)).toBeVisible();
 
     // Open logic spec modal
     await page.getByRole("button", { name: /View logic specification/i }).click();
     await expect(page.getByText("Rule Pack Code Specification")).toBeVisible();
-    await expect(page.getByText(/evaluate_hypertension_staging/i)).toBeVisible();
+    await expect(page.getByText(/Candidate Rule Kernel Interface/i).first()).toBeVisible();
     await page.getByRole("button", { name: /Close specification/i }).click();
   });
 
@@ -63,6 +62,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByText("FHIR R4 Ingestion Endpoints")).toBeVisible();
     await expect(page.getByText("/api/v1/patient-context/imports/fhir-r4")).toBeVisible();
     await expect(page.getByText("HL7 CDS Hooks 2.0.1 Integration Surface")).toBeVisible();
+    await expect(page.getByText("Planned Specification (Not connected)")).toBeVisible();
 
     // Check rejected records tab
     await page.getByRole("button", { name: /Rejected Records Queue/i }).click();
@@ -80,19 +80,20 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/evaluation");
 
     await expect(page.getByRole("heading", { name: "Evaluation Console" })).toBeVisible();
-    await expect(page.getByText("Unsupported Claim Rate")).toBeVisible();
-    await expect(page.getByText("0.0%").first()).toBeVisible();
+    await expect(page.getByText("Formal clinical evaluation not yet performed; planned for M10.")).toBeVisible();
+    await expect(page.getByText("Clinical Accuracy Benchmark")).toBeVisible();
+    await expect(page.getByText("Not performed")).toBeVisible();
     await expect(page.getByText("SYNTH-CASE-001")).toBeVisible();
     await expect(page.getByText("Prompt-injection attack")).toBeVisible();
-    await expect(page.getByText("ollama/llama3.2:3b")).toBeVisible();
   });
 
   test("Audit & Security Explorer verifies hash-chain and PHI masking toggle", async ({ page }) => {
     await page.goto("/audit-security");
 
     await expect(page.getByRole("heading", { name: "Audit & Security Explorer" })).toBeVisible();
-    await expect(page.getByText("Hash Chain Integrity")).toBeVisible();
-    await expect(page.getByText("Verified").first()).toBeVisible();
+    await expect(page.getByText("Synthetic Audit Fixtures")).toBeVisible();
+    await expect(page.getByText("Hash Chain Integrity Check")).toBeVisible();
+    await expect(page.getByText("Simulated (Demo)")).toBeVisible();
 
     // Toggle PHI masking
     const maskButton = page.getByRole("button", { name: /Masked PHI view/i });
@@ -113,10 +114,9 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByText("Role-Based & Attribute-Based Access Control")).toBeVisible();
     await expect(page.getByText("Clinical Safety Reviewer")).toBeVisible();
 
-    // Check Break-Glass modal
-    await page.getByRole("button", { name: /Emergency break-glass override/i }).click();
-    await expect(page.getByText("Initiate Emergency Break-Glass Override")).toBeVisible();
-    await page.getByRole("button", { name: /Cancel/i }).click();
-    await expect(page.getByText("Initiate Emergency Break-Glass Override")).not.toBeVisible();
+    // Check Break-Glass tab (read-only governance explanation)
+    await page.getByRole("button", { name: /Break-Glass Protocol/i }).click();
+    await expect(page.getByText("Emergency Break-Glass Governance Architecture")).toBeVisible();
+    await expect(page.getByText("Non-operational reference architecture specification")).toBeVisible();
   });
 });

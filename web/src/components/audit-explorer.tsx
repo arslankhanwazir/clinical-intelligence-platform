@@ -54,7 +54,7 @@ export function AuditExplorer() {
 
   const verifyLedgerIntegrity = () => {
     setVerifiedChain(true);
-    alert("Cryptographic hash chain verified: SHA-256 integrity intact across all recorded audit events.");
+    alert("Demonstration verification: Client-side SHA-256 hash chaining simulation verified on 6 synthetic fixture events. Server-side ledger tamper-evidence requires live audit database connectivity.");
   };
 
   return (
@@ -76,27 +76,38 @@ export function AuditExplorer() {
               className="button button-secondary"
               onClick={verifyLedgerIntegrity}
             >
-              <Fingerprint size={14} /> Verify hash chain
+              <Fingerprint size={14} /> Verify hash chain (Demo)
             </button>
           </div>
         }
       />
 
+      {/* Synthetic Audit Fixture & Simulation Disclaimer */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3.5 text-xs shadow-xs">
+        <div className="flex items-center gap-2.5 text-slate-700">
+          <Fingerprint size={16} className="text-accent shrink-0" />
+          <span>
+            <strong>Synthetic Audit Fixtures:</strong> All audit entries displayed below are synthetic demonstration fixtures. The hash-chain verification tool runs an in-memory client-side check on these test events; it is not a claim of server-side database immutability.
+          </span>
+        </div>
+        <StatusPill tone="neutral">Synthetic audit log</StatusPill>
+      </div>
+
       {/* Ledger Integrity Summary */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="panel p-4">
-          <div className="data-label">Total Audit Events</div>
+          <div className="data-label">Audit Event Records</div>
           <div className="metric-value mt-1 text-2xl font-extrabold text-ink">
             {events.length.toString().padStart(2, "0")}
           </div>
-          <div className="metric-note mt-1">Append-only database sequence</div>
+          <div className="metric-note mt-1">Synthetic demonstration fixtures</div>
         </div>
         <div className="panel p-4">
-          <div className="data-label">Hash Chain Integrity</div>
-          <div className="metric-value mt-1 text-2xl font-extrabold text-success">
-            {verifiedChain ? "Verified" : "Unverified"}
+          <div className="data-label">Hash Chain Integrity Check</div>
+          <div className="metric-value mt-1 text-2xl font-extrabold text-ink">
+            {verifiedChain ? "Simulated (Demo)" : "Unverified"}
           </div>
-          <div className="metric-note mt-1">Zero broken hash links</div>
+          <div className="metric-note mt-1">Client-side SHA-256 test on fixtures</div>
         </div>
         <div className="panel p-4">
           <div className="data-label">Restricted PHI Masking</div>
