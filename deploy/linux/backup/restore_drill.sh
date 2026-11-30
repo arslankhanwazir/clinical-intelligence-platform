@@ -8,6 +8,12 @@
 # ==============================================================================
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+NORTHSTAR_ROOT="$(cd -- "${SCRIPT_DIR}/../../.." && pwd -P)"
+API_DIR="${NORTHSTAR_API_DIR:-${NORTHSTAR_ROOT}/services/api}"
+PYTHON_BIN="${NORTHSTAR_PYTHON_BIN:-${API_DIR}/.venv/bin/python}"
+API_ENV_FILE="${NORTHSTAR_API_ENV_FILE:-/etc/northstar/api.env}"
+
 STANZA="northstar"
 TARGET_DIR="/var/lib/postgresql/drill_data"
 PORT=5433
@@ -227,11 +233,44 @@ fi
 # ------------------------------------------------------------------------------
 # 4. Execute Automated Post-Restore Integrity Verifier
 # ------------------------------------------------------------------------------
-if [[ -n "${DB_PASSWORD}" ]]; then
-    DB_PASSWORD_URLENCODED="$(python3 -c 'from urllib.parse import quote; import sys; print(quote(sys.argv[1], safe=""))' "${DB_PASSWORD}")"
+if [[ ! -x "${PYTHON_BIN}" ]]; then
+    err "NORTHSTAR API virtualenv Python is unavailable: ${PYTHON_BIN}"
+    exit 1
+fi
+
+# The protected API environment file is the source of restored database credentials.
+# It is root-owned and mode 0640; never put its URL or password on the process command line.
+if [[ -r "${API_ENV_FILE}" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "${API_ENV_FILE}"
+    set +a
+fi
+
+if [[ -n "${DATABASE_URL:-}" ]]; then
+    DB_URL="$(
+        DATABASE_URL="${DATABASE_URL}" RESTORE_PORT="${PORT}" RESTORE_DB_NAME="${DB_NAME}" \
+        "${PYTHON_BIN}" -c '
+import os
+from sqlalchemy.engine import make_url
+
+url = make_url(os.environ["DATABASE_URL"])
+if url.drivername != "postgresql+psycopg":
+    raise SystemExit("Configured API DATABASE_URL must use postgresql+psycopg")
+restored = url.set(
+    host="127.0.0.1",
+    port=int(os.environ["RESTORE_PORT"]),
+    database=os.environ["RESTORE_DB_NAME"],
+)
+print(restored.render_as_string(hide_password=False))
+'
+    )"
+elif [[ -n "${DB_PASSWORD}" ]]; then
+    DB_PASSWORD_URLENCODED="$("${PYTHON_BIN}" -c 'from urllib.parse import quote; import sys; print(quote(sys.argv[1], safe=""))' "${DB_PASSWORD}")"
     DB_URL="postgresql+psycopg://${DB_USER}:${DB_PASSWORD_URLENCODED}@127.0.0.1:${PORT}/${DB_NAME}"
 else
-    DB_URL="postgresql+psycopg://${DB_USER}@127.0.0.1:${PORT}/${DB_NAME}"
+    err "Database credentials are missing. Configure DATABASE_URL in ${API_ENV_FILE}."
+    exit 1
 fi
 
 if [[ ! -d "${EVIDENCE_DIR}" ]]; then
@@ -240,7 +279,7 @@ if [[ ! -d "${EVIDENCE_DIR}" ]]; then
 fi
 
 log "Running automated post-restore verification suite..."
-VERIFIER_ARGS=(--database-url "${DB_URL}")
+VERIFIER_ARGS=()
 if [[ -n "${EVIDENCE_DIR}" && -d "${EVIDENCE_DIR}" ]]; then
     VERIFIER_ARGS+=(--evidence-dir "${EVIDENCE_DIR}")
 fi
@@ -248,7 +287,9 @@ for tenant_id in "${TENANT_IDS[@]}"; do
     VERIFIER_ARGS+=(--tenant-id "${tenant_id}")
 done
 
-if python3 -m app.core.restore_verifier "${VERIFIER_ARGS[@]}"; then
+export NORTHSTAR_RESTORE_DATABASE_URL="${DB_URL}"
+cd "${API_DIR}"
+if "${PYTHON_BIN}" -m app.core.restore_verifier "${VERIFIER_ARGS[@]}";
     DRILL_DURATION=$(( $(date +%s) - DRILL_STARTED_AT ))
     log "=== Disaster Recovery Drill PASSED in ${DRILL_DURATION}s (Target RTO: <3600s) ==="
     exit 0

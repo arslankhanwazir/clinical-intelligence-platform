@@ -51,6 +51,10 @@ def test_backup_scripts_safety_guards_and_disclaimers():
     assert "restore_verifier" in restore_drill
     assert "trap cleanup EXIT" in restore_drill
     assert "--recovery-target-time" in restore_drill
+    assert "NORTHSTAR_API_ENV_FILE" in restore_drill
+    assert "NORTHSTAR_RESTORE_DATABASE_URL" in restore_drill
+    assert 'cd "${API_DIR}"' in restore_drill
+    assert '"\${PYTHON_BIN}" -m app.core.restore_verifier' in restore_drill
 
 
 def test_restore_verifier_runs_cleanly_on_synthetic_database(tmp_path: Path):

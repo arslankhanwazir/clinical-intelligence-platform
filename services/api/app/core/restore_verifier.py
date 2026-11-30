@@ -17,6 +17,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -447,7 +448,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="NORTHSTAR Disaster Recovery Post-Restore Verifier"
     )
-    parser.add_argument("--database-url", required=True, help="Target isolated database URL")
+    parser.add_argument(
+        "--database-url",
+        default=os.environ.get("NORTHSTAR_RESTORE_DATABASE_URL"),
+        help="Target isolated database URL (or NORTHSTAR_RESTORE_DATABASE_URL environment variable)",
+    )
     parser.add_argument(
         "--evidence-dir", default=None, type=Path, help="Evidence storage directory"
     )
@@ -458,6 +463,8 @@ def main() -> None:
         help="Tenant ID from the authorized site registry; repeat once per tenant for PostgreSQL RLS checks",
     )
     args = parser.parse_args()
+    if not args.database_url:
+        parser.error("Provide --database-url or set NORTHSTAR_RESTORE_DATABASE_URL.")
 
     results = verify_restored_database(
         args.database_url,

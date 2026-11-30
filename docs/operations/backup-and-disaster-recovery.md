@@ -60,6 +60,8 @@ The drill restores into an isolated target cluster or temporary PostgreSQL insta
 - Target directory path must contain `drill`, `test`, or `staging`.
 
 ```bash
+# Confirm /etc/northstar/api.env contains the site's DATABASE_URL; keep it root-owned, mode 0640.
+# The drill reuses its credential but rewrites only the host/port to the isolated local cluster.
 # Obtain every tenant ID from the institution's authorized tenant registry first.
 sudo deploy/linux/backup/restore_drill.sh \
   --stanza=northstar \
