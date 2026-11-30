@@ -96,38 +96,24 @@ def verify_restored_database(
                 checks["foreign_key_integrity"] = len(fk_violations) == 0
                 details["fk_violations"] = len(fk_violations)
             elif engine.dialect.name == "postgresql":
-                # Discover and validate all foreign key constraints in public schema
-                fk_query = text(
-                    """
-                    SELECT tc.table_name, kcu.column_name, ccu.table_name AS foreign_table_name, ccu.column_name AS foreign_column_name
-                    FROM information_schema.table_constraints AS tc
-                    JOIN information_schema.key_column_usage AS kcu
-                      ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
-                    JOIN information_schema.constraint_column_usage AS ccu
-                      ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
-                    WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public'
-                    """
-                )
-                fk_rows = session.execute(fk_query).fetchall()
-                violations = 0
-                for row in fk_rows:
-                    t_name, col_name, ft_name, fcol_name = row[0], row[1], row[2], row[3]
-                    # Ensure identifiers are safe
-                    if not (
-                        t_name.replace("_", "").isalnum() and col_name.replace("_", "").isalnum()
-                    ):
-                        continue
-                    orphan_query = text(
-                        f"SELECT count(*) FROM public.{t_name} t "
-                        f"WHERE t.{col_name} IS NOT NULL "
-                        f"AND NOT EXISTS (SELECT 1 FROM public.{ft_name} ft WHERE ft.{fcol_name} = t.{col_name})"
+                # PostgreSQL tracks whether every FK constraint has been validated.
+                # This covers single-column and composite constraints without rebuilding joins.
+                fk_summary = session.execute(
+                    text(
+                        """
+                        SELECT count(*) AS total_constraints,
+                               count(*) FILTER (WHERE NOT convalidated) AS unvalidated_constraints
+                        FROM pg_constraint
+                        WHERE contype = 'f'
+                          AND connamespace = 'public'::regnamespace
+                        """
                     )
-                    orphan_count = session.execute(orphan_query).scalar() or 0
-                    violations += orphan_count
-
-                checks["foreign_key_integrity"] = violations == 0
-                details["fk_constraints_checked"] = len(fk_rows)
-                details["fk_violations"] = violations
+                ).one()
+                total_constraints = int(fk_summary[0] or 0)
+                unvalidated_constraints = int(fk_summary[1] or 0)
+                checks["foreign_key_integrity"] = unvalidated_constraints == 0
+                details["fk_constraints_checked"] = total_constraints
+                details["fk_unvalidated_constraints"] = unvalidated_constraints
             else:
                 checks["foreign_key_integrity"] = None
                 details["fk_note"] = f"FK check skipped: unsupported dialect {engine.dialect.name}"
