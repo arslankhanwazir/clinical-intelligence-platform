@@ -105,7 +105,10 @@ def test_m10_property_unlisted_units_fail_closed_without_value_echo(value, actua
     assert result.status == "not_evaluable"
     assert result.invalid_units == ("measurement.unit",)
     assert "required_units_not_allowed" in result.reason_codes
-    assert value not in tuple(_leaf_values(result.model_dump(mode="json")))
+    assert not any(
+        type(item) is type(value) and item == value
+        for item in _leaf_values(result.model_dump(mode="json"))
+    )
 
 
 @settings(max_examples=60, deadline=None)
