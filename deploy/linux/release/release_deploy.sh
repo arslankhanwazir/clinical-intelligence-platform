@@ -132,10 +132,16 @@ else
 import json, sys, time
 with open('${BACKUP_STATUS_FILE}', 'r', encoding='utf-8') as f:
     st = json.load(f)
-if st.get('status') == 'success':
-    completed = st.get('completed_at') or st.get('timestamp') or 0
-    if time.time() - completed <= 86400:
-        sys.exit(0)
+completed = st.get('completed_at')
+if (
+    st.get('status') == 'success'
+    and st.get('stanza') == 'northstar'
+    and st.get('type') in ('full', 'diff', 'incr')
+    and isinstance(completed, (int, float))
+    and not isinstance(completed, bool)
+    and 0 <= time.time() - float(completed) <= 86400
+):
+    sys.exit(0)
 sys.exit(1)
 " >/dev/null 2>&1; then
             BACKUP_FOUND=true
@@ -160,15 +166,6 @@ sys.exit(1)
 " >/dev/null 2>&1; then
             BACKUP_FOUND=true
             log "Verified recent pgBackRest backup completed within 24 hours."
-        fi
-    fi
-
-    # 3. Fallback: check backup repository files
-    if [[ "${BACKUP_FOUND}" != "true" && -d "${BACKUP_REPO}" ]]; then
-        RECENT_COUNT=$(find "${BACKUP_REPO}" -type f -mtime -1 | wc -l || true)
-        if [[ "${RECENT_COUNT}" -gt 0 ]]; then
-            BACKUP_FOUND=true
-            log "Found ${RECENT_COUNT} backup file(s) created in the last 24 hours in ${BACKUP_REPO}."
         fi
     fi
 
@@ -197,16 +194,28 @@ fi
 # 4. Apply Database Schema Migrations
 # ------------------------------------------------------------------------------
 MIGRATIONS_DIR="${TARGET_DIR}/services/api/alembic"
-if [[ -d "${MIGRATIONS_DIR}" ]]; then
-    log "Applying database migrations (alembic upgrade head)..."
-    API_VENV="${TARGET_DIR}/services/api/.venv/bin/activate"
-    if [[ -f "${API_VENV}" ]]; then
-        su -s /bin/bash northstar-api -c "source ${API_VENV} && cd ${TARGET_DIR}/services/api && alembic upgrade head"
-    elif command -v alembic >/dev/null 2>&1; then
-        su -s /bin/bash northstar-api -c "cd ${TARGET_DIR}/services/api && alembic upgrade head"
-    else
-        log "Alembic executable not found in release venv; skipping migration execution."
+API_DIR="${TARGET_DIR}/services/api"
+API_VENV="${API_DIR}/.venv/bin/activate"
+
+if [[ ! -d "${MIGRATIONS_DIR}" || ! -f "${API_DIR}/alembic.ini" ]]; then
+    err "Required Alembic migration directory or alembic.ini is missing from the release. Deployment aborted."
+    exit 1
+fi
+
+log "Applying database migrations (alembic upgrade head)..."
+if [[ -f "${API_VENV}" ]]; then
+    if ! su -s /bin/bash northstar-api -c "source ${API_VENV} && cd ${API_DIR} && alembic upgrade head"; then
+        err "Alembic migration failed. Deployment aborted before switching the active release."
+        exit 1
     fi
+elif command -v alembic >/dev/null 2>&1; then
+    if ! su -s /bin/bash northstar-api -c "cd ${API_DIR} && alembic upgrade head"; then
+        err "Alembic migration failed. Deployment aborted before switching the active release."
+        exit 1
+    fi
+else
+    err "Alembic executable is unavailable. Refusing to skip required database migrations."
+    exit 1
 fi
 
 # ------------------------------------------------------------------------------
