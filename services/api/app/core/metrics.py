@@ -12,7 +12,11 @@ _lock = threading.Lock()
 # Thread-safe in-memory metrics collectors (low-cardinality technical labels only)
 # Strictly forbidden in labels: patient_id, mrn, clinician, prompt, clinical values
 _request_counts: dict[tuple[str, str, str], int] = defaultdict(int)
-_request_durations: dict[tuple[str, str], list[float]] = defaultdict(list)
+_request_duration_buckets: dict[tuple[str, str], list[int]] = defaultdict(
+    lambda: [0] * len(_LATENCY_BUCKETS)
+)
+_request_duration_sums: dict[tuple[str, str], float] = defaultdict(float)
+_request_duration_counts: dict[tuple[str, str], int] = defaultdict(int)
 _db_reachability: int = -1  # -1 = unverified, 1 = connected, 0 = unreachable
 _backup_status: dict[str, int] = {"northstar": -1}  # -1 = unverified, 1 = success, 0 = failed
 _audit_chain_valid: int = -1  # -1 = unverified, 1 = valid, 0 = tampered
@@ -27,13 +31,17 @@ def record_http_request(method: str, route: str, status_code: int, duration_seco
     safe_status = str(status_code)
     safe_method = method.upper()
 
+    duration = max(0.0, float(duration_seconds))
+    route_key = (safe_method, safe_route)
+
     with _lock:
         _request_counts[(safe_method, safe_route, safe_status)] += 1
-        durations = _request_durations[(safe_method, safe_route)]
-        durations.append(duration_seconds)
-        # Keep last 500 samples for basic stats
-        if len(durations) > 500:
-            del durations[0:100]
+        bucket_counts = _request_duration_buckets[route_key]
+        for index, bound in enumerate(_LATENCY_BUCKETS):
+            if duration <= bound:
+                bucket_counts[index] += 1
+        _request_duration_sums[route_key] += duration
+        _request_duration_counts[route_key] += 1
 
 
 def set_db_reachability(reachable: bool) -> None:
@@ -95,24 +103,21 @@ def generate_prometheus_metrics() -> str:
                 f'northstar_http_requests_total{{method="{method}",route="{route}",status="{status}"}} {count}'
             )
 
-        if _request_durations:
+        if _request_duration_counts:
             lines.extend(
                 [
                     "# HELP northstar_http_request_duration_seconds HTTP request duration in seconds.",
                     "# TYPE northstar_http_request_duration_seconds histogram",
                 ]
             )
-            for (method, route), durations in sorted(_request_durations.items()):
-                if not durations:
-                    continue
-                sorted_d = sorted(durations)
-                count = len(sorted_d)
-                total_sum = sum(sorted_d)
+            for method_route, bucket_counts in sorted(_request_duration_buckets.items()):
+                method, route = method_route
+                count = _request_duration_counts[method_route]
+                total_sum = _request_duration_sums[method_route]
 
-                for bound in _LATENCY_BUCKETS:
-                    b_count = sum(1 for d in sorted_d if d <= bound)
+                for bound, bucket_count in zip(_LATENCY_BUCKETS, bucket_counts, strict=True):
                     lines.append(
-                        f'northstar_http_request_duration_seconds_bucket{{method="{method}",route="{route}",le="{bound}"}} {b_count}'
+                        f'northstar_http_request_duration_seconds_bucket{{method="{method}",route="{route}",le="{bound}"}} {bucket_count}'
                     )
                 lines.append(
                     f'northstar_http_request_duration_seconds_bucket{{method="{method}",route="{route}",le="+Inf"}} {count}'
