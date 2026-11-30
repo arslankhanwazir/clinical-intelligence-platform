@@ -24,7 +24,6 @@ _backup_status: dict[str, int] = {"northstar": -1}  # -1 = unverified, 1 = succe
 _audit_chain_valid: int = -1  # -1 = unverified, 1 = valid, 0 = tampered
 
 
-
 def record_http_request(method: str, route: str, status_code: int, duration_seconds: float) -> None:
     """Record an HTTP request metric with low-cardinality route template labels."""
     # Ensure route is a generic template, not containing IDs

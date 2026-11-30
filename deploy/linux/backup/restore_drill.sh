@@ -249,7 +249,7 @@ fi
 
 if [[ -n "${DATABASE_URL:-}" ]]; then
     DB_URL="$(
-        DATABASE_URL="${DATABASE_URL}" RESTORE_PORT="${PORT}" RESTORE_DB_NAME="${DB_NAME}" \
+        DATABASE_URL="${DATABASE_URL}" RESTORE_PORT="${PORT}" \
         "${PYTHON_BIN}" -c '
 import os
 from sqlalchemy.engine import make_url
@@ -260,7 +260,6 @@ if url.drivername != "postgresql+psycopg":
 restored = url.set(
     host="127.0.0.1",
     port=int(os.environ["RESTORE_PORT"]),
-    database=os.environ["RESTORE_DB_NAME"],
 )
 print(restored.render_as_string(hide_password=False))
 '
@@ -289,7 +288,7 @@ done
 
 export NORTHSTAR_RESTORE_DATABASE_URL="${DB_URL}"
 cd "${API_DIR}"
-if "${PYTHON_BIN}" -m app.core.restore_verifier "${VERIFIER_ARGS[@]}";
+if "${PYTHON_BIN}" -m app.core.restore_verifier "${VERIFIER_ARGS[@]}"; then
     DRILL_DURATION=$(( $(date +%s) - DRILL_STARTED_AT ))
     log "=== Disaster Recovery Drill PASSED in ${DRILL_DURATION}s (Target RTO: <3600s) ==="
     exit 0
