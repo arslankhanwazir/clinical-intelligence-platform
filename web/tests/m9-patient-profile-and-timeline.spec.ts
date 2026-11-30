@@ -62,6 +62,7 @@ test.describe("M9 Patient Directory, Profile & Timeline", () => {
 
   test("accessibility check on Patient Directory", async ({ page }) => {
     await page.goto("/patients");
+    await expect(page.getByRole("heading", { level: 1, name: "Patients" })).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page })
       .disableRules(["color-contrast"])
       .analyze();
