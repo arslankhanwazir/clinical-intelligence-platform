@@ -185,7 +185,8 @@ if [[ "${SKIP_PGBACKREST_RESTORE}" != "true" ]]; then
     RESTORE_CMD[0]="${PGBACKREST_BIN}"
     RESTORE_CMD_ESCAPED=""
     printf -v RESTORE_CMD_ESCAPED '%q ' "${RESTORE_CMD[@]}"
-    su -s /bin/bash postgres -c "${RESTORE_CMD_ESCAPED}"
+    RESTORE_WRAPPER="set -euo pipefail; set -a; source /etc/northstar/backup.env; set +a; if [[ -z \"\${PGBACKREST_REPO1_CIPHER_PASS:-}\" || \"\${PGBACKREST_REPO1_CIPHER_PASS}\" == REPLACE_* ]]; then echo 'ERROR: pgBackRest encryption passphrase is not configured.' >&2; exit 1; fi; exec ${RESTORE_CMD_ESCAPED}"
+    su -s /bin/bash postgres -c "${RESTORE_WRAPPER}"
     log "pgBackRest physical block restore and WAL preparation completed."
 
     # --------------------------------------------------------------------------
