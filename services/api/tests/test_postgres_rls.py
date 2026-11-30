@@ -1,9 +1,15 @@
+import hashlib
+import json
 import pytest
 from datetime import date
 from uuid import uuid4
 
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy import delete, select, text, update
+
+from app.core.restore_verifier import verify_restored_database
+from app.db.audit import append_audit_event
+from app.db.session import engine
 
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
@@ -142,6 +148,53 @@ def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id)
         assert visible == [tenant_id]
     finally:
         scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL restore verifier RLS integration test"
+)
+def test_restore_verifier_uses_explicit_tenant_scopes_with_restricted_role(
+    tenant_id, other_tenant_id, tmp_path
+):
+    # Seed a real synthetic audit row for each tenant using the test-only admin session.
+    admin = admin_session()
+    try:
+        for current_tenant, suffix in ((tenant_id, "one"), (other_tenant_id, "two")):
+            append_audit_event(
+                admin,
+                tenant_id=current_tenant,
+                actor_sub="northstar-restore-verifier-test",
+                action="restore_verifier_fixture",
+                resource_type="synthetic_test",
+                resource_id=suffix,
+                outcome="success",
+                correlation_id=str(uuid4()),
+            )
+        admin.commit()
+    finally:
+        admin.close()
+
+    evidence_bytes = b"%PDF-1.4 synthetic restore verifier fixture"
+    evidence_file = tmp_path / "synthetic-evidence.pdf"
+    evidence_file.write_bytes(evidence_bytes)
+    digest = hashlib.sha256(evidence_bytes).hexdigest()
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"checksums": {"synthetic-evidence.pdf": digest}}),
+        encoding="utf-8",
+    )
+
+    result = verify_restored_database(
+        str(engine.url),
+        evidence_dir=tmp_path,
+        tenant_ids=[tenant_id, other_tenant_id],
+    )
+
+    assert result["status"] == "passed"
+    assert result["checks"]["database_connection"] is True
+    assert result["checks"]["tenant_records_exist"] is True
+    assert result["checks"]["tenant_isolation_enforced"] is True
+    assert result["checks"]["audit_hash_chain_valid"] is True
+    assert result["checks"]["evidence_manifest_digest_match"] is True
 
 
 def _seed_complete_m5_context(db, tenant_id: str, suffix: str):
