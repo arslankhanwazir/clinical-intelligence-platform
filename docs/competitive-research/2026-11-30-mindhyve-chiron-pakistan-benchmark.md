@@ -9,14 +9,15 @@
 
 MindHYVE positions ChironAI as an agentic healthcare operating system, not merely a medical chatbot. Its public architecture describes four layers: an operating system, named digital employees, a compound-reasoning model layer and a model/data substrate. It says its Eve-Healthcare composition uses five cooperating models: a routing classifier, a clinical reasoner and three frontier-model slots; its clinical reasoning corpus is described as a proprietary synthetic dataset. These are vendor descriptions, not independently inspected architecture or performance results.
 
-ChironAI's public CDS workflow is important because its product demonstration is not a static brochure:
+ChironAI's public CDS and "How it works" pages communicate a more operational encounter experience than a static dashboard:
 
 - A clinician gives an encounter command.
-- Chiron constructs and displays a plan.
-- Named workflow tools are shown as they run, including chart-record retrieval, lab search and medication-interaction checks.
-- The product displays a live reasoning/workflow state.
-- It prepares assessment/plan/documentation drafts for physician review and attestation.
-- The product page states that demonstration screens use synthetic data.
+- Chiron constructs and displays a staged plan.
+- Named workflow tools are shown in the encounter sequence, including `read_record()`, `search_labs()` and `drug_interactions()`.
+- A draft assessment/plan is staged for physician review and attestation.
+- The pages describe the underlying product posture as visible tool calls and a clinician-attestation gate.
+
+**Important evidence qualification:** The public "How it works" page explicitly labels the showcased case synthetic and the displayed reasoning as generated for UI demonstration; it calls the sequence illustrative/representative of product UI and says the tool-call posture reflects the real product. Therefore we should not claim the public website itself proves a live production clinical inference. The lesson is the workflow design and transparency, not that every animation is a live model call. Chiron's CDS page also says synthetic demonstration data throughout.
 
 Its documentation page emphasizes statement-level source lineage: a statement in the generated note links to the underlying chart field, value and date. It says the clinician edits, attests and signs the note before it enters the chart. The product material also emphasizes multiple locales and a cryptographically signed document.
 
@@ -111,6 +112,7 @@ The milestone plan explicitly says to remain synthetic-only when clinical, regul
 - MindHYVE overview and architecture: https://mindhyve.ai/
 - MindHYVE Eve-Healthcare model description: https://mindhyve.ai/technology/eve-healthcare/
 - ChironAI CDS workflow and product claims: https://chirongrid.ai/cds/
+- ChironAI public encounter walkthrough and explicit demo qualification: https://www.chirongrid.ai/how-it-works/
 - ChironAI documentation and statement-level provenance: https://chirongrid.ai/cds/documentation/
 - ChironAI capabilities: https://chirongrid.ai/cds/capabilities/
 - ChironAI security and audit disclosures: https://chirongrid.ai/trust/security/
