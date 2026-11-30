@@ -38,14 +38,14 @@ All 11 clinical workspace interfaces across 12 application routes are fully impl
     - Citation cards linked to retrieved demonstration sources with page/section numbers and excerpt previews.
     - Document hash verification modal inspecting source metadata, document SHA-256, and chunk hashes.
     - Honest Output Verification display showing simulated fixture status, not false "100% Grounded" claims.
-- [x] **Review Queue (`/reviews`, `/review-queue`)**:
+- [x] **Review Queue (`/review-queue`)**:
   - Dynamic metric counters for queue items, filterable by workflow state and priority.
   - Prominent governance banner: automated sign-offs and bulk approvals are strictly disabled. Single-case clinician review required.
-- [x] **Evidence Library (`/evidence`, `/evidence-library`)**:
+- [x] **Evidence Library (`/evidence-library`)**:
   - Catalog of synthetic demonstration sources with jurisdiction filters and metadata search.
   - Prominent banner: all items are demonstration fixtures, not active clinician-approved medical guidelines.
   - Document hash inspector and demonstration schema diff modal (illustrating structural metadata differences without fake clinical text diffs).
-- [x] **Rule Packs Workspace (`/rules`, `/rule-packs`)**:
+- [x] **Rule Packs Workspace (`/rule-packs`)**:
   - Candidate rule packs browser displaying manifests, parameters, and multi-clinician approval lifecycle states.
   - Explicit safety banner: clinical rule execution is strictly blocked pending qualified clinician review and formal approval.
   - Candidate rule kernel specification modal displaying non-executable architecture interface contract (`CandidateRuleKernel`), with 18 test fixtures identified as software test fixtures only.
@@ -56,7 +56,7 @@ All 11 clinical workspace interfaces across 12 application routes are fully impl
 - [x] **Evaluation Console (`/evaluation`)**:
   - Transparent benchmark status banner: formal clinical evaluation not yet performed; planned for M10.
   - Displays registered candidate test cases (`SYNTH-CASE-001` through `005`), intended decisions, and planned verifier gates without fabricated clinical accuracy percentages.
-- [x] **Audit & Security Explorer (`/audit`, `/audit-security`)**:
+- [x] **Audit & Security Explorer (`/audit-security`)**:
   - Chronological audit ledger with verifiable simulated client-side hash chains.
   - Interactive PHI masking toggle (masked vs full demo identifier view).
   - Explicit banner: audit events are demonstration fixtures; client-side verification is a test tool, not proof of database immutability.

@@ -38,7 +38,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.getByRole("button", { name: /Close details/i }).click();
   });
 
-  test("Rule Packs workspace shows deterministic threshold spec and boundary exclusions", async ({ page }) => {
+  test("Rule Packs workspace shows candidate rule kernel specification and blocked execution notice", async ({ page }) => {
     await page.goto("/rule-packs");
 
     await expect(page.getByRole("heading", { name: "Rule Packs" })).toBeVisible();
@@ -76,7 +76,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByText("Zero-Trust Credential Standard")).toBeVisible();
   });
 
-  test("Evaluation Console runs benchmark suite and tracks model/prompt/rule versions", async ({ page }) => {
+  test("Evaluation Console displays registered candidate cases and pending M10 evaluation notice", async ({ page }) => {
     await page.goto("/evaluation");
 
     await expect(page.getByRole("heading", { name: "Evaluation Console" })).toBeVisible();
@@ -102,7 +102,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByRole("button", { name: /Reveal full identifiers/i })).toBeVisible();
   });
 
-  test("Administration Workspace displays tenant hierarchy, RBAC matrix, and break-glass modal", async ({ page }) => {
+  test("Administration Workspace displays tenant hierarchy, RBAC matrix, and break-glass governance panel", async ({ page }) => {
     await page.goto("/administration");
 
     await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
