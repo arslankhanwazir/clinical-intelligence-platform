@@ -182,7 +182,7 @@ def test_restore_verifier_uses_explicit_tenant_scopes_with_restricted_role(
     )
 
     result = verify_restored_database(
-        str(engine.url),
+        engine.url.render_as_string(hide_password=False),
         evidence_dir=tmp_path,
         tenant_ids=[tenant_id, other_tenant_id],
     )
