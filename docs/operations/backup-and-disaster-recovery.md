@@ -29,8 +29,8 @@ NORTHSTAR installs dedicated systemd timers in `deploy/linux/systemd/`:
 
 | Unit | Schedule | Purpose |
 | :--- | :--- | :--- |
-| `northstar-backup-full.timer` | Sunday at 01:00 UTC | Full physical cluster backup with AES-256 encryption |
-| `northstar-backup-diff.timer` | Mon–Sat at 01:00 UTC | Differential physical backup of modified blocks |
+| `northstar-backup-full.timer` | Sunday at 02:00 UTC | Full physical cluster backup with AES-256 encryption |
+| `northstar-backup-diff.timer` | Mon–Sat at 03:00 UTC | Differential physical backup of modified blocks |
 | `northstar-backup-verify.timer` | Hourly at 15 minutes past the hour | Automated stanza/archive health verification |
 | Continuous Archiving | Real-time on WAL fill/timeout | Continuous WAL segment archiving to backup storage |
 
@@ -39,9 +39,9 @@ All backup services run under user `postgres` with `RuntimeDirectory=northstar-b
 ### B. Manual Backup Creation
 To trigger an immediate physical backup (e.g. prior to an application upgrade):
 ```bash
-sudo deploy/linux/backup/backup_create.sh full
+sudo -u postgres deploy/linux/backup/backup_create.sh full
 # or for differential:
-sudo deploy/linux/backup/backup_create.sh diff
+sudo -u postgres deploy/linux/backup/backup_create.sh diff
 ```
 The script uses file locking (`/run/northstar-backup/backup.lock`) to prevent concurrent backup runs.
 
