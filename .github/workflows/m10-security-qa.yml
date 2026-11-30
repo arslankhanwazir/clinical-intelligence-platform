@@ -169,6 +169,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run M9 responsive and axe-core regression suite
         run: npx playwright test tests/m9
+      - name: Upload Playwright failure traces and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: northstar-m10-playwright-results
+          path: web/test-results/
+          if-no-files-found: warn
+          retention-days: 30
 
   web-dependency-audit:
     name: npm dependency audit
