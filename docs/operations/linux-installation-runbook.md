@@ -57,7 +57,7 @@ sudo useradd --system --no-create-home --gid northstar-web --groups northstar --
 ├── evidence/               # Evidence document PDF repository and SHA-256 manifests
 ├── backup/                 # Dedicated physical backup repository (chown postgres:northstar 0750)
 │   ├── pgbackrest/         # Encrypted pgBackRest repository (chown postgres:postgres 0700)
-│   └── last_backup_status.json # Status file consumed by monitoring (postgres:northstar, 0640)
+│   └── last_backup_status.json # Status file consumed by monitoring (postgres:postgres, 0644)
 └── ...
 
 /run/northstar-backup/      # Systemd managed runtime lock directory (chown postgres:postgres 0755)
