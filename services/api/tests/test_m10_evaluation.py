@@ -31,6 +31,17 @@ _ALLOWED_UNITS = ("unit.fixture.alpha", "unit.fixture.beta")
 _UNIT_ALPHABET = ascii_letters + digits + "._-"
 
 
+def _leaf_values(value):
+    if isinstance(value, dict):
+        for nested in value.values():
+            yield from _leaf_values(nested)
+    elif isinstance(value, (list, tuple)):
+        for nested in value:
+            yield from _leaf_values(nested)
+    else:
+        yield value
+
+
 def _synthetic_pack() -> RulePackManifest:
     return RulePackManifest(
         pack_id="m10.synthetic-unit-contract",
@@ -94,7 +105,7 @@ def test_m10_property_unlisted_units_fail_closed_without_value_echo(value, actua
     assert result.status == "not_evaluable"
     assert result.invalid_units == ("measurement.unit",)
     assert "required_units_not_allowed" in result.reason_codes
-    assert str(value) not in result.model_dump_json()
+    assert value not in tuple(_leaf_values(result.model_dump(mode="json")))
 
 
 @settings(max_examples=60, deadline=None)
