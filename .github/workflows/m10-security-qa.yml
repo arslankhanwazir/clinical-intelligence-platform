@@ -226,6 +226,7 @@ jobs:
       - name: Run ZAP API scan against the ephemeral OpenAPI surface
         run: |
           mkdir -p "$GITHUB_WORKSPACE/artifacts/zap"
+          chmod 777 "$GITHUB_WORKSPACE/artifacts/zap"
           docker run --rm --network host \
             --volume "$GITHUB_WORKSPACE/artifacts/zap:/zap/wrk/:rw" \
             ghcr.io/zaproxy/zaproxy:2.17.1 \
