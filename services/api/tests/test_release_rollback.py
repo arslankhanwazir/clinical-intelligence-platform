@@ -26,6 +26,22 @@ class DummyHttpResponse:
         self.status_code = status
 
 
+def _write_recent_backup_status(backup_repo: Path, age_seconds: int = 300) -> None:
+    backup_repo.mkdir(parents=True, exist_ok=True)
+    status_file = backup_repo.parent / "last_backup_status.json"
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "success",
+                "stanza": "northstar",
+                "type": "full",
+                "completed_at": time.time() - age_seconds,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
 def test_validate_release_manifest_success_and_tamper(tmp_path: Path):
     release_dir = tmp_path / "release-1.0.0"
     release_dir.mkdir()
@@ -87,35 +103,39 @@ def test_pre_migration_backup_verification_via_status_file(tmp_path: Path):
     assert res["source"] == "status_file"
 
 
-def test_pre_migration_backup_verification(tmp_path: Path):
-    backup_repo = tmp_path / "backups"
+def test_pre_migration_backup_verification_rejects_unproven_files(tmp_path: Path):
+    backup_repo = tmp_path / "backups" / "pgbackrest"
 
-    # Missing repo
+    # Missing repository
     with pytest.raises(PreMigrationBackupMissingError, match="does not exist"):
         verify_pre_migration_backup(backup_repo)
 
-    backup_repo.mkdir()
+    backup_repo.mkdir(parents=True)
 
-    # Empty repo
-    with pytest.raises(PreMigrationBackupMissingError, match="No backup files found"):
+    # A recently modified arbitrary file is not evidence of a successful physical backup.
+    (backup_repo / "recent-looking.dump").write_bytes(b"not a pgBackRest backup")
+    with pytest.raises(PreMigrationBackupMissingError, match="status record"):
         verify_pre_migration_backup(backup_repo)
 
-    # Stale backup file
-    stale_file = backup_repo / "backup_2020.pgdump"
-    stale_file.write_bytes(b"stale_data")
-    old_time = time.time() - 100000  # > 24 hours ago
-    os.utime(str(stale_file), (old_time, old_time))
-
-    with pytest.raises(PreMigrationBackupMissingError, match="newer than 24 hours"):
+    status_file = backup_repo.parent / "last_backup_status.json"
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "success",
+                "stanza": "northstar",
+                "type": "full",
+                "completed_at": time.time() - 100000,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(PreMigrationBackupMissingError, match="status record"):
         verify_pre_migration_backup(backup_repo, max_age_seconds=86400)
 
-    # Fresh backup file
-    fresh_file = backup_repo / "backup_fresh.pgdump"
-    fresh_file.write_bytes(b"fresh_data")
-
+    _write_recent_backup_status(backup_repo)
     res = verify_pre_migration_backup(backup_repo, max_age_seconds=86400)
     assert res["status"] == "verified"
-    assert res["newest_backup"] == "backup_fresh.pgdump"
+    assert res["source"] == "status_file"
 
 
 def test_switch_current_symlink_atomic(tmp_path: Path):
@@ -143,7 +163,7 @@ def test_switch_current_symlink_atomic(tmp_path: Path):
 def test_deploy_release_success_pipeline(tmp_path: Path):
     backup_repo = tmp_path / "backups"
     backup_repo.mkdir()
-    (backup_repo / "backup_active.pgdump").write_bytes(b"dump")
+    _write_recent_backup_status(backup_repo)
 
     releases_dir = tmp_path / "releases"
     releases_dir.mkdir()
@@ -193,7 +213,7 @@ def test_deploy_release_success_pipeline(tmp_path: Path):
 def test_deploy_release_rollback_on_health_failure(tmp_path: Path):
     backup_repo = tmp_path / "backups"
     backup_repo.mkdir()
-    (backup_repo / "backup_active.pgdump").write_bytes(b"dump")
+    _write_recent_backup_status(backup_repo)
 
     releases_dir = tmp_path / "releases"
     releases_dir.mkdir()
@@ -302,7 +322,7 @@ def test_deploy_release_rejects_unbacked_bypass_in_production(tmp_path: Path, mo
 def test_deploy_release_reverts_symlink_on_service_restart_failure(tmp_path: Path):
     backup_repo = tmp_path / "backups"
     backup_repo.mkdir()
-    (backup_repo / "backup.dump").write_bytes(b"data")
+    _write_recent_backup_status(backup_repo)
 
     v1 = tmp_path / "v1"
     v1.mkdir()
@@ -333,7 +353,7 @@ def test_deploy_release_reverts_symlink_on_service_restart_failure(tmp_path: Pat
 def test_deploy_release_reverts_symlink_on_web_health_failure(tmp_path: Path):
     backup_repo = tmp_path / "backups"
     backup_repo.mkdir()
-    (backup_repo / "backup.dump").write_bytes(b"data")
+    _write_recent_backup_status(backup_repo)
 
     v1 = tmp_path / "v1"
     v1.mkdir()
