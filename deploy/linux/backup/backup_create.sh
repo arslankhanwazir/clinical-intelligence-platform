@@ -25,9 +25,21 @@ if ! flock -n 200; then
     exit 1
 fi
 
-if [[ -f "/etc/northstar/backup.env" ]]; then
-    # shellcheck disable=SC1091
-    source "/etc/northstar/backup.env"
+BACKUP_ENV="/etc/northstar/backup.env"
+if [[ ! -r "${BACKUP_ENV}" ]]; then
+    echo "ERROR: Required pgBackRest secret file is missing or unreadable: ${BACKUP_ENV}" >&2
+    exit 1
+fi
+
+# Export the configured encryption passphrase to pgBackRest.
+set -a
+# shellcheck disable=SC1091
+source "${BACKUP_ENV}"
+set +a
+
+if [[ -z "${PGBACKREST_REPO1_CIPHER_PASS:-}" || "${PGBACKREST_REPO1_CIPHER_PASS}" == REPLACE_* ]]; then
+    echo "ERROR: PGBACKREST_REPO1_CIPHER_PASS must be configured before backup operations." >&2
+    exit 1
 fi
 
 START_TIME=$(date +%s)
