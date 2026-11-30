@@ -28,7 +28,8 @@
 - [ ] npm audit output for the locked web dependency graph.
 - [ ] ZAP API scan report and reviewed finding register.
 - [ ] Gitleaks repository-history scan on the exact commit.
-- [ ] Frontend Playwright, axe-core, keyboard and responsive regression results.
+- [ ] Frontend regression job: TypeScript typecheck, ESLint, production build and Playwright M9 suite across desktop 1440, laptop 1024, tablet 768 and mobile 390.
+- [ ] Manual keyboard-only, screen-reader, focus-order, zoom/reflow and WCAG 2.2 AA contrast review. Existing automated axe tests explicitly disable the `color-contrast` rule, so their pass is not a full WCAG 2.2 AA result.
 
 ## External and manual acceptance gates — not represented as passed
 
