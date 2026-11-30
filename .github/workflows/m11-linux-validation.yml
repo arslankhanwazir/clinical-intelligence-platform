@@ -219,8 +219,37 @@ jobs:
       - name: Run PostgreSQL tenant and RLS security tests as restricted role
         run: python -m pytest tests/test_postgres_rls.py -v
 
+      - name: Seed one synthetic audit ledger for restricted-role verification
+        run: |
+          python - <<'PY'
+          import os
+          from uuid import uuid4
+          from sqlalchemy import create_engine
+          from sqlalchemy.orm import Session
+          from app.db.audit import append_audit_event
+          from app.db.models import Tenant
+
+          engine = create_engine(os.environ["NORTHSTAR_TEST_ADMIN_DATABASE_URL"])
+          with Session(engine) as session:
+              tenant_id = "northstar-ci-tenant"
+              if session.get(Tenant, tenant_id) is None:
+                  session.add(Tenant(id=tenant_id, name="Synthetic CI Tenant", status="active"))
+                  session.flush()
+              append_audit_event(
+                  session,
+                  tenant_id=tenant_id,
+                  actor_sub="northstar-ci",
+                  action="m11.ci.audit_verification_fixture",
+                  resource_type="ci_fixture",
+                  resource_id="m11",
+                  outcome="success",
+                  correlation_id=str(uuid4()),
+              )
+              session.commit()
+          PY
+
       - name: Run audit ledger verification CLI as restricted role
-        run: python scripts/verify_audit_chain.py
+        run: python scripts/verify_audit_chain.py --tenant-id northstar-ci-tenant
 
   standalone-web-build:
     name: Standalone Next.js production build & lint
