@@ -15,7 +15,7 @@ NORTHSTAR operates in sensitive clinical intelligence environments. In accordanc
 Logging is implemented via `services/api/app/core/logging.py` using `ZeroPHIJsonFormatter`.
 - **Safe Event Allowlist:** Format strings and caller arguments (`record.args`) are completely suppressed. The logger resolves messages against a closed allowlist of known technical event identifiers (`SAFE_EVENT_IDENTIFIERS`).
 - **Exception Sanitization:** Raw exception messages, arguments, and tracebacks are never serialized; only the exception class name (`error_type`) is recorded.
-- **NGINX Access Logging:** Configured with `northstar_safe_zero_phi` format in `deploy/linux/nginx/northstar.conf`. Emits structured JSON containing `$uri` (path only), `$request_method`, `$status`, `$request_time`, and `$http_x_request_id`. Strictly excludes `$request`, `$query_string`, `$args`, `$http_referer`, and `$http_authorization`.
+- **NGINX Access Logging:** Configured with `northstar_safe_zero_phi` format in `deploy/linux/nginx/northstar.conf`. Emits only timestamp, HTTP method, status code and request duration. It deliberately excludes the URI/path (which may contain patient IDs), client address, all client-supplied headers, referer, query strings and request bodies.
 - **Prohibited Data:** The logger automatically suppresses all patient names, dates of birth, MRNs, clinical notes, LLM prompts, model completions, tokens, and raw database query text.
 
 ### B. Low-Cardinality Metric Labels
@@ -32,12 +32,14 @@ Metric collection (`services/api/app/core/metrics.py`) strictly enforces low-car
 ### A. Liveness Probe (`/health/live`)
 - **Route:** `GET /health/live`
 - **Purpose:** Verifies that the FastAPI process is alive and accepting connections.
-- **Response:** `200 OK` with `{"status": "live"}`.
+- **Response:** `200 OK` with `{"status": "alive"}`.
 
 ### B. Readiness Probe (`/health/ready`)
 - **Route:** `GET /health/ready`
 - **Purpose:** Verifies that the application is ready to process clinical requests (database connectivity check).
-- **Security Rule:** If database connectivity fails, the endpoint returns `503 Service Unavailable` with `{"status": "unready"}`. Under no circumstances are database error messages, connection strings, or host addresses leaked in the response.
+- **Healthy Response:** `200 OK` with service status and `database: reachable`.
+- **Failure Response:** `503 Service Unavailable` with `{"detail": "Core dependency unavailable"}`.
+- **Security Rule:** Database error messages, connection strings, credentials and host addresses are never returned to the caller.
 
 ---
 
@@ -45,8 +47,8 @@ Metric collection (`services/api/app/core/metrics.py`) strictly enforces low-car
 
 ### A. Route & Access Control
 - **Endpoint:** `GET /metrics`
-- **Access Control:** Restricted strictly to loopback (`127.0.0.1`) or requests bearing the internal trusted header `X-Internal-Metrics-Key`.
-- **NGINX Enforcement:** `deploy/linux/nginx/northstar.conf` explicitly blocks public network access to `/metrics`:
+- **API Access Control:** The application accepts loopback requests or a configured internal monitoring header (`X-Internal-Monitoring`).
+- **NGINX Enforcement:** The supplied NGINX configuration restricts `/metrics` to loopback only and denies other network clients:
 ```nginx
 location = /metrics {
     allow 127.0.0.1;
@@ -59,12 +61,11 @@ location = /metrics {
 ### B. Exported Core Metrics
 | Metric | Type | Description |
 | :--- | :--- | :--- |
-| `northstar_http_requests_total` | Counter | Total HTTP requests by method, route template, and status |
-| `northstar_http_request_duration_seconds` | Histogram | Request latency distributions across endpoints |
-| `northstar_audit_events_recorded_total` | Counter | Number of tamper-evident audit ledger writes |
-| `northstar_fhir_requests_total` | Counter | Total read-only FHIR ingestion calls by resource & status |
-| `northstar_fhir_request_duration_seconds` | Histogram | Ingestion adapter network latency |
-| `northstar_db_connections_active` | Gauge | Active PostgreSQL connections in connection pool |
+| `northstar_http_requests_total` | Counter | HTTP requests by method, normalized route template and status |
+| `northstar_http_request_duration_seconds` | Histogram | Observed request duration samples by method and normalized route template |
+| `northstar_db_connected` | Gauge | Database reachability: 1 healthy, 0 failed, -1 unverified |
+| `northstar_audit_chain_valid` | Gauge | Audit-chain verification: 1 valid, 0 failed, -1 unverified |
+| `northstar_backup_last_status` | Gauge | Last recorded physical backup result: 1 success, 0 failed/stale, -1 unverified |
 
 ---
 
@@ -83,9 +84,9 @@ The following alert conditions should be configured in Prometheus Alertmanager o
 - **Action:** Inspect API journal logs (`journalctl -u northstar-api -n 100`).
 
 ### 3. Backup Failure (`NorthstarBackupStale`)
-- **Condition:** No successful backup recorded in `/var/backups/northstar` within 26 hours.
+- **Condition:** `northstar_backup_last_status` is 0 (failed/stale), or `/var/lib/northstar/backup/last_backup_status.json` has no recent successful numeric completion timestamp within 26 hours.
 - **Severity:** High (P2)
-- **Action:** Check `systemctl status northstar-backup-verify.service` and pgBackRest logs.
+- **Action:** Check `systemctl status northstar-backup-full.service northstar-backup-diff.service northstar-backup-verify.service`, inspect the status file, and review pgBackRest logs.
 
 ### 4. Audit Chain Discontinuity (`NorthstarAuditTamperAlert`)
 - **Condition:** `scripts/verify_audit_chain.py` exits with non-zero status.
