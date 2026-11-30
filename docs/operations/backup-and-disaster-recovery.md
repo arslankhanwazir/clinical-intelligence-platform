@@ -81,9 +81,8 @@ sudo deploy/linux/backup/restore_drill.sh \
 ```
 
 ### B. Automated Post-Restore Integrity Verification
-Once the database is restored and isolated instance started via `pg_ctl`, the automated Python restore verifier (`services/api/app/core/restore_verifier.py`) inspects the restored database across six critical integrity dimensions:
+Once the database is restored and isolated instance started via `pg_ctl`, the automated Python restore verifier (`services/api/app/core/restore_verifier.py`) inspects the restored database across six critical integrity dimensions.
 
-```bash
 The CLI accepts the isolated database URL from the environment. The restore drill sets this automatically; a manual invocation must use a restored evidence snapshot rather than the live evidence path:
 
 ```bash
@@ -93,7 +92,6 @@ python -m app.core.restore_verifier \
   --evidence-dir "$EVIDENCE_RESTORE_DIR" \
   --tenant-id "$TENANT_ID_1" \
   --tenant-id "$TENANT_ID_2"
-```
 ```
 
 The verifier executes and records:

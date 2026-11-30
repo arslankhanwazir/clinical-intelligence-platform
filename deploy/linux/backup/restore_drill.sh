@@ -142,6 +142,25 @@ if [[ -d "${CANONICAL_TARGET}" ]] && [[ -n "$(find "${CANONICAL_TARGET}" -mindep
     exit 2
 fi
 
+# Validate separately restored evidence directory before any restore or DB operations
+if [[ -z "${EVIDENCE_DIR}" ]]; then
+    err "--evidence-dir is required. Restore the evidence PDF store separately from pgBackRest first."
+    exit 2
+fi
+
+if [[ ! -d "${EVIDENCE_DIR}" ]]; then
+    err "Separately restored evidence directory is unavailable: ${EVIDENCE_DIR}"
+    exit 2
+fi
+
+RESTORED_EVIDENCE_DIR="$(realpath -e -- "${EVIDENCE_DIR}")"
+ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"
+if [[ "${RESTORED_EVIDENCE_DIR}" == "${ACTIVE_EVIDENCE_DIR}" ]]; then
+    err "Evidence restore path resolves to the active production evidence directory. Use a separate restored snapshot."
+    exit 2
+fi
+EVIDENCE_DIR="${RESTORED_EVIDENCE_DIR}"
+
 log "=== Starting NORTHSTAR Disaster Recovery Restore Drill ==="
 log "Stanza: ${STANZA}"
 log "Isolated Target Directory: ${CANONICAL_TARGET}"
@@ -272,28 +291,8 @@ else
     exit 1
 fi
 
-if [[ -z "${EVIDENCE_DIR}" ]]; then
-    err "--evidence-dir is required. Restore the evidence PDF store separately from pgBackRest first."
-    exit 1
-fi
-if [[ ! -d "${EVIDENCE_DIR}" ]]; then
-    err "Separately restored evidence directory is unavailable: ${EVIDENCE_DIR}"
-    exit 1
-fi
-
-RESTORED_EVIDENCE_DIR="$(realpath -e -- "${EVIDENCE_DIR}")"
-ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"
-if [[ "${RESTORED_EVIDENCE_DIR}" == "${ACTIVE_EVIDENCE_DIR}" ]]; then
-    err "Evidence restore path resolves to the active production evidence directory. Use a separate restored snapshot."
-    exit 1
-fi
-EVIDENCE_DIR="${RESTORED_EVIDENCE_DIR}"
-
-log "Running post-restore verification against isolated evidence snapshot..."
-VERIFIER_ARGS=()
-if [[ -n "${EVIDENCE_DIR}" && -d "${EVIDENCE_DIR}" ]]; then
-    VERIFIER_ARGS+=(--evidence-dir "${EVIDENCE_DIR}")
-fi
+log "Running post-restore verification against isolated evidence snapshot: ${EVIDENCE_DIR}..."
+VERIFIER_ARGS=(--evidence-dir "${EVIDENCE_DIR}")
 for tenant_id in "${TENANT_IDS[@]}"; do
     VERIFIER_ARGS+=(--tenant-id "${tenant_id}")
 done

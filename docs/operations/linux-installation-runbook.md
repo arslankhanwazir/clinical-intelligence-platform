@@ -124,7 +124,16 @@ wal_level = replica
 
 The archive command sources the passphrase for each WAL push; it does not rely on an interactive shell or a manually inherited environment.
 
-### D. Install pgBackRest configuration and initialize the stanza
+### D. Database and Role Creation
+```bash
+sudo -u postgres psql <<EOF
+CREATE DATABASE northstar_production;
+CREATE USER northstar_app WITH ENCRYPTED PASSWORD 'REPLACE_WITH_STRONG_PASSWORD';
+GRANT CONNECT ON DATABASE northstar_production TO northstar_app;
+EOF
+```
+
+### E. Install pgBackRest configuration and initialize the stanza
 
 Install the repository configuration that matches the PostgreSQL cluster and encrypted backup path:
 
@@ -137,23 +146,15 @@ sudo systemctl restart postgresql
 sudo -u postgres bash -c 'set -a; source /etc/northstar/backup.env; set +a; pgbackrest --stanza=northstar stanza-create'
 ```
 
-After the application release and backup scripts are installed, create and verify an initial full physical backup before enabling the scheduled timers:
+### F. Create Initial Baseline Physical Backup
+Before applying database migrations or deploying releases, create and verify a baseline physical backup of the cluster:
 
 ```bash
 sudo -u postgres deploy/linux/backup/backup_create.sh full
 sudo -u postgres deploy/linux/backup/backup_verify.sh
 ```
 
-Do not enable recurring backup timers until stanza creation, WAL archiving, and this first full backup have succeeded.
-
-### E. Database and Role Creation
-```bash
-sudo -u postgres psql <<EOF
-CREATE DATABASE northstar_production;
-CREATE USER northstar_app WITH ENCRYPTED PASSWORD 'REPLACE_WITH_STRONG_PASSWORD';
-GRANT CONNECT ON DATABASE northstar_production TO northstar_app;
-EOF
-```
+This initial full backup satisfies the pre-migration backup gate in `release_deploy.sh` (requiring a verified backup within 24 hours recorded in `/var/lib/northstar/backup/last_backup_status.json`). Do not enable recurring backup timers until stanza creation, WAL archiving, and this first full backup have succeeded.
 
 ---
 
@@ -166,8 +167,11 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements-dev.txt
-alembic upgrade head
 ```
+
+> [!IMPORTANT]
+> **No Manual Migrations:**
+> Do not execute `alembic upgrade head` manually. Database schema migrations must run only through `deploy/linux/release/release_deploy.sh` as part of the guarded deployment pipeline, immediately after validating the release manifest and confirming a verified pre-migration physical backup.
 
 ### B. Next.js Standalone Package
 ```bash
@@ -180,7 +184,16 @@ npm run build
 
 ---
 
-## 5. Systemd Service Deployment
+## 5. Release Deployment & Systemd Service Activation
+
+### A. Deploy Initial Release via Guarded Release Script
+Execute deployment through the production release runner. This validates artifact checksums from `manifest.json`, verifies the recent physical backup, applies database schema migrations (`alembic upgrade head`), and atomically switches `/opt/northstar/current`:
+
+```bash
+sudo /opt/northstar/releases/<version>/deploy/linux/release/release_deploy.sh <version>
+```
+
+### B. Systemd Service Deployment
 
 Copy hardened service and timer definitions:
 ```bash

@@ -92,7 +92,7 @@
 | :--- | :--- | :--- | :--- |
 | **FHIR Adapter** | `services/api/tests/test_fhir_adapter.py` | 11/11 | **PASSED** |
 | **Linux Deployment Package** | `services/api/tests/test_linux_deployment_package.py` | 5/5 | **PASSED** |
-| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 7/7 | **PASSED** |
+| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 8/8 | **PASSED** |
 | **Logging Privacy (Zero-PHI)**| `services/api/tests/test_logging_privacy.py` | 3/3 | **PASSED** (Canary regression verified) |
 | **Observability & Metrics** | `services/api/tests/test_observability.py` | 6/6 | **PASSED** |
 | **Audit Chain Verifier** | `services/api/tests/test_audit_chain_verifier.py` | 3/3 | **PASSED** |
@@ -112,7 +112,7 @@ The following items are site-specific operational gates that require deployment 
 - [ ] **Empirical Workload Sizing:** Execution of the hardware benchmark under live clinic concurrent user loads.
 - [ ] **Physical Restore Drill on Live Storage:** Execution of `restore_drill.sh` against target SAN/NAS/NVMe storage infrastructure to empirically record actual RTO/RPO metrics.
 - [ ] **Independent Evidence File-Store Backup/Restore:** Configure the institution's encrypted/versioned/off-host backup for `/var/lib/northstar/evidence`, restore a matching snapshot to a separate path, and verify every database-linked PDF digest. pgBackRest database/WAL backups do not include these files.
-- [ ] **Hospital Perimeter TLS & DNS: Binding of institutional wildcard/SAN TLS certificates and private DNS resolution to NGINX.
+- [ ] **Hospital Perimeter TLS & DNS:** Binding of institutional wildcard/SAN TLS certificates and private DNS resolution to NGINX.
 - [ ] **Live EHR FHIR Gateway Handshake:** Network authorization, mTLS configuration, and allowlisting with hospital FHIR endpoint.
 - [ ] **Clinical & Governance Board Sign-Off:** Clinical director and compliance officer sign-off on local backup retention, audit schedules, and break-glass procedures.
 

@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 from uuid import uuid4
 
+import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
@@ -57,7 +61,10 @@ def test_backup_scripts_safety_guards_and_disclaimers():
     assert 'EVIDENCE_DIR=""' in restore_drill
     assert '"--evidence-dir is required' in restore_drill
     assert 'RESTORED_EVIDENCE_DIR="$(realpath -e -- "${EVIDENCE_DIR}")"' in restore_drill
-    assert 'ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"' in restore_drill
+    assert (
+        'ACTIVE_EVIDENCE_DIR="$(realpath -m -- "${EVIDENCE_STORAGE_DIR:-/var/lib/northstar/evidence}")"'
+        in restore_drill
+    )
     assert '"${PYTHON_BIN}" -m app.core.restore_verifier' in restore_drill
 
 
@@ -217,3 +224,92 @@ def test_restore_verifier_detects_foreign_key_violations(tmp_path: Path):
     result = verify_restored_database(db_url)
     assert result["checks"]["foreign_key_integrity"] is False
     assert result["details"]["fk_violations"] > 0
+
+
+def _find_bash_executable() -> str | None:
+    if os.name == "nt":
+        git_exe = shutil.which("git")
+        if git_exe:
+            git_root = Path(git_exe).resolve().parents[1]
+            for sub in [Path("bin/bash.exe"), Path("usr/bin/bash.exe")]:
+                candidate = git_root / sub
+                if candidate.is_file():
+                    return str(candidate)
+    for c in ["bash", "sh"]:
+        found = shutil.which(c)
+        if found and "system32" not in found.lower():
+            return found
+    return None
+
+
+def test_restore_drill_evidence_guard_behaviour(tmp_path: Path):
+    bash_bin = _find_bash_executable()
+    if not bash_bin:
+        pytest.skip("Bash executable is not available in the test environment")
+
+    restore_drill_script = BACKUP_DIR / "restore_drill.sh"
+    target_drill_dir = tmp_path / "staging_restore_target"
+    active_evidence_dir = tmp_path / "active_evidence"
+    active_evidence_dir.mkdir(parents=True)
+    restored_evidence_dir = tmp_path / "restored_evidence_snapshot"
+    restored_evidence_dir.mkdir(parents=True)
+
+    base_env = os.environ.copy()
+    base_env["APP_ENV"] = "test"
+    base_env["EVIDENCE_STORAGE_DIR"] = str(active_evidence_dir.as_posix())
+
+    # 1. Missing --evidence-dir must fail before restore/DB operations
+    res_missing = subprocess.run(
+        [
+            bash_bin,
+            str(restore_drill_script.as_posix()),
+            f"--target-dir={target_drill_dir.as_posix()}",
+            "--port=5433",
+            "--skip-pgbackrest-restore",
+        ],
+        capture_output=True,
+        text=True,
+        env=base_env,
+    )
+    assert res_missing.returncode != 0
+    assert "--evidence-dir is required" in res_missing.stderr
+    assert "Starting isolated temporary PostgreSQL instance" not in res_missing.stdout
+    assert "Invoking pgBackRest" not in res_missing.stdout
+
+    # 2. Evidence path resolving to active production evidence directory must fail
+    res_active = subprocess.run(
+        [
+            bash_bin,
+            str(restore_drill_script.as_posix()),
+            f"--target-dir={target_drill_dir.as_posix()}",
+            "--port=5433",
+            f"--evidence-dir={active_evidence_dir.as_posix()}",
+            "--skip-pgbackrest-restore",
+        ],
+        capture_output=True,
+        text=True,
+        env=base_env,
+    )
+    assert res_active.returncode != 0
+    assert "resolves to the active production evidence directory" in res_active.stderr
+    assert "Starting isolated temporary PostgreSQL instance" not in res_active.stdout
+    assert "Invoking pgBackRest" not in res_active.stdout
+
+    # 3. Separate restored evidence snapshot must be accepted by the path guard
+    res_accepted = subprocess.run(
+        [
+            bash_bin,
+            str(restore_drill_script.as_posix()),
+            f"--target-dir={target_drill_dir.as_posix()}",
+            "--port=5433",
+            f"--evidence-dir={restored_evidence_dir.as_posix()}",
+            "--skip-pgbackrest-restore",
+        ],
+        capture_output=True,
+        text=True,
+        env=base_env,
+    )
+    # The evidence guard must accept the separate snapshot and proceed past Section 1:
+    assert "--evidence-dir is required" not in res_accepted.stderr
+    assert "resolves to the active production evidence directory" not in res_accepted.stderr
+    assert "Starting NORTHSTAR Disaster Recovery Restore Drill" in res_accepted.stdout

@@ -117,7 +117,7 @@ In keeping with NORTHSTAR's engineering integrity standard, this report explicit
 | :--- | :--- | :--- | :--- |
 | **FHIR Adapter** | `services/api/tests/test_fhir_adapter.py` | 11/11 | **PASSED** |
 | **Linux Deployment Package** | `services/api/tests/test_linux_deployment_package.py` | 5/5 | **PASSED** |
-| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 7/7 | **PASSED** |
+| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 8/8 | **PASSED** |
 | **Logging Privacy (Zero-PHI)**| `services/api/tests/test_logging_privacy.py` | 3/3 | **PASSED** (Canary regression verified) |
 | **Observability & Metrics** | `services/api/tests/test_observability.py` | 6/6 | **PASSED** |
 | **Audit Chain Verifier** | `services/api/tests/test_audit_chain_verifier.py` | 3/3 | **PASSED** |
