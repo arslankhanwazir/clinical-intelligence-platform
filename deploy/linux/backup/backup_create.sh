@@ -52,8 +52,8 @@ write_status() {
   "elapsed_seconds": $elapsed
 }
 EOF
-    chown postgres:northstar "$tmp_file"
-    chmod 0640 "$tmp_file"
+    chown postgres:postgres "$tmp_file"
+    chmod 0644 "$tmp_file"
     mv -f "$tmp_file" "$STATUS_FILE"
 }
 
