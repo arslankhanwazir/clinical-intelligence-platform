@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api.routes.health import readiness
 from app.core.metrics import (
+    generate_prometheus_metrics,
     record_http_request,
     set_audit_chain_validity,
     set_backup_status,
@@ -73,6 +74,46 @@ def test_metrics_endpoint_accessible_via_loopback():
     assert "alice" not in content.lower()
     assert "mira" not in content.lower()
     assert "mrn" not in content.lower()
+
+
+def test_latency_histogram_uses_cumulative_monotonic_buckets():
+    route = "/__m11_histogram_cumulative_test__"
+    record_http_request("GET", route, 200, 0.005)
+    record_http_request("GET", route, 200, 0.05)
+    record_http_request("GET", route, 200, 20.0)
+
+    first_scrape = generate_prometheus_metrics()
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="0.01"}} 1'
+        in first_scrape
+    )
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="0.025"}} 1'
+        in first_scrape
+    )
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="0.05"}} 2'
+        in first_scrape
+    )
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="+Inf"}} 3'
+        in first_scrape
+    )
+
+    # Scraping does not consume or reduce cumulative observations.
+    second_scrape = generate_prometheus_metrics()
+    assert second_scrape == first_scrape
+
+    record_http_request("GET", route, 200, 0.02)
+    third_scrape = generate_prometheus_metrics()
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="0.025"}} 2'
+        in third_scrape
+    )
+    assert (
+        f'northstar_http_request_duration_seconds_bucket{{method="GET",route="{route}",le="+Inf"}} 4'
+        in third_scrape
+    )
 
 
 def test_metrics_endpoint_forbidden_for_external_untrusted_hosts():
