@@ -50,8 +50,9 @@ sudo useradd --system --no-create-home --gid northstar-web --groups northstar --
 └── current -> releases/<v>  # Atomic symbolic link to active release
 
 /etc/northstar/
-├── api.env                 # Backend environment variables (chmod 0600 northstar-api)
-└── web.env                 # Frontend environment variables (chmod 0600 northstar-web)
+├── api.env                 # Backend environment (root:northstar-api, mode 0640)
+├── web.env                 # Frontend environment (root:northstar-web, mode 0640)
+└── backup.env              # pgBackRest encryption passphrase (root:postgres, mode 0640)
 
 /var/lib/northstar/
 ├── evidence/               # Evidence document PDF repository and SHA-256 manifests
@@ -64,18 +65,17 @@ sudo useradd --system --no-create-home --gid northstar-web --groups northstar --
 /var/log/northstar/         # Application log sinks (JSON structured, Zero-PHI)
 ```
 
-Run initialization:
+Run initialization as root (after PostgreSQL is installed so the `postgres` account exists):
 ```bash
-sudo mkdir -p /opt/northstar/releases /etc/northstar /var/lib/northstar/evidence /var/lib/northstar/backup/pgbackrest /var/log/northstar/api /var/log/northstar/web /var/log/northstar/backup /run/northstar-backup
-sudo chown -R northstar-api:northstar /var/lib/northstar/evidence /var/log/northstar/api
-sudo chown -R northstar-web:northstar /var/log/northstar/web
-sudo chown -R postgres:northstar /var/lib/northstar/backup /var/log/northstar/backup
-sudo chown -R postgres:postgres /var/lib/northstar/backup/pgbackrest /run/northstar-backup
-sudo chmod 0750 /var/lib/northstar /var/lib/northstar/backup /var/log/northstar
-sudo chmod 0700 /var/lib/northstar/backup/pgbackrest
-sudo chmod 0750 /var/log/northstar/backup
-sudo chmod 0755 /run/northstar-backup
+sudo deploy/linux/scripts/setup_linux_env.sh
 ```
+
+The script creates the directories and applies per-service ownership. Create the three environment files before enabling services:
+- `api.env`: `root:northstar-api`, mode 0640.
+- `web.env`: `root:northstar-web`, mode 0640.
+- `backup.env`: `root:postgres`, mode 0640; copy from `deploy/linux/config/backup.env.example`, replace the placeholder locally, then rerun the setup script to apply permissions.
+
+The backup status file is technical metadata only (`postgres:postgres`, mode 0644); its parent directory is group-traversable by the API's `northstar` group.
 
 ---
 
@@ -89,16 +89,32 @@ sudo apt-get update
 sudo apt-get install -y postgresql-16 postgresql-client-16 pgbackrest
 ```
 
-### B. Cluster Configuration (`/etc/postgresql/16/main/postgresql.conf`)
-Ensure continuous WAL archiving is configured for Point-in-Time Recovery (PITR):
+### B. Configure pgBackRest encryption credentials
+
+Copy the template after PostgreSQL is installed, then replace the placeholder using a secret generated on the Linux host. Do not commit the real value or paste it into chat:
+
+```bash
+sudo install -o root -g postgres -m 0640 \
+  deploy/linux/config/backup.env.example /etc/northstar/backup.env
+sudoedit /etc/northstar/backup.env
+```
+
+Generate a passphrase locally with `openssl rand -hex 32` and set it as `PGBACKREST_REPO1_CIPHER_PASS`. The setup script configures the parent directory for traversal and restricts this file to root and the PostgreSQL service group.
+
+### C. Cluster Configuration (`/etc/postgresql/16/main/postgresql.conf`)
+
+Ensure continuous WAL archiving runs with the same encryption environment used by pgBackRest:
+
 ```ini
 archive_mode = on
-archive_command = 'pgbackrest --stanza=northstar archive-push %p'
+archive_command = 'set -a; . /etc/northstar/backup.env; set +a; exec pgbackrest --stanza=northstar archive-push %p'
 max_wal_senders = 3
 wal_level = replica
 ```
 
-### C. Database and Role Creation
+The archive command sources the passphrase for each WAL push; it does not rely on an interactive shell or a manually inherited environment.
+
+### D. Database and Role Creation
 ```bash
 sudo -u postgres psql <<EOF
 CREATE DATABASE northstar_production;
