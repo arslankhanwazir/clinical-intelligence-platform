@@ -38,9 +38,7 @@ def main() -> None:
             role_privs = session.execute(
                 text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
             ).fetchone()
-            is_restricted = bool(
-                role_privs and not bool(role_privs[0]) and not bool(role_privs[1])
-            )
+            is_restricted = bool(role_privs and not bool(role_privs[0]) and not bool(role_privs[1]))
             if is_restricted:
                 report = {
                     "verified_at": datetime.now(timezone.utc).isoformat(),

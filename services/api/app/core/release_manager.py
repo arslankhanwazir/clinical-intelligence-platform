@@ -149,6 +149,7 @@ def verify_pre_migration_backup(
         "Repository files or directory modification times alone are not accepted as backup proof."
     )
 
+
 def switch_current_symlink(
     target_dir: Path,
     symlink_path: Path,

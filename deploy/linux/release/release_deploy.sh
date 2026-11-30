@@ -108,8 +108,9 @@ for rel_path, expected_hash in checksums.items():
 print('Manifest checksum verification succeeded.')
 "
         log "Release manifest checksums successfully validated."
-    elif command -v sha256sum >/dev/null 2>&1; then
-        log "Manifest present; verifying with sha256sum..."
+    else
+        err "Python 3 is required to verify release manifest checksums. Refusing deployment."
+        exit 1
     fi
 fi
 

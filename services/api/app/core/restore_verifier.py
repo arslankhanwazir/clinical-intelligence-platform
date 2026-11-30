@@ -60,7 +60,9 @@ def verify_restored_database(
     start_time = time.perf_counter()
     checks: dict[str, bool | None] = {}
     details: dict[str, Any] = {}
-    requested_tenant_ids = list(dict.fromkeys(tid.strip() for tid in (tenant_ids or []) if tid.strip()))
+    requested_tenant_ids = list(
+        dict.fromkeys(tid.strip() for tid in (tenant_ids or []) if tid.strip())
+    )
     verified_tenant_ids: list[str] = []
 
     # 1. Connection check with sanitized error reporting
@@ -153,8 +155,12 @@ def verify_restored_database(
                 role_is_restricted = bool(
                     role_privs and not bool(role_privs[0]) and not bool(role_privs[1])
                 )
-                details["connecting_role_is_superuser"] = bool(role_privs[0]) if role_privs else None
-                details["connecting_role_bypasses_rls"] = bool(role_privs[1]) if role_privs else None
+                details["connecting_role_is_superuser"] = (
+                    bool(role_privs[0]) if role_privs else None
+                )
+                details["connecting_role_bypasses_rls"] = (
+                    bool(role_privs[1]) if role_privs else None
+                )
 
                 if not role_is_restricted:
                     checks["tenant_records_exist"] = False
@@ -197,7 +203,9 @@ def verify_restored_database(
                         )
                         own_rows = (
                             session.execute(
-                                text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
+                                text(
+                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                ),
                                 {"tenant_id": visible_id},
                             ).scalar()
                             or 0
@@ -321,13 +329,17 @@ def verify_restored_database(
                                 try:
                                     document_path.relative_to(evidence_root)
                                 except ValueError:
-                                    mismatches.append("Evidence manifest path escapes evidence storage")
+                                    mismatches.append(
+                                        "Evidence manifest path escapes evidence storage"
+                                    )
                                     continue
                                 if not document_path.is_file():
                                     mismatches.append("Evidence manifest references a missing file")
                                     continue
                                 if not isinstance(expected_hash, str) or len(expected_hash) != 64:
-                                    mismatches.append("Evidence manifest contains an invalid SHA-256 digest")
+                                    mismatches.append(
+                                        "Evidence manifest contains an invalid SHA-256 digest"
+                                    )
                                     continue
                                 if calculate_sha256(document_path).lower() != expected_hash.lower():
                                     mismatches.append("Evidence manifest digest mismatch")
@@ -382,7 +394,9 @@ def verify_restored_database(
                             mismatches.append("Evidence metadata references a missing PDF")
                             continue
                         if calculate_sha256(document_path).lower() != expected_hash.lower():
-                            mismatches.append("Evidence document digest does not match stored metadata")
+                            mismatches.append(
+                                "Evidence document digest does not match stored metadata"
+                            )
                         else:
                             verified_count += 1
 

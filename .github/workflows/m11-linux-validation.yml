@@ -106,7 +106,7 @@ jobs:
           }
           EOF
           # Test nginx config syntax
-          nginx -t -c "$TMP_CONF"
+          sudo nginx -t -c "$TMP_CONF"
 
   m11-api-test-suite:
     name: M11 backend verification suite
