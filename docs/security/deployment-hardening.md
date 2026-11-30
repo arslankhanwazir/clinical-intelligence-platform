@@ -13,7 +13,7 @@ NORTHSTAR isolates application processes from the underlying host kernel using s
 ```ini
 # Process Privilege & User Isolation
 User=northstar-api
-Group=northstar
+Group=northstar-api
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 
@@ -74,7 +74,7 @@ location = /metrics {
 ## 3. Secret Management & Credential Minimization
 
 1. **Zero Hardcoded Secrets:** No secrets, passwords, private keys, or API tokens are checked into git.
-2. **Dedicated Environment Files:** Configuration is stored in `/etc/northstar/api.env` and `/etc/northstar/web.env`, owned by `root:northstar` with `chmod 0600` permissions.
+2. **Dedicated Environment Files:** Configuration is stored in `/etc/northstar/api.env` (`root:northstar-api`, mode 0640) and `/etc/northstar/web.env` (`root:northstar-web`, mode 0640). The separate backup passphrase file `/etc/northstar/backup.env` is owned by `root:postgres`, mode 0640, and readable only by root and the PostgreSQL service group.
 3. **Frontend Omission:** Client-side Next.js code never receives database connection strings, service account tokens, or internal keys.
 4. **Health Probe Safety:** Database connection failures return `503 Service Unavailable` with `{"status": "unready"}` without leaking tracebacks, usernames, or database hostnames.
 
@@ -90,9 +90,12 @@ The verifier (`services/api/app/audit/verifier.py`) operates within standard ten
 ### B. Running Verification
 ```bash
 cd /opt/northstar/current/services/api
-python scripts/verify_audit_chain.py --tenant-id tenant_demo_01
+# Obtain the tenant ID from the authorized institutional tenant registry.
+python scripts/verify_audit_chain.py --tenant-id "$TENANT_ID"
 ```
 
+A tenant-scoped database role cannot enumerate all tenant identifiers under forced RLS. Supply one authorized tenant ID per invocation; the verifier sets the transaction-local tenant context before reading that tenant's audit events.
+
 The script computes:
-$$H_i = \text{SHA256}(H_{i-1} \parallel \text{canonical\_json}(E_i))$$
-If any row was inserted, deleted, modified, or reordered out of band, the verification halts and outputs the exact discrepancy.
+$H_i = \text{SHA256}(H_{i-1} \parallel \text{canonical\_json}(E_i))$
+If any row was inserted, deleted, modified, or reordered out of band, the verification reports the chain failure.
