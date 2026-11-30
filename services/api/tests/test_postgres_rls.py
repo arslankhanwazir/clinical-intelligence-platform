@@ -9,8 +9,6 @@ from sqlalchemy import delete, select, text, update
 
 from app.core.restore_verifier import verify_restored_database
 from app.db.audit import append_audit_event
-from app.db.session import engine
-
 from app.db.models import Tenant
 from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
 from app.evidence.models import EvidenceSourceVersion, EvidenceSourceWorkflowEvent
