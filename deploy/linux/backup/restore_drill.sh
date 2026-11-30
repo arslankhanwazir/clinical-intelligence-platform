@@ -17,6 +17,7 @@ DB_USER="northstar_app"
 DB_PASSWORD="${NORTHSTAR_DB_PASSWORD:-}"
 EVIDENCE_DIR="/var/lib/northstar/evidence"
 TENANT_IDS=()
+APP_ENV="${APP_ENV:-production}"
 SKIP_PGBACKREST_RESTORE=false
 
 log() {
@@ -98,9 +99,23 @@ done
 # ------------------------------------------------------------------------------
 # 1. Critical Safety Guards: Prevent Accidental Overwrite of Production
 # ------------------------------------------------------------------------------
-# Disallow port 5432 (default production port)
+# Validate an isolated non-privileged TCP port.
+if [[ ! "${PORT}" =~ ^[0-9]+$ ]] || (( PORT < 1024 || PORT > 65535 )); then
+    err "Restore drill port must be a numeric TCP port between 1024 and 65535."
+    exit 2
+fi
 if [[ "${PORT}" == "5432" ]]; then
     err "Port 5432 is reserved for the live production cluster. Restore drill must use an isolated port (e.g. 5433)."
+    exit 2
+fi
+
+if [[ ! "${DB_NAME}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [[ ! "${DB_USER}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    err "Database name and user must contain only safe SQL identifier characters."
+    exit 2
+fi
+
+if [[ "${SKIP_PGBACKREST_RESTORE}" == "true" && "${APP_ENV}" =~ ^(production|prod)$ ]]; then
+    err "--skip-pgbackrest-restore is prohibited in production."
     exit 2
 fi
 
@@ -113,6 +128,11 @@ fi
 
 if [[ ! "${CANONICAL_TARGET}" =~ (drill|test|staging) ]]; then
     err "Target directory '${CANONICAL_TARGET}' must explicitly contain 'drill', 'test', or 'staging' in its path for safety."
+    exit 2
+fi
+
+if [[ -d "${CANONICAL_TARGET}" ]] && [[ -n "$(find "${CANONICAL_TARGET}" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    err "Restore target is not empty: ${CANONICAL_TARGET}. No files were removed; select a fresh isolated drill directory."
     exit 2
 fi
 
@@ -130,10 +150,13 @@ ISOLATED_PG_RUNNING=false
 cleanup() {
     if [[ "${ISOLATED_PG_RUNNING}" == "true" ]]; then
         log "Shutting down isolated temporary PostgreSQL instance on port ${PORT}..."
-        if command -v pg_ctl >/dev/null 2>&1; then
-            su -s /bin/bash postgres -c "pg_ctl -D '${CANONICAL_TARGET}' -m fast stop" 2>/dev/null || true
-        elif [[ -x "/usr/lib/postgresql/16/bin/pg_ctl" ]]; then
-            su -s /bin/bash postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D '${CANONICAL_TARGET}' -m fast stop" 2>/dev/null || true
+        PG_CTL_STOP_BIN="$(command -v pg_ctl || true)"
+        if [[ -z "${PG_CTL_STOP_BIN}" && -x "/usr/lib/postgresql/16/bin/pg_ctl" ]]; then
+            PG_CTL_STOP_BIN="/usr/lib/postgresql/16/bin/pg_ctl"
+        fi
+        if [[ -n "${PG_CTL_STOP_BIN}" ]]; then
+            printf -v PG_CTL_STOP_CMD '%q -D %q -m fast stop' "${PG_CTL_STOP_BIN}" "${CANONICAL_TARGET}"
+            su -s /bin/bash postgres -c "${PG_CTL_STOP_CMD}" 2>/dev/null || true
         fi
     fi
 }
@@ -153,14 +176,17 @@ if [[ "${SKIP_PGBACKREST_RESTORE}" != "true" ]]; then
         RESTORE_CMD+=(--type=time "--target=${RECOVERY_TARGET_TIME}")
     fi
 
-    # Execute restore as postgres user
-    if command -v pgbackrest >/dev/null 2>&1; then
-        su -s /bin/bash postgres -c "${RESTORE_CMD[*]}"
-        log "pgBackRest physical block restore and WAL preparation completed."
-    else
+    # Execute restore as postgres user with shell-safe argument quoting.
+    PGBACKREST_BIN="$(command -v pgbackrest || true)"
+    if [[ -z "${PGBACKREST_BIN}" ]]; then
         err "pgbackrest binary not found in PATH."
         exit 1
     fi
+    RESTORE_CMD[0]="${PGBACKREST_BIN}"
+    RESTORE_CMD_ESCAPED=""
+    printf -v RESTORE_CMD_ESCAPED '%q ' "${RESTORE_CMD[@]}"
+    su -s /bin/bash postgres -c "${RESTORE_CMD_ESCAPED}"
+    log "pgBackRest physical block restore and WAL preparation completed."
 
     # --------------------------------------------------------------------------
     # 3. Start Isolated PostgreSQL Cluster on Dedicated Non-Production Port
@@ -173,7 +199,8 @@ if [[ "${SKIP_PGBACKREST_RESTORE}" != "true" ]]; then
     fi
 
     log "Starting isolated temporary PostgreSQL instance on port ${PORT}..."
-    su -s /bin/bash postgres -c "${PG_CTL_BIN} -D '${CANONICAL_TARGET}' -o '-p ${PORT} -c listen_addresses=127.0.0.1' -w start"
+    printf -v PG_CTL_START_CMD '%q -D %q -o %q -w start' "${PG_CTL_BIN}" "${CANONICAL_TARGET}" "-p ${PORT} -c listen_addresses=127.0.0.1"
+    su -s /bin/bash postgres -c "${PG_CTL_START_CMD}"
     ISOLATED_PG_RUNNING=true
 
     # Wait for cluster readiness
@@ -199,9 +226,15 @@ fi
 # 4. Execute Automated Post-Restore Integrity Verifier
 # ------------------------------------------------------------------------------
 if [[ -n "${DB_PASSWORD}" ]]; then
-    DB_URL="postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@127.0.0.1:${PORT}/${DB_NAME}"
+    DB_PASSWORD_URLENCODED="$(python3 -c 'from urllib.parse import quote; import sys; print(quote(sys.argv[1], safe=""))' "${DB_PASSWORD}")"
+    DB_URL="postgresql+psycopg://${DB_USER}:${DB_PASSWORD_URLENCODED}@127.0.0.1:${PORT}/${DB_NAME}"
 else
     DB_URL="postgresql+psycopg://${DB_USER}@127.0.0.1:${PORT}/${DB_NAME}"
+fi
+
+if [[ ! -d "${EVIDENCE_DIR}" ]]; then
+    err "Evidence storage directory is unavailable: ${EVIDENCE_DIR}"
+    exit 1
 fi
 
 log "Running automated post-restore verification suite..."
