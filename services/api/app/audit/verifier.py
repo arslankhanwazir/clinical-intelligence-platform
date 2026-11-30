@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.audit import verify_audit_chain
@@ -28,6 +28,13 @@ def verify_tenant_audit_ledger(
     Respects PostgreSQL RLS and tenant boundaries without superuser bypass.
     Emits a content-free verification report.
     """
+    # Set the tenant context before reading the RLS-protected audit ledger.
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(
+            text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
+            {"tenant_id": tenant_id},
+        )
+
     events = session.scalars(
         select(AuditEvent)
         .where(AuditEvent.tenant_id == tenant_id)
