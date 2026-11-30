@@ -191,10 +191,12 @@ Verify service readiness without leaking database credentials:
 ```bash
 curl -i http://127.0.0.1:8000/health/ready
 ```
-Expected output:
+Expected healthy response:
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
 
-{"status":"ready"}
+{"status":"ready","service":"northstar-api","version":"1.0.0","database":"reachable"}
 ```
+
+The exact response may include the service/version fields shown above; on database failure the endpoint returns HTTP 503 with a content-free error detail.
