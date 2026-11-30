@@ -83,6 +83,9 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
 
   test("accessibility check on encounter workspace", async ({ page }) => {
     await page.goto("/encounters/SYNTH-E-104");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Follow-up Review · SYNTH-E-104" })
+    ).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page })
       .disableRules(["color-contrast"]) // evaluate core WCAG structure
       .analyze();
