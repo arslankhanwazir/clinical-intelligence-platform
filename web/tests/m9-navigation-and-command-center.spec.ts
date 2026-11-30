@@ -57,6 +57,9 @@ test.describe("M9 Command Center & Global Shell", () => {
 
   test("accessibility check on Command Center", async ({ page }) => {
     await page.goto("/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Clinical Command Center" })
+    ).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page })
       .disableRules(["color-contrast"])
       .analyze();
