@@ -70,6 +70,19 @@ def test_nginx_configuration_hardening_and_endpoints():
     assert "$http_referer" not in log_format_body
     assert "$http_authorization" not in log_format_body
     assert "$request " not in log_format_body
+    # URI path segments can themselves contain patient or encounter identifiers.
+    assert "$uri" not in log_format_body
+    assert "$remote_addr" not in log_format_body
+
+
+def test_linux_provisioning_creates_systemd_service_groups():
+    setup_script = (DEPLOY_DIR / "scripts" / "setup_linux_env.sh").read_text(encoding="utf-8")
+
+    assert "ensure_group northstar" in setup_script
+    assert "ensure_group northstar-api" in setup_script
+    assert "ensure_group northstar-web" in setup_script
+    assert "--gid northstar-api --groups northstar" in setup_script
+    assert "--gid northstar-web --groups northstar" in setup_script
 
 
 def test_production_config_templates_conform_to_security_contracts():
