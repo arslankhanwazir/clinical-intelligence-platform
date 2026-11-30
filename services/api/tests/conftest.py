@@ -1,6 +1,8 @@
 import os
 from uuid import uuid4
 
+os.environ.setdefault("API_RATE_LIMIT_REQUESTS_PER_MINUTE", "10000")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text

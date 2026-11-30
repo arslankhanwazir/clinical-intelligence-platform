@@ -137,3 +137,24 @@ The live Ollama smoke test on the Windows workstation was **not run** because th
 - **Final PR #20 branch head:** `7ca157e5dd2314bebf83b520f8162024a0ccc854`. This documentation-only commit follows code-bearing M8 merge head `ee764aa61351d79b06be3ed474667619bb1ed7d6`; it changes only the README and M6/M7 acceptance records and does not change M8 runtime code, tests or workflow configuration.
 - **API CI on the exact final branch head:** [run 46324546391](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546391) passed all jobs — SQLite 205 passed/17 skipped; PostgreSQL 16 restricted-role/RLS 222 passed; Ruff format/lint, Mypy (49 source files) and pip-audit passed.
 - **Gitleaks on the exact final branch head:** [run 46324546382](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46324546382) passed.
+
+
+## M10 Evaluation & Security QA Close-out — 30 November 2026
+
+- **Branch:** `feature/m9-clinical-workspace` (commit `c942495fe6ed245cb318dafb7a55298c70ed7a96`).
+- **Synthetic Safety Benchmark:** 8/8 scenario categories (13/13 tests) passed. Redacted benchmark report emitted to `artifacts/m10-synthetic-benchmark-report.json`.
+- **Local Ollama Adversarial Evaluation:** Evaluated on loopback `http://127.0.0.1:11434` against local `llama3.2:1b`. Direct/indirect prompt injections, rule tampering, and unauthorized tool calls successfully prevented; rigorous scoring recorded in `artifacts/m10-ollama-adversarial-report.json`.
+- **Security Audits:** Semgrep (0 findings), Trivy filesystem/dependency scan (0 vulnerabilities), CycloneDX 1.7 SBOM (101 components), and ZAP OpenAPI scan cleanly passed.
+- **Frontend Contrast & Visual Blueprint:** Sticky topbar converted to high-contrast solid surface without blur (`globals.css`); AxeBuilder WCAG 2.2 AA accessibility checks passed with `color-contrast` enabled across 84/84 tests.
+
+
+## M11 Deployment Hardening, Recovery & Operational Readiness — 30 November 2026
+
+- **Branch:** `feature/m11-deployment-hardening`.
+- **Linux Single-Site Deployment (`deploy/linux/`):** Hardened systemd sandboxing (`ProtectSystem=strict`, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`, unprivileged users `northstar-api` and `northstar-web`), NGINX reverse-proxy with TLS 1.2/1.3, HSTS, security headers, and blocked `/metrics`.
+- **Next.js Standalone Build:** Standalone compilation (`output: "standalone"`) generating production `.next/standalone/server.js`.
+- **Production Backup & Disaster Recovery:** pgBackRest physical backup configuration with AES-256 encryption, continuous WAL archiving for Point-in-Time Recovery (PITR), automated timers, and restore drill runner (`restore_drill.sh`). Post-restore integrity runner (`restore_verifier.py`) confirms DB connectivity, schema head, foreign keys, tenant isolation, and cryptographic SHA-256 audit hash-chain continuity.
+- **Zero-PHI Observability:** Technical allowlist JSON logging formatter (`ZeroPHIJsonFormatter`) suppressing all patient, clinical narrative, prompt, token, and raw SQL data; low-cardinality Prometheus metrics with sanitized route templates (`/api/v1/patients/{id}`); safe content-free `/health/ready` probe.
+- **Controlled Read-Only FHIR R4 Adapter:** Ingestion adapter supporting 8 core clinical resources with base URL allowlisting, HTTPS enforcement, 15-second timeouts, 2 MB size limits, cryptographic provenance tagging, and Zero EHR write-back.
+- **Release Deployment & Automated Rollback:** Atomic symlink switching (`/opt/northstar/current -> /opt/northstar/releases/<version>`), pre-migration backup gate, and automated symlink rollback on failed health check with zero automated schema downgrade.
+- **M11 Linux CI:** GitHub Actions workflow `.github/workflows/m11-linux-validation.yml` testing shell syntax, systemd units, NGINX config, PostgreSQL 16 RLS, Python suites, and Next.js standalone build.

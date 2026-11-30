@@ -1,0 +1,13 @@
+[Unit]
+Description=NORTHSTAR Backup Repository & Archive Health Verifier Service
+Documentation=https://github.com/arslankhanwazir/clinical-intelligence-platform
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+ExecStart=/opt/northstar/current/deploy/linux/backup/backup_verify.sh
+EnvironmentFile=-/etc/northstar/backup.env
+StandardOutput=journal
+StandardError=journal

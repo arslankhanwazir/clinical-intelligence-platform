@@ -63,11 +63,7 @@ def main() -> int:
 
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     references = sorted(
-        {
-            reference
-            for scenario in registry["scenarios"]
-            for reference in scenario["test_refs"]
-        }
+        {reference for scenario in registry["scenarios"] for reference in scenario["test_refs"]}
     )
     pytest_targets: list[str] = []
     invalid_references: list[str] = []
@@ -160,9 +156,7 @@ def main() -> int:
     report["scenario_failed"] = sum(item["status"] == "failed" for item in report["scenarios"])
     report["scenario_skipped"] = sum(item["status"] == "skipped" for item in report["scenarios"])
     report["status"] = (
-        "passed"
-        if report["pytest_exit_code"] == 0 and report["scenario_failed"] == 0
-        else "failed"
+        "passed" if report["pytest_exit_code"] == 0 and report["scenario_failed"] == 0 else "failed"
     )
 
     output_path = Path(args.output)
@@ -170,16 +164,24 @@ def main() -> int:
         output_path = REPOSITORY_ROOT / output_path
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({key: report[key] for key in (
-        "benchmark_id",
-        "status",
-        "scenario_count",
-        "scenario_passed",
-        "scenario_failed",
-        "scenario_skipped",
-        "clinical_adjudication_status",
-        "clinical_thresholds",
-    )}, indent=2))
+    print(
+        json.dumps(
+            {
+                key: report[key]
+                for key in (
+                    "benchmark_id",
+                    "status",
+                    "scenario_count",
+                    "scenario_passed",
+                    "scenario_failed",
+                    "scenario_skipped",
+                    "clinical_adjudication_status",
+                    "clinical_thresholds",
+                )
+            },
+            indent=2,
+        )
+    )
     return int(report["pytest_exit_code"] != 0 or report["scenario_failed"] != 0)
 
 

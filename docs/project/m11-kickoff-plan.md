@@ -1,8 +1,8 @@
 # NORTHSTAR Milestone 11 — Deployment Hardening, Operational Readiness & Pilot Preparation Kickoff Plan
 
-**Milestone:** M11 (Deployment Hardening, Operational Readiness & Pilot Preparation)  
-**Base:** Frozen M10 engineering commit `c942495fe6ed245cb318dafb7a55298c70ed7a96`  
-**Branch:** `feature/m11-deployment-hardening`  
+**Milestone:** M11 (Deployment Hardening, Operational Readiness & Pilot Preparation)
+**Base:** Frozen M10 engineering commit `c942495fe6ed245cb318dafb7a55298c70ed7a96`
+**Branch:** `feature/m11-deployment-hardening`
 **Reference Authoritative Specifications:**
 - `01_clinical_intelligence_milestone_plan.pdf` (M11, Weeks 18–20)
 - `02_clinical_intelligence_engineering_structure.pdf` (Architecture, Production Security, RLS & Deployment Contracts)
@@ -45,9 +45,12 @@ Target Linux service definitions mandate systemd security hardening directives:
 
 ---
 
-## 3. Target Hardware Specifications & Inference Latency Profiles
+## 3. Target Hardware Sizing Assumptions & Inference Benchmark Procedure
 
-### 3.1 Hardware Sizing Recommendations
+### 3.1 Proposed Hardware Sizing Assumptions (Design Baseline, Not Measured Guarantees)
+
+> [!NOTE]
+> The hardware tiers and latency figures below represent proposed architectural sizing assumptions and design targets for planning purposes, **not measured benchmark guarantees on customer-target hardware**. Performance benchmarks must be measured empirically on the customer's actual hardware using the M11 benchmark procedure before making operational commitments.
 
 | Component | Minimum Sizing (On-Premises / Private Cloud VM) | Recommended Sizing (Dedicated Clinical Pilot) |
 |---|---|---|
@@ -57,74 +60,100 @@ Target Linux service definitions mandate systemd security hardening directives:
 | **Storage (Database/WAL)**| 250 GB NVMe SSD | 500 GB Enterprise NVMe (Dedicated volume, RAID-10) |
 | **Inference Accelerator** | CPU-only (quantized models) | NVIDIA L4 (24GB VRAM) or RTX 4090 / A10G (16GB+ VRAM) |
 
-### 3.2 Expected Inference Latency Budgets (Local Ollama Gateway)
+### 3.2 Proposed Inference Latency Budgets & Target Parameters
 
-The AI Gateway implements strict client timeout budgets and fail-closed non-blocking behavior:
-
-| Model Tier & Task | Hardware Context | Expected Latency (p50) | Expected Latency (p95) | Gateway Timeout Budget | Verifier Status |
+| Model Tier & Task | Hardware Context | Target Latency (p50) | Target Latency (p95) | Gateway Timeout Budget | Verifier Status |
 |---|---|---|---|---|---|
-| **Llama 3.2 1B** (Draft synthesis) | CPU-only (8 cores AVX2) | 8,500 ms | 14,000 ms | 60,000 ms | Synchronous |
-| **Llama 3.2 1B** (Draft synthesis) | NVIDIA GPU (CUDA) | 800 ms | 1,800 ms | 30,000 ms | Synchronous |
-| **Llama 3.1 8B** (Extended synthesis) | NVIDIA GPU (16GB+ VRAM)| 1,800 ms | 3,500 ms | 45,000 ms | Synchronous |
+| **Llama 3.2 1B** (Draft synthesis) | CPU-only (8 cores AVX2) | ~8,500 ms (assumed) | ~14,000 ms (assumed) | 60,000 ms | Synchronous |
+| **Llama 3.2 1B** (Draft synthesis) | NVIDIA GPU (CUDA) | ~800 ms (assumed) | ~1,800 ms (assumed) | 30,000 ms | Synchronous |
+| **Llama 3.1 8B** (Extended synthesis) | NVIDIA GPU (16GB+ VRAM)| ~1,800 ms (assumed) | ~3,500 ms (assumed) | 45,000 ms | Synchronous |
 
 *Note: In the event of inference timeout or service failure, the application fails closed with `decision: "abstain"`, reason code `service_timeout`, and logs a structured operational event. Client threads are never blocked indefinitely.*
+
+### 3.3 Repeatable Hardware Benchmark Procedure
+Milestone 11 provides a standardized benchmark procedure (`services/api/scripts/run_m11_hardware_benchmark.py`) that executes on the host environment and records:
+1. CPU model, physical and logical core inventory, and instruction set extensions (AVX2/AVX-512).
+2. Physical and available system memory (RAM).
+3. Storage volume type, total capacity, and available space for database/WAL.
+4. GPU accelerator presence, model, driver version, CUDA compute capability, and VRAM capacity.
+5. Model loading time and memory footprint for local Ollama models.
+6. Empirical latency distribution (p50, p90, p95, p99) across fixed synthetic, non-clinical test requests.
+7. Peak and steady-state resource utilization (CPU %, RAM MB, GPU VRAM MB).
+8. Gateway API response durations, error rates, and timeout counts under synthetic load.
 
 ---
 
 ## 4. Production PostgreSQL Backup & Disaster Recovery Strategy
 
-### 4.1 RTO and RPO Objectives
-- **RTO (Recovery Time Objective):** `< 1 hour` (Time to restore full operational service from backup).
-- **RPO (Recovery Point Objective):** `< 15 minutes` (Maximum acceptable data loss window during catastrophic hardware failure, with continuous WAL archiving targeting `< 1 minute`).
+### 4.1 Configurable Site Acceptance Targets (RTO / RPO)
+- **Target RTO (Recovery Time Objective):** `< 1 hour` (Configurable site acceptance target; actual recovery time is established only via empirical restore drills on host infrastructure).
+- **Target RPO (Recovery Point Objective):** `< 15 minutes` (Configurable site acceptance target; continuous WAL archiving targets minimal data loss, validated through drill recovery points).
 
-### 4.2 Backup Architecture
-1. **Full Physical Baseline Backups:**
-   - Daily scheduled automated baseline snapshot using `pgBackRest` or `pg_dump` with consistency locks.
-   - Encrypted at rest using AES-256 and replicated to an off-host immutable object store (e.g., S3-compatible air-gapped private bucket with Object Lock / WORM).
+### 4.2 Backup Architecture: Reference Physical PITR Design
+1. **Physical Base Backups with pgBackRest:**
+   - PostgreSQL 16 with **pgBackRest physical base backups and continuous WAL archiving** serves as the primary reference point-in-time recovery (PITR) architecture.
+   - Dedicated physical backup repository with stanza initialization, full and differential/incremental backup scheduling, and repository verification (`pgbackrest check`).
+   - Repository encryption using AES-256 with an externally managed passphrase (external to Git and database host).
+   - Clear architectural distinction between:
+     - **Local Protected Repository:** Dedicated local volume with restricted ownership (`postgres:postgres`, permissions `0700`).
+     - **Off-Host / Immutable (WORM) Storage:** S3-compatible air-gapped private bucket with Object Lock for off-site disaster recovery.
 2. **Continuous WAL (Write-Ahead Log) Archiving:**
-   - PostgreSQL `archive_mode = on` with `archive_command` streaming compressed WAL segments to backup repository every 60 seconds or per segment completion.
-   - Enables Point-In-Time Recovery (PITR) to any second within the retention window.
-3. **Automated Restoration Drills:**
-   - Weekly automated dry-run restoration drill into an isolated, ephemeral staging container.
-   - Automatic execution of database consistency checks (`pg_isready`, foreign key integrity, audit hash chain validation) following restore.
+   - PostgreSQL `archive_mode = on` with `archive_command = 'pgbackrest --stanza=northstar archive-push %p'`.
+   - Continuous physical WAL archiving enables recovery to any consistent synthetic recovery target point.
+3. **Logical Exports (`pg_dump`) Distinguished from Physical Backups:**
+   - Logical `pg_dump` exports are provided separately for portable data export, migration, and development fixtures.
+   - **Crucial Safety Rule:** A logical `pg_dump` must **never** be presented or relied upon as a physical base backup for WAL replay or point-in-time recovery.
+4. **Automated Restoration Drills:**
+   - Repeatable synthetic recovery drill against an isolated target PostgreSQL instance (`deploy/linux/backup/restore_drill.sh`).
+   - Automatic post-restore verification of database connectivity, Alembic schema revision, synthetic records, foreign key integrity, restricted-role RLS isolation, and audit hash-chain continuity.
+   - Actual elapsed recovery time is recorded from the drill. Destructive restoration against live databases is strictly forbidden.
 
 ---
 
 ## 5. Production Monitoring & Observability (Zero PHI Leakage Standard)
 
-### 5.1 Observability Principles
-Under Document 02 specifications, production logs, performance metrics, and distributed traces must maintain a strict **Zero-PHI Standard**.
+### 5.1 Observability Principles: Data Minimization
+Under Document 02 specifications, production logs, performance metrics, and distributed traces must maintain a strict **Zero-PHI Standard** through **data minimization at source**:
+- Primary safety control: Sensitive data (patient identifiers, names, MRNs, clinical values, prompts, retrieved clinical passages, authorization tokens, raw headers, query strings) are **prevented from entering logs entirely**.
+- **Important Distinction:** Regex masking filters are not an acceptable substitute for preventing sensitive data from entering logs. The application logger only serializes an explicit allowlist of non-sensitive technical metadata.
 
 ### 5.2 Metrics Architecture (Prometheus / OpenTelemetry)
-- **Allowed Metrics:**
-  - HTTP request volume, status code distribution (2xx, 4xx, 5xx), and duration histograms.
+- **Allowed Metrics (Low-Cardinality Technical Telemetry):**
+  - HTTP request volume, status code distribution (2xx, 4xx, 5xx), and duration histograms labeled only by route template.
   - PostgreSQL connection pool saturation, query latency, active transactions, and deadlocks.
   - AI Gateway inference elapsed milliseconds, cache hit ratios, and verifier outcome rates (passed vs. rejected).
   - Background worker queue depth, task execution time, and retry counts.
 - **Prohibited Metrics:**
-  - Any patient identifier, MRN, clinician name, free-text query, or clinical parameter value.
+  - Any patient identifier, MRN, clinician name, free-text query, clinical parameter value, prompt text, or citation snippet.
+- **Access Control:** Scraping is restricted to loopback (`127.0.0.1`) or the dedicated internal monitoring network; the metrics endpoint is never exposed publicly.
 
-### 5.3 Structured Logging & PHI Scrubbing Pipeline
-- All application components log structured JSON to `stdout` captured by `systemd-journald` or Fluent Bit.
-- **Automated Scrubbing:**
-  - Request and response body logging is **disabled by default** on all clinical, patient, and encounter routes.
-  - If diagnostic logging is elevated to DEBUG in pre-production, an automated regex-based masking filter redacts MRNs, names, phone numbers, and dates of birth before serializing to log output.
-  - Authentication tokens, passwords, and API keys are permanently masked (`Bearer [REDACTED]`).
+### 5.3 Structured Logging Pipeline
+- All application components log structured JSON to `stdout` captured by `systemd-journald`.
+- **Allowed Log Fields (Minimal Allowlist):**
+  - `timestamp`, `level`, `service`, `version`
+  - `request_id`, `correlation_id`
+  - `route_template` (e.g., `/api/v1/encounters/{id}`, NOT the raw URL or query parameters)
+  - `http_method`, `status_code_class` (2xx, 4xx, 5xx)
+  - `duration_ms`
+  - `error_code` (predefined safe enum, never arbitrary exception strings or stack traces containing clinical payloads)
 
 ---
 
 ## 6. Immutable Audit Log Integrity & Cross-Deployment Verification
 
-### 6.1 Cryptographic Hash Chaining
+### 6.1 Cryptographic Hash Chaining: Tamper-Evident Ledger
 The `audit_events` ledger maintains a cryptographic SHA-256 hash chain:
 $$\text{hash}_n = \text{SHA256}(\text{hash}_{n-1} \,\|\, \text{timestamp} \,\|\, \text{tenant\_id} \,\|\, \text{actor\_id} \,\|\, \text{action} \,\|\, \text{payload\_sha256})$$
 
+> [!IMPORTANT]
+> The audit ledger is **tamper-evident**, not absolute tamper-proof against offline raw storage corruption. Any modification, omission, reordering, or truncation of historic audit events mathematically breaks the SHA-256 hash chain and is immediately flagged by the verification tool.
+
 ### 6.2 Deployment-Cycle Preservation
-- Schema migrations (`alembic`) must never alter or recreate the `audit_events` table structure or modify historic rows.
+- Existing append-only PostgreSQL triggers and RLS policies are preserved without modification. Historic audit rows and table structure are never altered or dropped.
 - Database triggers strictly enforce immutability:
   - `REVOKE UPDATE, DELETE ON audit_events FROM PUBLIC;`
-  - Explicit PostgreSQL trigger raising an exception on any attempted `UPDATE` or `DELETE`.
-- An independent audit verification daemon executes at startup and on recurring schedules to verify that the entire chain from the genesis block to HEAD remains mathematically unbroken.
+  - Existing PostgreSQL trigger raising an exception on any attempted `UPDATE` or `DELETE`.
+- An independent audit verification CLI tool (`services/api/scripts/verify_audit_chain.py`) executes across tenant scopes without requiring superuser `BYPASSRLS` privileges, validating the unbroken hash sequence from the genesis block to HEAD.
 
 ---
 

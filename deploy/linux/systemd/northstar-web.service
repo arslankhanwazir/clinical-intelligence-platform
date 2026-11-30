@@ -1,0 +1,45 @@
+[Unit]
+Description=NORTHSTAR Clinical Workspace Web Service
+Documentation=https://github.com/arslankhanwazir/clinical-intelligence-platform
+After=network.target northstar-api.service
+Wants=northstar-api.service
+
+[Service]
+Type=exec
+User=northstar-web
+Group=northstar-web
+WorkingDirectory=/opt/northstar/current/web
+EnvironmentFile=/etc/northstar/web.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+ExecStart=/usr/bin/node /opt/northstar/current/web/.next/standalone/server.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+# Process sandboxing & least-privilege isolation
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryDenyWriteExecute=no
+
+# State & log directories
+LogsDirectory=northstar/web
+RuntimeDirectory=northstar-web
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

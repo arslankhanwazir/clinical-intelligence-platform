@@ -20,11 +20,7 @@ SmokeRunner = Callable[[], Awaitable[dict[str, Any] | Any]]
 
 async def run_all(provider_filter: str) -> int:
     settings = get_settings()
-    selected = (
-        ("ollama", "gemini", "grok")
-        if provider_filter == "all"
-        else (provider_filter,)
-    )
+    selected = ("ollama", "gemini", "grok") if provider_filter == "all" else (provider_filter,)
     failures = 0
 
     for name in selected:

@@ -8,8 +8,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.api.routes import ai, audit, clinical_rules, evidence, health, patient_context, security
+from app.api.routes import (
+    ai,
+    audit,
+    clinical_rules,
+    evidence,
+    health,
+    metrics,
+    patient_context,
+    security,
+)
 from app.core.config import get_settings
+from app.core.metrics import record_http_request
 from app.core.rate_limit import increment_request_count
 from app.db.session import engine
 
@@ -26,6 +36,7 @@ app = FastAPI(
 
 @app.middleware("http")
 async def request_context_and_security_headers(request: Request, call_next):
+    start_time = time()
     request_id = request.headers.get("X-Request-ID", "")
     if (
         not request_id
@@ -84,6 +95,41 @@ async def request_context_and_security_headers(request: Request, call_next):
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     if settings.app_env == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
+    # Zero-PHI telemetry & Prometheus metrics
+    duration_s = max(0.0, time() - start_time)
+    duration_ms = round(duration_s * 1000, 2)
+    route_obj = request.scope.get("route")
+    if route_obj and hasattr(route_obj, "path"):
+        route_template = str(route_obj.path)
+    else:
+        # Sanitize path to prevent unrouted IDs or parameters from entering metric labels
+        parts = [p for p in request.url.path.strip("/").split("/") if p]
+        sanitized = []
+        for part in parts:
+            if (
+                any(part.startswith(prefix) for prefix in ("SYNTH-", "SYN-", "ID-", "P-", "E-"))
+                or len(part) > 20
+                or part.isdigit()
+            ):
+                sanitized.append("{id}")
+            else:
+                sanitized.append(part)
+        route_template = "/" + "/".join(sanitized) if sanitized else "/"
+
+    record_http_request(request.method, route_template, response.status_code, duration_s)
+    logger.info(
+        "Request processed",
+        extra={
+            "request_id": request_id,
+            "route_template": route_template,
+            "http_method": request.method,
+            "status_code": response.status_code,
+            "status_code_class": f"{response.status_code // 100}xx",
+            "duration_ms": duration_ms,
+        },
+    )
+
     return response
 
 
@@ -109,6 +155,7 @@ async def safe_validation_error(request: Request, exc: RequestValidationError):
 
 
 app.include_router(health.router)
+app.include_router(metrics.router)
 app.include_router(security.router)
 app.include_router(audit.router)
 app.include_router(patient_context.router)
