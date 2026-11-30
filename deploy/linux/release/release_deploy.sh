@@ -202,14 +202,20 @@ if [[ ! -d "${MIGRATIONS_DIR}" || ! -f "${API_DIR}/alembic.ini" ]]; then
     exit 1
 fi
 
+API_ENV_FILE="/etc/northstar/api.env"
+if [[ ! -r "${API_ENV_FILE}" ]]; then
+    err "Required API environment file is missing or unreadable: ${API_ENV_FILE}"
+    exit 1
+fi
+
 log "Applying database migrations (alembic upgrade head)..."
 if [[ -f "${API_VENV}" ]]; then
-    if ! su -s /bin/bash northstar-api -c "source ${API_VENV} && cd ${API_DIR} && alembic upgrade head"; then
+    if ! su -s /bin/bash northstar-api -c "set -a; source ${API_ENV_FILE}; set +a; source ${API_VENV} && cd ${API_DIR} && alembic upgrade head"; then
         err "Alembic migration failed. Deployment aborted before switching the active release."
         exit 1
     fi
 elif command -v alembic >/dev/null 2>&1; then
-    if ! su -s /bin/bash northstar-api -c "cd ${API_DIR} && alembic upgrade head"; then
+    if ! su -s /bin/bash northstar-api -c "set -a; source ${API_ENV_FILE}; set +a; cd ${API_DIR} && alembic upgrade head"; then
         err "Alembic migration failed. Deployment aborted before switching the active release."
         exit 1
     fi
