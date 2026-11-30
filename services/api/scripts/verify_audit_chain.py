@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import json
 import sys
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.audit.verifier import verify_all_tenants_audit_ledgers, verify_tenant_audit_ledger
@@ -36,9 +36,7 @@ def main() -> None:
             }
         elif engine.dialect.name == "postgresql":
             role_privs = session.execute(
-                __import__("sqlalchemy").text(
-                    "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
-                )
+                text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
             ).fetchone()
             is_restricted = bool(
                 role_privs and not bool(role_privs[0]) and not bool(role_privs[1])
