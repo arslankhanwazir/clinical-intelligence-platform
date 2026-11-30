@@ -31,9 +31,7 @@ def test_gemini_smoke_test_uses_fixed_nonclinical_prompt_and_structured_output()
                         "content": [
                             {
                                 "type": "text",
-                                "text": json.dumps(
-                                    {"status": "ok", "marker": SMOKE_TEST_MARKER}
-                                ),
+                                "text": json.dumps({"status": "ok", "marker": SMOKE_TEST_MARKER}),
                             }
                         ],
                     }
@@ -53,9 +51,7 @@ def test_gemini_smoke_test_uses_fixed_nonclinical_prompt_and_structured_output()
     assert result.provider == "gemini"
     assert result.model == "gemini-3.8-flash"
     assert result.marker_verified is True
-    assert captured["url"] == (
-        "https://generativelanguage.googleapis.com/v1beta/interactions"
-    )
+    assert captured["url"] == ("https://generativelanguage.googleapis.com/v1beta/interactions")
     assert captured["api_key"] == "gemini-test-key"
     body = captured["body"]
     assert isinstance(body, dict)
