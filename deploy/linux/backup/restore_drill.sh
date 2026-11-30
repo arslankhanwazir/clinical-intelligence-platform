@@ -16,6 +16,7 @@ DB_NAME="northstar_production"
 DB_USER="northstar_app"
 DB_PASSWORD="${NORTHSTAR_DB_PASSWORD:-}"
 EVIDENCE_DIR="/var/lib/northstar/evidence"
+TENANT_IDS=()
 SKIP_PGBACKREST_RESTORE=false
 
 log() {
@@ -38,6 +39,7 @@ Options:
   --db-name=<name>              Database name to verify (default: northstar_production)
   --db-user=<user>              Database user role (default: northstar_app)
   --evidence-dir=<path>         Path to evidence document repository for digest verification
+  --tenant-id=<id>              Tenant ID from the authorized site registry (repeat for each tenant)
   --skip-pgbackrest-restore     Skip pgBackRest binary restore step (testing/CI only)
   --help                        Display this help message
 EOF
@@ -73,6 +75,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --evidence-dir=*)
             EVIDENCE_DIR="${1#*=}"
+            shift
+            ;;
+        --tenant-id=*)
+            TENANT_IDS+=("${1#*=}")
             shift
             ;;
         --skip-pgbackrest-restore)
@@ -203,6 +209,9 @@ VERIFIER_ARGS=(--database-url "${DB_URL}")
 if [[ -n "${EVIDENCE_DIR}" && -d "${EVIDENCE_DIR}" ]]; then
     VERIFIER_ARGS+=(--evidence-dir "${EVIDENCE_DIR}")
 fi
+for tenant_id in "${TENANT_IDS[@]}"; do
+    VERIFIER_ARGS+=(--tenant-id "${tenant_id}")
+done
 
 if python3 -m app.core.restore_verifier "${VERIFIER_ARGS[@]}"; then
     DRILL_DURATION=$(( $(date +%s) - DRILL_STARTED_AT ))
