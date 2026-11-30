@@ -7,7 +7,8 @@ set -euo pipefail
 
 RELEASE_BASE="/opt/northstar/releases"
 CURRENT_SYMLINK="/opt/northstar/current"
-HEALTH_URL="http://127.0.0.1:8000/health/ready"
+API_HEALTH_URL="${NORTHSTAR_API_HEALTH_URL:-http://127.0.0.1:8000/health/ready}"
+WEB_HEALTH_URL="${NORTHSTAR_WEB_HEALTH_URL:-http://127.0.0.1:3000}"
 
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
@@ -64,11 +65,18 @@ fi
 log "Verifying health after rollback..."
 sleep 2
 if command -v curl >/dev/null 2>&1; then
-    STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${HEALTH_URL}" || true)
-    if [[ "${STATUS}" == "200" ]]; then
-        log "Health check succeeded (HTTP 200) after rollback."
+    API_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${API_HEALTH_URL}" || true)
+    if [[ "${API_STATUS}" == "200" ]]; then
+        log "API health check succeeded (HTTP 200) after rollback."
     else
-        warn "Health check returned status ${STATUS}. Inspect service logs using journalctl."
+        warn "API health check returned status ${API_STATUS}. Inspect service logs using journalctl."
+    fi
+
+    WEB_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WEB_HEALTH_URL}" || true)
+    if [[ "${WEB_STATUS}" =~ ^(200|301|302|307|308)$ ]]; then
+        log "Web health check succeeded (HTTP ${WEB_STATUS}) after rollback."
+    else
+        warn "Web health check returned status ${WEB_STATUS}. Inspect service logs using journalctl."
     fi
 fi
 

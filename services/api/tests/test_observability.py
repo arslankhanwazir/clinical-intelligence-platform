@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+import time
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
@@ -61,6 +64,9 @@ def test_metrics_endpoint_accessible_via_loopback():
     assert "northstar_db_connected 1" in content
     assert "northstar_audit_chain_valid 1" in content
     assert "northstar_backup_last_status" in content
+    assert "northstar_http_request_duration_seconds_bucket" in content
+    assert "northstar_http_request_duration_seconds_sum" in content
+    assert "northstar_http_request_duration_seconds_count" in content
 
     # Assert no sensitive identifiers in metric labels
     assert "SYNTH-" not in content
@@ -81,3 +87,56 @@ def test_metrics_endpoint_forbidden_for_external_untrusted_hosts():
         "/metrics", headers={"X-Internal-Monitoring": "true"}
     )
     assert response_with_header.status_code == 200
+
+
+def test_metrics_truthful_backup_status_from_json(tmp_path: Path, monkeypatch):
+    status_file = tmp_path / "last_backup_status.json"
+    monkeypatch.setenv("NORTHSTAR_BACKUP_STATUS", str(status_file))
+
+    # 1. Fresh successful backup
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "success",
+                "stanza": "northstar",
+                "type": "full",
+                "completed_at": time.time() - 3600,
+            }
+        ),
+        encoding="utf-8",
+    )
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    assert 'northstar_backup_last_status{stanza="northstar"} 1' in resp.text
+
+    # 2. Failed backup
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "failed",
+                "stanza": "northstar",
+                "type": "diff",
+                "completed_at": time.time() - 60,
+            }
+        ),
+        encoding="utf-8",
+    )
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    assert 'northstar_backup_last_status{stanza="northstar"} 0' in resp.text
+
+    # 3. Stale backup (> 26 hours)
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "success",
+                "stanza": "northstar",
+                "type": "full",
+                "completed_at": time.time() - (30 * 3600),
+            }
+        ),
+        encoding="utf-8",
+    )
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    assert 'northstar_backup_last_status{stanza="northstar"} 0' in resp.text

@@ -19,12 +19,14 @@ from app.api.routes import (
     security,
 )
 from app.core.config import get_settings
+from app.core.logging import setup_zero_phi_logging
 from app.core.metrics import record_http_request
 from app.core.rate_limit import increment_request_count
 from app.db.session import engine
 
-logger = logging.getLogger(__name__)
 settings = get_settings()
+setup_zero_phi_logging(level=logging.INFO if settings.app_env == "production" else logging.DEBUG)
+logger = logging.getLogger(__name__)
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",

@@ -36,11 +36,12 @@ The adapter supports read ingestion for eight core clinical resources:
 ### B. Ingestion Security Controls
 - **Endpoint Allowlisting:** Outbound queries are restricted strictly to base URLs explicitly listed in `FHIR_ALLOWED_BASE_URLS`. Requests to unlisted hosts fail closed.
 - **HTTPS Enforcement:** Outbound connections to remote hosts require TLS/HTTPS (`https://`). Cleartext `http://` is rejected (loopback `http://127.0.0.1` permitted in test environments).
-- **Strict Network Bounds:** Every HTTP request enforces a strict 15-second timeout and a maximum response size limit of 2 MB (`max_response_bytes = 2_097_152`).
-- **Cryptographic Provenance:** Every successfully ingested resource is tagged with:
+- **Strict Network Bounds:** Every HTTP request enforces a strict 15-second timeout and a maximum response size limit of 2 MB (`max_response_bytes = 2_097_152`). Responses are read using chunked streaming (`aiter_bytes`) to abort connections immediately if payload size exceeds the limit before full buffer allocation.
+- **Cryptographic Provenance:** Every successfully ingested resource and fetch result is tagged with:
   - `source_system`: Base URL identifier of the originating EHR/LIS.
-  - `ingested_at`: UTC timestamp of the ingestion transaction.
-  - `ingestion_sha256`: Cryptographic digest of the raw payload for audit verification.
+  - `fetched_at_utc` / `ingested_at_utc`: UTC timestamp of the ingestion transaction.
+  - `payload_sha256`: Cryptographic SHA-256 digest of the raw response payload for tamper detection and audit provenance.
+- **Write-Back Prohibition:** All state-modifying methods (`create_resource`, `update_resource`, `delete_resource`, `patch_resource`) fail closed and raise `NotImplementedError`.
 
 ---
 

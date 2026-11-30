@@ -56,6 +56,21 @@ def test_nginx_configuration_hardening_and_endpoints():
     assert "127.0.0.1:8000" in nginx_conf
     assert "127.0.0.1:3000" in nginx_conf
 
+    # Safe Zero-PHI access logging
+    assert "log_format northstar_safe_zero_phi escape=json" in nginx_conf
+    assert "access_log /var/log/nginx/northstar_access.log northstar_safe_zero_phi;" in nginx_conf
+
+    # Verify log_format definition itself does not interpolate sensitive NGINX variables
+    log_format_start = nginx_conf.find("log_format northstar_safe_zero_phi")
+    log_format_end = nginx_conf.find(";", log_format_start)
+    log_format_body = nginx_conf[log_format_start:log_format_end]
+
+    assert "$query_string" not in log_format_body
+    assert "$args" not in log_format_body
+    assert "$http_referer" not in log_format_body
+    assert "$http_authorization" not in log_format_body
+    assert "$request " not in log_format_body
+
 
 def test_production_config_templates_conform_to_security_contracts():
     api_template = (DEPLOY_DIR / "config" / ".env.api.example").read_text(encoding="utf-8")

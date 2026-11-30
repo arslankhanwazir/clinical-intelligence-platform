@@ -52,17 +52,23 @@ sudo useradd --system --gid northstar --home-dir /opt/northstar --shell /sbin/no
 └── web.env                 # Frontend environment variables (chmod 0600 northstar-web)
 
 /var/lib/northstar/
-└── evidence/               # Evidence document PDF repository and SHA-256 manifests
+├── evidence/               # Evidence document PDF repository and SHA-256 manifests
+├── backup/                 # Dedicated physical backup repository (chown postgres:northstar 0750)
+│   ├── pgbackrest/         # Encrypted pgBackRest repository (chown postgres:postgres 0700)
+│   └── last_backup_status.json # Status file consumed by monitoring (0644)
+└── ...
 
+/run/northstar-backup/      # Systemd managed runtime lock directory (chown postgres:postgres 0755)
 /var/log/northstar/         # Application log sinks (JSON structured, Zero-PHI)
-/var/backups/northstar/     # Dedicated backup and restore drill repository
 ```
 
 Run initialization:
 ```bash
-sudo mkdir -p /opt/northstar/releases /etc/northstar /var/lib/northstar/evidence /var/log/northstar /var/backups/northstar
+sudo mkdir -p /opt/northstar/releases /etc/northstar /var/lib/northstar/evidence /var/lib/northstar/backup/pgbackrest /var/log/northstar /var/log/northstar/backup /run/northstar-backup
 sudo chown -R northstar-api:northstar /var/lib/northstar /var/log/northstar
+sudo chown -R postgres:postgres /var/lib/northstar/backup/pgbackrest /var/log/northstar/backup /run/northstar-backup
 sudo chmod 0750 /var/lib/northstar /var/log/northstar
+sudo chmod 0700 /var/lib/northstar/backup/pgbackrest
 ```
 
 ---

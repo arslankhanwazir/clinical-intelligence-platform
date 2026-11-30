@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import hashlib
 import ipaddress
+import json
 import time
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -60,6 +62,8 @@ class FhirFetchResult:
     validation_errors: tuple[str, ...]
     source_system: str
     fetched_at_utc: str
+    payload_sha256: str = ""
+    provenance: dict[str, Any] = field(default_factory=dict)
 
 
 class FhirReadOnlyAdapter:
@@ -159,7 +163,9 @@ class FhirReadOnlyAdapter:
         if auth_header:
             headers["Authorization"] = auth_header
 
-        # 3. Execute bounded GET request
+        # 3. Execute bounded GET request with streaming byte limit enforcement
+        raw_bytes = b""
+        payload_sha256 = ""
         try:
             client_kwargs: dict[str, Any] = {
                 "timeout": self.config.timeout_seconds,
@@ -169,35 +175,47 @@ class FhirReadOnlyAdapter:
                 client_kwargs["transport"] = self._transport
 
             async with httpx.AsyncClient(**client_kwargs) as client:
-                response = await client.get(target_url, params=search_params or {}, headers=headers)
+                async with client.stream(
+                    "GET", target_url, params=search_params or {}, headers=headers
+                ) as response:
+                    if response.status_code in (401, 403):
+                        self.metrics.failed_pulls += 1
+                        self.metrics.last_status = f"http_{response.status_code}"
+                        elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+                        return FhirFetchResult(
+                            status="unauthorized",
+                            endpoint_url=target_url,
+                            resource_type=resource_type,
+                            entry_count=0,
+                            counts_by_type={},
+                            elapsed_ms=elapsed_ms,
+                            resources=(),
+                            validation_errors=(
+                                f"FHIR server returned HTTP {response.status_code}",
+                            ),
+                            source_system=source_system,
+                            fetched_at_utc=now_utc,
+                        )
 
-                if response.status_code in (401, 403):
-                    self.metrics.failed_pulls += 1
-                    self.metrics.last_status = f"http_{response.status_code}"
-                    elapsed_ms = int((time.perf_counter() - start_time) * 1000)
-                    return FhirFetchResult(
-                        status="unauthorized",
-                        endpoint_url=target_url,
-                        resource_type=resource_type,
-                        entry_count=0,
-                        counts_by_type={},
-                        elapsed_ms=elapsed_ms,
-                        resources=(),
-                        validation_errors=(f"FHIR server returned HTTP {response.status_code}",),
-                        source_system=source_system,
-                        fetched_at_utc=now_utc,
-                    )
+                    response.raise_for_status()
 
-                response.raise_for_status()
+                    # Enforce response byte limit during streaming
+                    raw_buffer = bytearray()
+                    async for chunk in response.aiter_bytes(chunk_size=8192):
+                        raw_buffer.extend(chunk)
+                        if len(raw_buffer) > self.config.max_response_bytes:
+                            raise ValueError(
+                                f"Response size exceeded max limit {self.config.max_response_bytes} bytes"
+                            )
 
-                # Enforce response byte limit
-                content = response.content
-                if len(content) > self.config.max_response_bytes:
-                    raise ValueError(
-                        f"Response size {len(content)} bytes exceeded max limit {self.config.max_response_bytes}"
-                    )
-
-                payload = response.json()
+                    raw_bytes = bytes(raw_buffer)
+                    payload_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+                    try:
+                        payload = json.loads(raw_bytes.decode("utf-8"))
+                    except Exception as parse_exc:
+                        raise ValueError(
+                            f"Failed to parse JSON response: {parse_exc}"
+                        ) from parse_exc
 
         except httpx.TimeoutException:
             self.metrics.failed_pulls += 1
@@ -213,6 +231,22 @@ class FhirReadOnlyAdapter:
                 elapsed_ms=elapsed_ms,
                 resources=(),
                 validation_errors=("FHIR endpoint request timed out",),
+                source_system=source_system,
+                fetched_at_utc=now_utc,
+            )
+        except ValueError as exc:
+            self.metrics.failed_pulls += 1
+            self.metrics.last_status = "network_error"
+            elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+            return FhirFetchResult(
+                status="network_error",
+                endpoint_url=target_url,
+                resource_type=resource_type,
+                entry_count=0,
+                counts_by_type={},
+                elapsed_ms=elapsed_ms,
+                resources=(),
+                validation_errors=(str(exc),),
                 source_system=source_system,
                 fetched_at_utc=now_utc,
             )
@@ -278,11 +312,20 @@ class FhirReadOnlyAdapter:
                         "source_system": source_system,
                         "ingested_at_utc": now_utc,
                         "adapter_version": "m11-read-only-v1",
+                        "payload_sha256": payload_sha256,
                     }
                     valid_resources.append(enriched)
                     counts[res_type] = counts.get(res_type, 0) + 1
 
         elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+
+        provenance_meta = {
+            "source_system": source_system,
+            "fetched_at_utc": now_utc,
+            "payload_sha256": payload_sha256,
+            "resource_type": resource_type,
+            "endpoint_url": target_url,
+        }
 
         if validation_errors:
             self.metrics.failed_pulls += 1
@@ -299,6 +342,8 @@ class FhirReadOnlyAdapter:
                 validation_errors=tuple(validation_errors),
                 source_system=source_system,
                 fetched_at_utc=now_utc,
+                payload_sha256=payload_sha256,
+                provenance=provenance_meta,
             )
 
         # Successful fetch
@@ -320,7 +365,25 @@ class FhirReadOnlyAdapter:
             validation_errors=(),
             source_system=source_system,
             fetched_at_utc=now_utc,
+            payload_sha256=payload_sha256,
+            provenance=provenance_meta,
         )
+
+    async def create_resource(self, *args: Any, **kwargs: Any) -> Any:
+        """Write-back / resource creation is strictly prohibited."""
+        raise NotImplementedError("EHR write-back is strictly prohibited in read-only adapter.")
+
+    async def update_resource(self, *args: Any, **kwargs: Any) -> Any:
+        """Write-back / resource update is strictly prohibited."""
+        raise NotImplementedError("EHR write-back is strictly prohibited in read-only adapter.")
+
+    async def delete_resource(self, *args: Any, **kwargs: Any) -> Any:
+        """Write-back / resource deletion is strictly prohibited."""
+        raise NotImplementedError("EHR write-back is strictly prohibited in read-only adapter.")
+
+    async def patch_resource(self, *args: Any, **kwargs: Any) -> Any:
+        """Write-back / resource patching is strictly prohibited."""
+        raise NotImplementedError("EHR write-back is strictly prohibited in read-only adapter.")
 
     def get_status_report(self) -> dict[str, Any]:
         """Return content-free integration health status report (Zero-PHI standard)."""

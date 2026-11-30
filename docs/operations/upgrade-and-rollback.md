@@ -38,22 +38,22 @@ sudo /opt/northstar/releases/1.1.0/deploy/linux/release/release_deploy.sh 1.1.0
 ```
 
 The script performs the following ordered pipeline:
-1. **Manifest & Checksum Verification:** Verifies SHA-256 digests of release binaries and assets against `manifest.json`.
-2. **Pre-Migration Backup Gate:** Verifies that a valid physical or logical database backup was created within the last 24 hours. If no backup is detected, **the upgrade aborts immediately before touching the database**.
+1. **Manifest & Checksum Verification:** Verifies SHA-256 digests of release binaries and assets against `manifest.json`. Strictly blocks any path traversal (`..` or absolute paths escaping the release directory).
+2. **Pre-Migration Backup Gate:** Verifies that a successful physical backup was completed within the last 24 hours by inspecting `/var/lib/northstar/backup/last_backup_status.json`, running `pgbackrest --stanza=northstar info`, or checking `/var/lib/northstar/backup/pgbackrest`. If no recent backup is detected, **the upgrade aborts immediately before running migrations**. The bypass `--allow-unbacked-test-deployment` is strictly barred in production environments.
 3. **Database Schema Migration:** Executes `alembic upgrade head` under the unprivileged `northstar-api` user.
 4. **Atomic Symlink Switch:** Points `/opt/northstar/current` to `/opt/northstar/releases/1.1.0` using `ln -sfn` and `mv -Tf`.
-5. **Service Restart:** Restarts `northstar-api` and `northstar-web` systemd services.
-6. **Readiness Probe Validation:** Polls `http://127.0.0.1:8000/health/ready` for up to 15 attempts.
+5. **Service Restart (Fail-closed):** Restarts `northstar-api` and `northstar-web` systemd services. If restart of either service fails, the symlink is immediately rolled back to the previous release and deployment exits non-zero.
+6. **Readiness Probe Validation (Dual API & Web):** Polls both API readiness (`http://127.0.0.1:8000/health/ready`) and Web frontend (`http://127.0.0.1:3000`) for up to 15 attempts. If either component fails to become ready, automated rollback is triggered.
 
 ---
 
 ## 3. Rollback Automation & Database Schema Safety
 
 ### A. Automatic Software Rollback
-If the post-deployment health check fails to return `HTTP 200` within the timeout period, `release_deploy.sh` automatically:
-1. Reverts the `/opt/northstar/current` symbolic link back to the previous release directory.
+If the post-deployment health check fails for either the API or the Web frontend within the timeout period, `release_deploy.sh` automatically:
+1. Reverts the `/opt/northstar/current` symbolic link back to the previous release directory (`$PREV_TARGET`).
 2. Restarts the previous application services via `systemctl restart northstar-api northstar-web`.
-3. Issues a critical administrative alert.
+3. Issues a critical administrative rollback notice.
 4. Exits with non-zero error code.
 
 ### B. Database Schema Safety Notice

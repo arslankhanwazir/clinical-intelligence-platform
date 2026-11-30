@@ -5,7 +5,9 @@
 set -euo pipefail
 
 STANZA="northstar"
-LOCK_FILE="/var/run/northstar/backup.lock"
+LOCK_DIR="${NORTHSTAR_BACKUP_LOCK_DIR:-/run/northstar-backup}"
+LOCK_FILE="${LOCK_DIR}/backup.lock"
+STATUS_FILE="/var/lib/northstar/backup/last_backup_status.json"
 BACKUP_TYPE="${1:-diff}"
 
 if [[ ! "$BACKUP_TYPE" =~ ^(full|diff|incr)$ ]]; then
@@ -13,7 +15,7 @@ if [[ ! "$BACKUP_TYPE" =~ ^(full|diff|incr)$ ]]; then
     exit 1
 fi
 
-mkdir -p "$(dirname "$LOCK_FILE")"
+mkdir -p "$LOCK_DIR"
 
 # Acquire mutual exclusion lock
 exec 200>"$LOCK_FILE"
@@ -31,6 +33,7 @@ if [[ -f "/etc/northstar/backup.env" ]]; then
 fi
 
 START_TIME=$(date +%s)
+mkdir -p "$(dirname "$STATUS_FILE")"
 
 # Execute pgBackRest backup
 if pgbackrest --stanza="$STANZA" --type="$BACKUP_TYPE" backup; then
@@ -38,9 +41,6 @@ if pgbackrest --stanza="$STANZA" --type="$BACKUP_TYPE" backup; then
     ELAPSED=$((END_TIME - START_TIME))
     echo "=== Backup completed successfully in ${ELAPSED}s ==="
 
-    # Record backup event for local metrics
-    STATUS_FILE="/var/lib/northstar/backup/last_backup_status.json"
-    mkdir -p "$(dirname "$STATUS_FILE")"
     cat <<EOF > "$STATUS_FILE"
 {
   "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
@@ -50,8 +50,22 @@ if pgbackrest --stanza="$STANZA" --type="$BACKUP_TYPE" backup; then
   "stanza": "$STANZA"
 }
 EOF
+    chmod 0644 "$STATUS_FILE" || true
     exit 0
 else
+    END_TIME=$(date +%s)
+    ELAPSED=$((END_TIME - START_TIME))
     echo "ERROR: pgBackRest backup failed!" >&2
+
+    cat <<EOF > "$STATUS_FILE"
+{
+  "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+  "status": "failed",
+  "type": "$BACKUP_TYPE",
+  "elapsed_seconds": $ELAPSED,
+  "stanza": "$STANZA"
+}
+EOF
+    chmod 0644 "$STATUS_FILE" || true
     exit 1
 fi

@@ -13,13 +13,17 @@ NORTHSTAR operates in sensitive clinical intelligence environments. In accordanc
 
 ### A. Logging Rules & Formatter
 Logging is implemented via `services/api/app/core/logging.py` using `ZeroPHIJsonFormatter`.
-- **Strict Allowlist:** Only technical operational keys are emitted: `timestamp`, `level`, `logger`, `message`, `correlation_id`, `tenant_id`, `route`, `status_code`, `duration_ms`.
+- **Safe Event Allowlist:** Format strings and caller arguments (`record.args`) are completely suppressed. The logger resolves messages against a closed allowlist of known technical event identifiers (`SAFE_EVENT_IDENTIFIERS`).
+- **Exception Sanitization:** Raw exception messages, arguments, and tracebacks are never serialized; only the exception class name (`error_type`) is recorded.
+- **NGINX Access Logging:** Configured with `northstar_safe_zero_phi` format in `deploy/linux/nginx/northstar.conf`. Emits structured JSON containing `$uri` (path only), `$request_method`, `$status`, `$request_time`, and `$http_x_request_id`. Strictly excludes `$request`, `$query_string`, `$args`, `$http_referer`, and `$http_authorization`.
 - **Prohibited Data:** The logger automatically suppresses all patient names, dates of birth, MRNs, clinical notes, LLM prompts, model completions, tokens, and raw database query text.
 
 ### B. Low-Cardinality Metric Labels
 Metric collection (`services/api/app/core/metrics.py`) strictly enforces low-cardinality route templates:
 - Unmatched paths with IDs or tokens (e.g. `/api/v1/patients/SYNTH-P-1042`) are automatically parameterized to `/api/v1/patients/{id}` before entering Prometheus label values.
 - No patient IDs, user names, or clinical terms may appear in Prometheus metric labels.
+- Truthful state reporting: `northstar_db_connected`, `northstar_audit_chain_valid`, and `northstar_backup_last_status` gauges report `1` for verified healthy/valid, `0` for failed/tampered, and `-1` for unverified/unknown.
+- Latency exposition: provides `northstar_http_request_duration_seconds` histogram buckets, sum, and count per method and route template.
 
 ---
 

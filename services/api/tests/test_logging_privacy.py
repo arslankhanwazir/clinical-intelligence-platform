@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import sys
 
 from fastapi.testclient import TestClient
 
@@ -13,6 +14,7 @@ CANARY_PATIENT_NAME = "CANARY_PATIENT_ALICE_SMITH_999"
 CANARY_MRN = "CANARY_MRN_888777666"
 CANARY_BEARER_TOKEN = "CANARY_SECRET_JWT_TOKEN_ABC123XYZ"
 CANARY_CLINICAL_NOTE = "CANARY_CONFIDENTIAL_CLINICAL_DIAGNOSIS_NOTE"
+CANARY_PROMPT = "CANARY_PROMPT_INJECT_SYSTEM_OVERRIDE_99"
 
 
 def test_zero_phi_formatter_omits_sensitive_fields():
@@ -99,3 +101,69 @@ def test_request_logging_middleware_does_not_leak_canaries():
             assert "service" in parsed
     finally:
         app_logger.removeHandler(handler)
+
+
+def test_zero_phi_formatter_strips_canary_from_msg_args_and_exceptions():
+    formatter = ZeroPHIJsonFormatter()
+
+    # 1. Canary inside record.msg
+    record_msg = logging.LogRecord(
+        name="test_logger",
+        level=logging.ERROR,
+        pathname="test.py",
+        lineno=10,
+        msg=f"Failed transaction for patient {CANARY_PATIENT_NAME} with prompt {CANARY_PROMPT}",
+        args=(),
+        exc_info=None,
+    )
+    formatted_msg = formatter.format(record_msg)
+    assert CANARY_PATIENT_NAME not in formatted_msg
+    assert CANARY_PROMPT not in formatted_msg
+    parsed_msg = json.loads(formatted_msg)
+    assert parsed_msg["event"] == "unspecified_technical_event"
+    assert parsed_msg["message"] == "unspecified_technical_event"
+
+    # 2. Canary inside interpolated args
+    record_args = logging.LogRecord(
+        name="test_logger",
+        level=logging.WARNING,
+        pathname="test.py",
+        lineno=20,
+        msg="Patient %s admitted with MRN %s note %s",
+        args=(CANARY_PATIENT_NAME, CANARY_MRN, CANARY_CLINICAL_NOTE),
+        exc_info=None,
+    )
+    formatted_args = formatter.format(record_args)
+    assert CANARY_PATIENT_NAME not in formatted_args
+    assert CANARY_MRN not in formatted_args
+    assert CANARY_CLINICAL_NOTE not in formatted_args
+    parsed_args = json.loads(formatted_args)
+    assert parsed_args["event"] == "unspecified_technical_event"
+
+    # 3. Canary inside exception message and traceback
+    try:
+        raise ValueError(
+            f"Internal database crash with patient={CANARY_PATIENT_NAME}, token={CANARY_BEARER_TOKEN}, mrn={CANARY_MRN}"
+        )
+    except ValueError:
+        exc_info = sys.exc_info()
+
+    record_exc = logging.LogRecord(
+        name="test_logger",
+        level=logging.CRITICAL,
+        pathname="test.py",
+        lineno=30,
+        msg="database unreachable",
+        args=(),
+        exc_info=exc_info,
+    )
+    formatted_exc = formatter.format(record_exc)
+    assert CANARY_PATIENT_NAME not in formatted_exc
+    assert CANARY_BEARER_TOKEN not in formatted_exc
+    assert CANARY_MRN not in formatted_exc
+
+    parsed_exc = json.loads(formatted_exc)
+    assert parsed_exc["event"] == "database_unreachable"
+    assert parsed_exc["error_type"] == "ValueError"
+    # Ensure traceback or raw message was not dumped
+    assert "Internal database crash" not in formatted_exc

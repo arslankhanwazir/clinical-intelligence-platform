@@ -90,13 +90,13 @@
 
 | Test Suite | File | Tests | Result |
 | :--- | :--- | :--- | :--- |
-| **FHIR Adapter** | `services/api/tests/test_fhir_adapter.py` | 8/8 | **PASSED** |
+| **FHIR Adapter** | `services/api/tests/test_fhir_adapter.py` | 11/11 | **PASSED** |
 | **Linux Deployment Package** | `services/api/tests/test_linux_deployment_package.py` | 5/5 | **PASSED** |
-| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 4/4 | **PASSED** |
-| **Logging Privacy (Zero-PHI)**| `services/api/tests/test_logging_privacy.py` | 2/2 | **PASSED** |
-| **Observability & Metrics** | `services/api/tests/test_observability.py` | 5/5 | **PASSED** |
+| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 7/7 | **PASSED** |
+| **Logging Privacy (Zero-PHI)**| `services/api/tests/test_logging_privacy.py` | 3/3 | **PASSED** (Canary regression verified) |
+| **Observability & Metrics** | `services/api/tests/test_observability.py` | 6/6 | **PASSED** |
 | **Audit Chain Verifier** | `services/api/tests/test_audit_chain_verifier.py` | 3/3 | **PASSED** |
-| **Release & Rollback** | `services/api/tests/test_release_rollback.py` | 6/6 | **PASSED** |
+| **Release & Rollback** | `services/api/tests/test_release_rollback.py` | 10/10 | **PASSED** |
 | **Frontend TypeScript** | `web/` (`tsc --noEmit`) | Full codebase | **PASSED** (0 errors) |
 | **Frontend ESLint** | `web/` (`eslint .`) | Full codebase | **PASSED** (0 errors) |
 | **Next.js Standalone Build** | `web/` (`next build`) | 12 routes | **PASSED** (`server.js` generated) |

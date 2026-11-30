@@ -50,18 +50,39 @@ jobs:
       - name: Validate systemd unit syntax
         run: |
           echo "Verifying systemd service and timer unit syntax..."
-          # Test parsing of service and timer files
+          # Create system users so systemd-analyze can verify user references cleanly
+          sudo groupadd -r northstar || true
+          sudo useradd -r -g northstar -s /sbin/nologin northstar-api || true
+          sudo useradd -r -g northstar -s /sbin/nologin northstar-web || true
+
+          # Test parsing of service and timer files without masking errors
+          FAIL=0
           for unit in deploy/linux/systemd/*.service deploy/linux/systemd/*.timer; do
             if [ -f "$unit" ]; then
               echo "Checking unit: $unit"
-              systemd-analyze verify "$unit" 2>&1 | grep -v "Unknown lvalue 'ProtectSystem'" || true
+              if ! systemd-analyze verify "$unit"; then
+                echo "ERROR: systemd-analyze verify failed for $unit" >&2
+                FAIL=1
+              fi
             fi
           done
+          if [ "$FAIL" -ne 0 ]; then
+            echo "systemd unit verification failed." >&2
+            exit 1
+          fi
+          echo "All systemd units passed verification."
 
       - name: Validate NGINX configuration syntax
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends nginx-light
+          sudo apt-get install -y --no-install-recommends nginx-light openssl
+          # Create TLS directory and generate temporary self-signed cert for syntax testing
+          sudo mkdir -p /etc/northstar/tls /var/log/northstar/nginx /opt/northstar/current/web/.next/static /opt/northstar/current/web/public
+          sudo openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
+            -keyout /etc/northstar/tls/server.key \
+            -out /etc/northstar/tls/server.crt \
+            -subj "/CN=northstar-ci.local"
+
           # Create temporary wrapper to test the server block syntax
           TMP_CONF=$(mktemp)
           cat <<EOF > "$TMP_CONF"

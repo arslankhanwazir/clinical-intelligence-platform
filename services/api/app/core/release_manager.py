@@ -69,12 +69,25 @@ def validate_release_manifest(
         raise ReleaseError(f"Failed to parse manifest JSON: {exc}") from exc
 
     checksums: Dict[str, str] = manifest.get("checksums", {})
+    if not checksums:
+        raise ReleaseError(f"Manifest contains no checksum entries: {manifest_path}")
+
+    resolved_release_dir = release_dir.resolve()
     for rel_path, expected_hash in checksums.items():
-        target_file = release_dir / rel_path
+        p = Path(rel_path)
+        if p.is_absolute() or ".." in p.parts:
+            raise ReleaseError(f"Illegal path traversal in manifest entry: {rel_path}")
+
+        target_file = (release_dir / rel_path).resolve()
+        try:
+            target_file.relative_to(resolved_release_dir)
+        except ValueError:
+            raise ReleaseError(f"Path escapes release directory: {rel_path}")
+
         if not target_file.is_file():
             raise ReleaseError(f"Missing release file specified in manifest: {rel_path}")
         actual_hash = calculate_sha256(target_file)
-        if actual_hash != expected_hash:
+        if actual_hash.lower() != expected_hash.lower():
             raise ChecksumMismatchError(
                 f"Checksum mismatch for {rel_path}: expected {expected_hash}, got {actual_hash}"
             )
@@ -88,14 +101,38 @@ def verify_pre_migration_backup(
 ) -> Dict[str, Any]:
     """Verify that a recent database backup exists before applying migrations.
 
-    Checks the backup repository for the existence of backup files and
-    ensures at least one valid backup exists within max_age_seconds.
+    Checks the backup repository and backup status file for successful backups
+    within max_age_seconds.
     """
     if not backup_repo_path.exists():
         raise PreMigrationBackupMissingError(
             f"Backup repository path does not exist: {backup_repo_path}. "
             "A pre-migration backup is required before running database migrations."
         )
+
+    now = time.time()
+
+    # Check last_backup_status.json in backup repo or parent directory
+    for candidate in [
+        backup_repo_path / "last_backup_status.json",
+        backup_repo_path.parent / "last_backup_status.json",
+    ]:
+        if candidate.is_file():
+            try:
+                with open(candidate, "r", encoding="utf-8") as f:
+                    st = json.load(f)
+                if st.get("status") == "success":
+                    completed_at = st.get("completed_at") or st.get("timestamp") or 0
+                    age = now - completed_at
+                    if age <= max_age_seconds:
+                        return {
+                            "status": "verified",
+                            "source": "status_file",
+                            "status_file": str(candidate),
+                            "age_seconds": round(age, 1),
+                        }
+            except Exception as exc:
+                logger.warning("Failed to parse backup status file %s: %s", candidate, exc)
 
     # Search for backup markers, archives, or dump files
     backup_files = [
@@ -108,7 +145,6 @@ def verify_pre_migration_backup(
             "Run deploy/linux/backup/backup_create.sh before proceeding with deployment."
         )
 
-    now = time.time()
     recent_backups = [f for f in backup_files if (now - f.stat().st_mtime) <= max_age_seconds]
 
     if not recent_backups:
@@ -215,21 +251,24 @@ def deploy_release(
     current_symlink_path: Path,
     backup_repo_path: Optional[Path] = None,
     health_url: str = "http://127.0.0.1:8000/health/ready",
+    web_health_url: Optional[str] = None,
     run_migrations_fn: Optional[Callable[[], bool]] = None,
     restart_services_fn: Optional[Callable[[], bool]] = None,
     http_opener: Optional[Callable[[str], Any]] = None,
     max_health_retries: int = 5,
+    allow_unbacked_test_deployment: bool = False,
+    validate_manifest: bool = True,
 ) -> Dict[str, Any]:
     """Execute complete deployment pipeline with automated rollback on failure.
 
     Pipeline stages:
-    1. Validate release directory.
+    1. Validate release directory and manifest checksums.
     2. Check pre-migration database backup.
     3. Run database migrations (if requested).
     4. Record previous release target.
     5. Switch symlink to new release.
     6. Restart application services.
-    7. Perform post-deployment readiness health check.
+    7. Perform post-deployment readiness health check (API and Web).
     8. If health check fails: atomically rollback symlink to previous release,
        restart services, and raise HealthCheckFailedError.
        (Note: database migrations are NOT automatically reverted).
@@ -237,9 +276,25 @@ def deploy_release(
     if not new_release_dir.is_dir():
         raise ReleaseError(f"Release directory not found: {new_release_dir}")
 
+    # Validate manifest if present
+    if validate_manifest and (new_release_dir / "manifest.json").is_file():
+        validate_release_manifest(new_release_dir)
+
     # Check pre-migration backup
     if backup_repo_path is not None:
-        verify_pre_migration_backup(backup_repo_path)
+        if allow_unbacked_test_deployment:
+            env_name = os.environ.get(
+                "APP_ENV", os.environ.get("NODE_ENV", os.environ.get("NORTHSTAR_ENV", ""))
+            ).lower()
+            if env_name in ("production", "prod"):
+                raise ReleaseError(
+                    "Cannot bypass pre-migration backup check in production environment."
+                )
+            logger.warning(
+                "Bypassing pre-migration backup verification for non-production environment."
+            )
+        else:
+            verify_pre_migration_backup(backup_repo_path)
 
     # Record previous release target
     previous_target: Optional[Path] = None
@@ -272,13 +327,21 @@ def deploy_release(
             raise ReleaseError("Service restart failed. Reverted symlink to previous release.")
 
     # Health check
-    healthy = check_health_readiness(
+    healthy_api = check_health_readiness(
         health_url=health_url,
         max_retries=max_health_retries,
         http_opener=http_opener,
     )
+    healthy_web = True
+    if healthy_api and web_health_url:
+        healthy_web = check_health_readiness(
+            health_url=web_health_url,
+            max_retries=max_health_retries,
+            http_opener=http_opener,
+        )
 
-    if not healthy:
+    if not (healthy_api and healthy_web):
+        failed_component = "API readiness" if not healthy_api else "Web frontend"
         # Automated rollback of symlink
         rollback_occurred = False
         if previous_target and previous_target.exists():
@@ -288,7 +351,7 @@ def deploy_release(
             rollback_occurred = True
 
         raise HealthCheckFailedError(
-            f"Post-deployment health readiness check failed at {health_url}. "
+            f"Post-deployment health readiness check failed ({failed_component}). "
             f"Release symlink was {'rolled back to ' + str(previous_target) if rollback_occurred else 'not rolled back (no previous release)'}. "
             "WARNING: Database migrations were NOT automatically reversed to prevent data corruption. "
             "Consult docs/operations/upgrade-and-rollback.md for database restore or manual revision steps."

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 
 import httpx
+import pytest
 
 from app.integrations.fhir import (
     FhirAdapterConfig,
@@ -220,3 +222,71 @@ def test_fhir_adapter_status_report_is_zero_phi():
     assert "SYNTH-" not in serialized
     assert "mrn" not in serialized.lower()
     assert "name" not in serialized.lower()
+
+
+def test_fhir_adapter_streaming_size_limit_enforced():
+    oversized_data = b" " * (50 * 1024)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=oversized_data)
+
+    config = FhirAdapterConfig(
+        base_url_allowlist=ALLOWLIST,
+        max_response_bytes=10 * 1024,
+    )
+    adapter = FhirReadOnlyAdapter(config, transport=httpx.MockTransport(handler))
+
+    result = asyncio.run(
+        adapter.fetch_resources(
+            base_url="https://fhir.hospital-partner.org/r4",
+            resource_type="Patient",
+        )
+    )
+
+    assert result.status == "network_error"
+    assert any("exceeded max limit" in err for err in result.validation_errors)
+
+
+def test_fhir_adapter_payload_sha256_provenance_verification():
+    raw_bundle = _sample_fhir_bundle()
+    raw_json_bytes = json.dumps(raw_bundle).encode("utf-8")
+    expected_digest = hashlib.sha256(raw_json_bytes).hexdigest()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=raw_json_bytes)
+
+    config = FhirAdapterConfig(base_url_allowlist=ALLOWLIST)
+    adapter = FhirReadOnlyAdapter(config, transport=httpx.MockTransport(handler))
+
+    result = asyncio.run(
+        adapter.fetch_resources(
+            base_url="https://fhir.hospital-partner.org/r4",
+            resource_type="Patient",
+            source_system="hospital_epic_sandbox",
+        )
+    )
+
+    assert result.status == "success"
+    assert result.payload_sha256 == expected_digest
+    assert result.provenance["payload_sha256"] == expected_digest
+    assert result.provenance["source_system"] == "hospital_epic_sandbox"
+
+    for r in result.resources:
+        assert r["_provenance"]["payload_sha256"] == expected_digest
+
+
+def test_fhir_adapter_rejects_mutation_writeback_methods():
+    config = FhirAdapterConfig(base_url_allowlist=ALLOWLIST)
+    adapter = FhirReadOnlyAdapter(config)
+
+    with pytest.raises(NotImplementedError, match="write-back is strictly prohibited"):
+        asyncio.run(adapter.create_resource({"resourceType": "Patient"}))
+
+    with pytest.raises(NotImplementedError, match="write-back is strictly prohibited"):
+        asyncio.run(adapter.update_resource("123", {"resourceType": "Patient"}))
+
+    with pytest.raises(NotImplementedError, match="write-back is strictly prohibited"):
+        asyncio.run(adapter.delete_resource("123"))
+
+    with pytest.raises(NotImplementedError, match="write-back is strictly prohibited"):
+        asyncio.run(adapter.patch_resource("123", {}))

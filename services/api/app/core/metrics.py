@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
+import json
+import os
+from pathlib import Path
 import threading
+import time
 
 _lock = threading.Lock()
 
@@ -9,9 +13,11 @@ _lock = threading.Lock()
 # Strictly forbidden in labels: patient_id, mrn, clinician, prompt, clinical values
 _request_counts: dict[tuple[str, str, str], int] = defaultdict(int)
 _request_durations: dict[tuple[str, str], list[float]] = defaultdict(list)
-_db_reachability: int = 1
-_backup_status: dict[str, int] = {"northstar": 1}
-_audit_chain_valid: int = 1
+_db_reachability: int = -1  # -1 = unverified, 1 = connected, 0 = unreachable
+_backup_status: dict[str, int] = {"northstar": -1}  # -1 = unverified, 1 = success, 0 = failed
+_audit_chain_valid: int = -1  # -1 = unverified, 1 = valid, 0 = tampered
+
+_LATENCY_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
 
 
 def record_http_request(method: str, route: str, status_code: int, duration_seconds: float) -> None:
@@ -49,6 +55,28 @@ def set_backup_status(stanza: str, success: bool) -> None:
 
 def generate_prometheus_metrics() -> str:
     """Render metrics in standard Prometheus exposition format (text/plain; version=0.0.4)."""
+    # Check physical backup status from filesystem if available
+    status_file = Path(
+        os.environ.get(
+            "NORTHSTAR_BACKUP_STATUS", "/var/lib/northstar/backup/last_backup_status.json"
+        )
+    )
+    if status_file.is_file():
+        try:
+            with open(status_file, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            stanza = st.get("stanza", "northstar")
+            if st.get("status") == "success":
+                completed_at = st.get("completed_at") or st.get("timestamp") or 0
+                if (time.time() - completed_at) <= 26 * 3600:
+                    _backup_status[stanza] = 1
+                else:
+                    _backup_status[stanza] = 0
+            else:
+                _backup_status[stanza] = 0
+        except Exception:
+            pass
+
     lines: list[str] = [
         "# HELP northstar_http_requests_total Total number of HTTP requests processed.",
         "# TYPE northstar_http_requests_total counter",
@@ -60,15 +88,44 @@ def generate_prometheus_metrics() -> str:
                 f'northstar_http_requests_total{{method="{method}",route="{route}",status="{status}"}} {count}'
             )
 
+        if _request_durations:
+            lines.extend(
+                [
+                    "# HELP northstar_http_request_duration_seconds HTTP request duration in seconds.",
+                    "# TYPE northstar_http_request_duration_seconds histogram",
+                ]
+            )
+            for (method, route), durations in sorted(_request_durations.items()):
+                if not durations:
+                    continue
+                sorted_d = sorted(durations)
+                count = len(sorted_d)
+                total_sum = sum(sorted_d)
+
+                for bound in _LATENCY_BUCKETS:
+                    b_count = sum(1 for d in sorted_d if d <= bound)
+                    lines.append(
+                        f'northstar_http_request_duration_seconds_bucket{{method="{method}",route="{route}",le="{bound}"}} {b_count}'
+                    )
+                lines.append(
+                    f'northstar_http_request_duration_seconds_bucket{{method="{method}",route="{route}",le="+Inf"}} {count}'
+                )
+                lines.append(
+                    f'northstar_http_request_duration_seconds_sum{{method="{method}",route="{route}"}} {total_sum:.6f}'
+                )
+                lines.append(
+                    f'northstar_http_request_duration_seconds_count{{method="{method}",route="{route}"}} {count}'
+                )
+
         lines.extend(
             [
-                "# HELP northstar_db_connected Database reachability status (1=connected, 0=unreachable).",
+                "# HELP northstar_db_connected Database reachability status (1=connected, 0=unreachable, -1=unverified).",
                 "# TYPE northstar_db_connected gauge",
                 f"northstar_db_connected {_db_reachability}",
-                "# HELP northstar_audit_chain_valid Audit hash-chain continuity status (1=valid, 0=tampered).",
+                "# HELP northstar_audit_chain_valid Audit hash-chain continuity status (1=valid, 0=tampered, -1=unverified).",
                 "# TYPE northstar_audit_chain_valid gauge",
                 f"northstar_audit_chain_valid {_audit_chain_valid}",
-                "# HELP northstar_backup_last_status Latest physical backup status (1=success, 0=failed).",
+                "# HELP northstar_backup_last_status Latest physical backup status (1=success, 0=failed, -1=unverified).",
                 "# TYPE northstar_backup_last_status gauge",
             ]
         )

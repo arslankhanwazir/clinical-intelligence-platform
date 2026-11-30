@@ -42,37 +42,42 @@ All engineering requirements defined across PDF 01 (M11, weeks 18–20), PDF 02 
 - **Automated Validation:** Created `deploy/linux/scripts/validate_deployment.sh` and verified unit tests in `services/api/tests/test_linux_deployment_package.py` (5/5 tests passed).
 
 ### Workstream 2: Backup, Disaster Recovery & Verification Tooling
-- **pgBackRest Configuration (`deploy/linux/backup/pgbackrest.conf`):** Reference configuration for PostgreSQL 16 stanza, AES-256 backup encryption, retention policy, and continuous WAL archiving for Point-in-Time Recovery.
-- **Physical Automation Scripts:** Created `backup_create.sh` (with `flock` mutual exclusion), `backup_verify.sh`, and `restore_drill.sh`.
+- **pgBackRest Configuration (`deploy/linux/backup/pgbackrest.conf`):** Reference configuration for PostgreSQL 16 stanza, AES-256 backup encryption, retention policy, and continuous WAL archiving for Point-in-Time Recovery. Physical backup directory located at `/var/lib/northstar/backup/pgbackrest` (chown `postgres:postgres`, mode 0700).
+- **Physical Automation Scripts:** Created `backup_create.sh` (with `/run/northstar-backup/backup.lock` managed by systemd `RuntimeDirectory=northstar-backup`), `backup_verify.sh`, and `restore_drill.sh`. Writes structured status to `/var/lib/northstar/backup/last_backup_status.json`.
+- **Isolated Restore Drill (`restore_drill.sh`):** Requires non-standard port (default 5433), rejects production data directories, enforces `drill/test/staging` target path, runs `pgbackrest restore`, starts isolated PostgreSQL via `pg_ctl`, polls `pg_isready`, runs integrity verifier, and cleanly traps exit to shut down the isolated instance.
 - **Secondary Logical Export:** Created `logical_export.sh` with explicit notice that logical dumps cannot be used for PITR or WAL replay.
-- **Automated Post-Restore Verifier (`services/api/app/core/restore_verifier.py`):** Python runner that validates restored database connectivity, schema head, foreign key constraints, tenant isolation, full SHA-256 audit hash-chain continuity, and evidence document digest matches.
-- **Automated Verification:** Unit tests in `services/api/tests/test_backup_and_recovery.py` passed (4/4 tests passed).
+- **Automated Post-Restore Verifier (`services/api/app/core/restore_verifier.py`):** Validates database connectivity (sanitizing credentials in error messages), schema head, genuine PostgreSQL foreign key constraints across all tables, tenant isolation without superuser or `BYPASSRLS` privileges, full SHA-256 audit hash-chain continuity, and evidence document digest matches. Skipped checks are truthfully reported as `skipped` rather than `passed`.
+- **Automated Verification:** Unit tests in `services/api/tests/test_backup_and_recovery.py` passed (7/7 tests passed).
 
 ### Workstream 3: Zero-PHI Observability & Audit Verification
-- **Zero-PHI Logging Formatter (`services/api/app/core/logging.py`):** Emits JSON structured logs using an allowlist of technical fields (`timestamp`, `level`, `logger`, `message`, `correlation_id`, `tenant_id`, `route`, `status_code`, `duration_ms`). Prohibits all clinical text, patient names, DOBs, tokens, and raw query statements.
-- **Low-Cardinality Prometheus Metrics (`services/api/app/core/metrics.py`):** Automatically parameterizes unmatched route paths (e.g. `/api/v1/patients/SYNTH-P-1042` -> `/api/v1/patients/{id}`) to guarantee that patient identifiers never appear in metric labels.
+- **Zero-PHI Logging Formatter (`services/api/app/core/logging.py`):** Rewrote formatter to completely discard caller format strings and arguments (`record.args`). Uses a closed allowlist of known technical event identifiers (`SAFE_EVENT_IDENTIFIERS`). Suppresses exception messages, arguments, and tracebacks, recording only the exception class name (`error_type`). Wired into FastAPI application startup. Verified with canary regression tests covering patient names, MRNs, clinical text, prompts, and tokens.
+- **Hardened NGINX Access Logging:** Configured `northstar_safe_zero_phi` format in `deploy/linux/nginx/northstar.conf`. Emits JSON containing `$uri` (path only), `$request_method`, `$status`, `$request_time`, and `$http_x_request_id`. Strictly excludes `$request`, `$query_string`, `$args`, `$http_referer`, and `$http_authorization`.
+- **Low-Cardinality & Truthful Prometheus Metrics (`services/api/app/core/metrics.py`):** Automatically parameterizes unmatched route paths (e.g. `/api/v1/patients/{id}`). Truthfully reports `-1` for unverified state, `1` for verified healthy, and `0` for failed. Dynamically ingests physical backup status from `/var/lib/northstar/backup/last_backup_status.json`. Exposes `northstar_http_request_duration_seconds` histogram buckets, sum, and count.
 - **Safe Health Probes (`services/api/app/api/routes/health.py`):** Dual `/health/live` (200 OK) and content-free `/health/ready` (503 on database failure without leaking connection strings or host addresses).
 - **Audit Hash-Chain Verifier (`services/api/app/audit/verifier.py` & CLI `verify_audit_chain.py`):** Validates SHA-256 chain continuity per tenant without requiring PostgreSQL superuser privileges or `BYPASSRLS`.
 - **Automated Verification:**
-  - `services/api/tests/test_logging_privacy.py` (2/2 passed)
-  - `services/api/tests/test_observability.py` (5/5 passed)
+  - `services/api/tests/test_logging_privacy.py` (3/3 passed)
+  - `services/api/tests/test_observability.py` (6/6 passed)
   - `services/api/tests/test_audit_chain_verifier.py` (3/3 passed)
 
 ### Workstream 4: Controlled FHIR R4 Read-Only Adapter
 - **Adapter Implementation (`services/api/app/integrations/fhir/adapter.py`):** Supports read queries for `Patient`, `Encounter`, `Observation`, `Medication`, `AllergyIntolerance`, `Condition`, `DocumentReference`, and `DiagnosticReport`.
-- **Security Bounds:** Enforces base URL allowlists, HTTPS requirement for remote endpoints, 15-second request timeouts, 2 MB payload limits, and cryptographic provenance tagging.
-- **Write-Back Prohibition:** All state-modifying HTTP methods (POST, PUT, DELETE, PATCH) are rejected.
-- **Automated Verification:** `services/api/tests/test_fhir_adapter.py` passed (8/8 tests passed).
+- **Streaming Bounds Enforcement:** Evaluates response chunks (`aiter_bytes`) and terminates streams immediately if accumulated bytes exceed `max_response_bytes` before loading into memory.
+- **Cryptographic Provenance:** Enforces `payload_sha256` digest calculation and tags each resource and fetch result with source system, timestamp, and digest.
+- **Write-Back Prohibition:** All mutation methods (`create_resource`, `update_resource`, `delete_resource`, `patch_resource`) fail closed and raise `NotImplementedError`.
+- **Automated Verification:** `services/api/tests/test_fhir_adapter.py` passed (11/11 tests passed).
 
 ### Workstream 5: Production Release & Safe Rollback Tooling
 - **Release Automation (`deploy/linux/release/release_deploy.sh` & `release_manager.py`):**
-  - Enforces pre-migration database backup presence check before applying migrations (`alembic upgrade head`).
+  - Genuinely validates manifest SHA-256 checksums and blocks directory traversal (`..` or escaped paths).
+  - Enforces pre-migration database backup presence check on `/var/lib/northstar/backup/pgbackrest` and `/var/lib/northstar/backup/last_backup_status.json` before applying migrations (`alembic upgrade head`).
+  - Blocks `--allow-unbacked-test-deployment` in production environments.
+  - Fail-closed service restarts: failure of `northstar-api` or `northstar-web` restarts immediately reverts symlink and aborts deployment.
+  - Post-deployment dual health check: verifies both API readiness (`/health/ready`) and Web frontend (`http://127.0.0.1:3000`).
   - Executes atomic symlink replacement (`/opt/northstar/current -> /opt/northstar/releases/<version>`).
-  - Restarts systemd units and executes post-deployment health check (`/health/ready`).
-  - If health check fails: automatically reverts symlink to previous release, restarts previous services, and exits with non-zero error.
   - Critical Invariant: Database migrations are never automatically downgraded to prevent data loss.
-- **Manual Rollback Script (`deploy/linux/release/release_rollback.sh`):** Enables rapid administrative rollbacks.
-- **Automated Verification:** `services/api/tests/test_release_rollback.py` passed (6/6 tests passed).
+- **Manual Rollback Script (`deploy/linux/release/release_rollback.sh`):** Enables rapid administrative rollbacks with dual health checks.
+- **Automated Verification:** `services/api/tests/test_release_rollback.py` passed (10/10 tests passed).
 
 ### Workstream 6: Operational Frontend Alignment & Visual Verification
 - Reviewed and confirmed that `administration-workspace.tsx`, `integrations-center.tsx`, and `audit-explorer.tsx` display honest status labels, non-operational specifications, and synthetic data notices.
@@ -102,11 +107,25 @@ In keeping with NORTHSTAR's engineering integrity standard, this report explicit
 2. NGINX TLS protocol configuration, secure HTTP headers, and `/metrics` network blocking.
 3. Standalone Next.js production build compilation and entry point generation.
 4. Python release manager atomic symlink switching, backup gating, and automated symlink rollback on failed health probes.
-5. Zero-PHI JSON log formatting and low-cardinality metric label parameterization.
+5. Zero-PHI JSON log formatting and low-cardinality metric label parameterization with canary leakage tests.
 6. Safe content-free readiness probe behavior on database connectivity failure.
 7. Cryptographic SHA-256 audit chain validation and tamper detection across RLS boundaries.
-8. Controlled FHIR R4 read-only adapter URL allowlisting, HTTPS enforcement, timeout bounds, and schema validation.
+8. Controlled FHIR R4 read-only adapter URL allowlisting, HTTPS enforcement, streaming bounds, and schema validation.
 9. 84/84 Playwright end-to-end tests across 4 viewports with AxeBuilder WCAG 2.2 AA accessibility checks.
+
+| Test Suite | File | Tests | Result |
+| :--- | :--- | :--- | :--- |
+| **FHIR Adapter** | `services/api/tests/test_fhir_adapter.py` | 11/11 | **PASSED** |
+| **Linux Deployment Package** | `services/api/tests/test_linux_deployment_package.py` | 5/5 | **PASSED** |
+| **Backup & Recovery** | `services/api/tests/test_backup_and_recovery.py` | 7/7 | **PASSED** |
+| **Logging Privacy (Zero-PHI)**| `services/api/tests/test_logging_privacy.py` | 3/3 | **PASSED** (Canary regression verified) |
+| **Observability & Metrics** | `services/api/tests/test_observability.py` | 6/6 | **PASSED** |
+| **Audit Chain Verifier** | `services/api/tests/test_audit_chain_verifier.py` | 3/3 | **PASSED** |
+| **Release & Rollback** | `services/api/tests/test_release_rollback.py` | 10/10 | **PASSED** |
+| **Frontend TypeScript** | `web/` (`tsc --noEmit`) | Full codebase | **PASSED** (0 errors) |
+| **Frontend ESLint** | `web/` (`eslint .`) | Full codebase | **PASSED** (0 errors) |
+| **Next.js Standalone Build** | `web/` (`next build`) | 12 routes | **PASSED** (`server.js` generated) |
+| **Playwright Full Suite** | `web/` (`playwright test`) | 84/84 tests | **PASSED** (4 viewports, WCAG AA) |
 
 ### Pending Actual Hospital / Clinic Site Environment:
 1. **Target Hardware Deployment:** Actual deployment onto physical bare-metal servers or hypervisors meeting baseline hardware sizing.

@@ -52,6 +52,40 @@ def test_validate_release_manifest_success_and_tamper(tmp_path: Path):
     with pytest.raises(ChecksumMismatchError):
         validate_release_manifest(release_dir)
 
+    # Path traversal attack in manifest
+    traversal_manifest = {
+        "version": "1.0.0",
+        "checksums": {
+            "../secret.txt": "abc123",
+        },
+    }
+    manifest_file.write_text(json.dumps(traversal_manifest), encoding="utf-8")
+    with pytest.raises(Exception, match="traversal|escapes"):
+        validate_release_manifest(release_dir)
+
+
+def test_pre_migration_backup_verification_via_status_file(tmp_path: Path):
+    backup_repo = tmp_path / "backups" / "pgbackrest"
+    backup_repo.mkdir(parents=True)
+
+    status_file = backup_repo.parent / "last_backup_status.json"
+    status_file.write_text(
+        json.dumps(
+            {
+                "status": "success",
+                "stanza": "northstar",
+                "type": "full",
+                "completed_at": time.time() - 300,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Status file in parent directory verifies backup even without dump files
+    res = verify_pre_migration_backup(backup_repo, max_age_seconds=86400)
+    assert res["status"] == "verified"
+    assert res["source"] == "status_file"
+
 
 def test_pre_migration_backup_verification(tmp_path: Path):
     backup_repo = tmp_path / "backups"
@@ -225,4 +259,108 @@ def test_deploy_release_aborts_without_switching_if_backup_missing(tmp_path: Pat
         )
 
     # Symlink was never touched
+    assert (current_link / "marker.txt").read_text(encoding="utf-8") == "v1"
+
+
+def test_deploy_release_rejects_unbacked_bypass_in_production(tmp_path: Path, monkeypatch):
+    empty_backup_repo = tmp_path / "empty_backups"
+    empty_backup_repo.mkdir()
+
+    v1 = tmp_path / "v1"
+    v1.mkdir()
+    (v1 / "marker.txt").write_text("v1", encoding="utf-8")
+
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    (v2 / "marker.txt").write_text("v2", encoding="utf-8")
+
+    current_link = tmp_path / "current"
+    switch_current_symlink(v1, current_link)
+
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(Exception, match="production environment"):
+        deploy_release(
+            new_release_dir=v2,
+            current_symlink_path=current_link,
+            backup_repo_path=empty_backup_repo,
+            allow_unbacked_test_deployment=True,
+        )
+
+    # In development environment, allow_unbacked_test_deployment bypasses backup check
+    monkeypatch.setenv("APP_ENV", "development")
+    res = deploy_release(
+        new_release_dir=v2,
+        current_symlink_path=current_link,
+        backup_repo_path=empty_backup_repo,
+        allow_unbacked_test_deployment=True,
+        http_opener=lambda url: DummyHttpResponse(200),
+    )
+    assert res["status"] == "success"
+    assert (current_link / "marker.txt").read_text(encoding="utf-8") == "v2"
+
+
+def test_deploy_release_reverts_symlink_on_service_restart_failure(tmp_path: Path):
+    backup_repo = tmp_path / "backups"
+    backup_repo.mkdir()
+    (backup_repo / "backup.dump").write_bytes(b"data")
+
+    v1 = tmp_path / "v1"
+    v1.mkdir()
+    (v1 / "marker.txt").write_text("v1", encoding="utf-8")
+
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    (v2 / "marker.txt").write_text("v2", encoding="utf-8")
+
+    current_link = tmp_path / "current"
+    switch_current_symlink(v1, current_link)
+
+    def failing_restart():
+        return False
+
+    with pytest.raises(Exception, match="Service restart failed"):
+        deploy_release(
+            new_release_dir=v2,
+            current_symlink_path=current_link,
+            backup_repo_path=backup_repo,
+            restart_services_fn=failing_restart,
+        )
+
+    # Symlink must have been reverted to v1
+    assert (current_link / "marker.txt").read_text(encoding="utf-8") == "v1"
+
+
+def test_deploy_release_reverts_symlink_on_web_health_failure(tmp_path: Path):
+    backup_repo = tmp_path / "backups"
+    backup_repo.mkdir()
+    (backup_repo / "backup.dump").write_bytes(b"data")
+
+    v1 = tmp_path / "v1"
+    v1.mkdir()
+    (v1 / "marker.txt").write_text("v1", encoding="utf-8")
+
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    (v2 / "marker.txt").write_text("v2", encoding="utf-8")
+
+    current_link = tmp_path / "current"
+    switch_current_symlink(v1, current_link)
+
+    def split_health_opener(url: str):
+        if "ready" in url:
+            return DummyHttpResponse(200)
+        return DummyHttpResponse(500)
+
+    with pytest.raises(HealthCheckFailedError, match="Web frontend"):
+        deploy_release(
+            new_release_dir=v2,
+            current_symlink_path=current_link,
+            backup_repo_path=backup_repo,
+            health_url="http://127.0.0.1:8000/health/ready",
+            web_health_url="http://127.0.0.1:3000",
+            http_opener=split_health_opener,
+            max_health_retries=2,
+        )
+
+    # Symlink must have been reverted to v1
     assert (current_link / "marker.txt").read_text(encoding="utf-8") == "v1"
