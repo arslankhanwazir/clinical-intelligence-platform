@@ -142,6 +142,9 @@ jobs:
       - name: Type-check with Mypy
         run: python -m mypy app --config-file pyproject.toml
 
+      - name: Apply SQLite migrations for the M11 test database
+        run: python -m alembic upgrade head
+
       - name: Run M11 deployment and operational test suites
         run: |
           python -m pytest \

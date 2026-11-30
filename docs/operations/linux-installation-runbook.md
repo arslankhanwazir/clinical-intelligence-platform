@@ -70,10 +70,20 @@ Run initialization as root (after PostgreSQL is installed so the `postgres` acco
 sudo deploy/linux/scripts/setup_linux_env.sh
 ```
 
-The script creates the directories and applies per-service ownership. Create the three environment files before enabling services:
-- `api.env`: `root:northstar-api`, mode 0640.
-- `web.env`: `root:northstar-web`, mode 0640.
-- `backup.env`: `root:postgres`, mode 0640; copy from `deploy/linux/config/backup.env.example`, replace the placeholder locally, then rerun the setup script to apply permissions.
+The script creates the service users, groups, directories and initial ownership. Then install the environment templates locally:
+```bash
+sudo install -o root -g northstar-api -m 0640 \
+  deploy/linux/config/.env.api.example /etc/northstar/api.env
+sudo install -o root -g northstar-web -m 0640 \
+  deploy/linux/config/.env.web.example /etc/northstar/web.env
+sudo install -o root -g postgres -m 0640 \
+  deploy/linux/config/backup.env.example /etc/northstar/backup.env
+sudoedit /etc/northstar/api.env
+sudoedit /etc/northstar/web.env
+sudoedit /etc/northstar/backup.env
+sudo deploy/linux/scripts/setup_linux_env.sh
+```
+Replace all `REPLACE_` placeholders with institution-approved values before enabling services. Production startup intentionally fails until the database URL, OIDC issuer/JWKS/audience, and privileged MFA ACR allow-list are valid. Never commit the edited files or copy real credentials into source control.
 
 The backup status file is technical metadata only (`postgres:postgres`, mode 0644); its parent directory is group-traversable by the API's `northstar` group.
 

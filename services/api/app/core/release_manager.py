@@ -19,8 +19,7 @@ import os
 from pathlib import Path
 import time
 from typing import Any, Callable, Dict, Optional
-import urllib.error
-import urllib.request
+import httpx
 
 logger = logging.getLogger("northstar.release_manager")
 
@@ -212,19 +211,22 @@ def check_health_readiness(
                 ):
                     return True
             else:
-                req = urllib.request.Request(
+                response = httpx.get(
                     health_url,
                     headers={"User-Agent": "Northstar-Release-Manager/1.0"},
+                    timeout=5.0,
+                    follow_redirects=False,
+                    trust_env=False,
                 )
-                with urllib.request.urlopen(req, timeout=5) as response:
-                    if response.status == 200:
-                        return True
-        except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
+                if response.status_code == 200:
+                    return True
+        except (httpx.HTTPError, OSError) as exc:
+            # Avoid logging exception messages because they may embed request URLs.
             logger.warning(
-                "Health readiness check attempt %d/%d failed: %s",
+                "Health readiness check attempt %d/%d failed (%s)",
                 attempt,
                 max_retries,
-                exc,
+                type(exc).__name__,
             )
         if attempt < max_retries:
             time.sleep(retry_delay_seconds)
