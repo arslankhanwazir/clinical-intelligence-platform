@@ -103,10 +103,11 @@ def test_restore_verifier_runs_cleanly_on_synthetic_database(tmp_path: Path):
 
     # Run restore verifier with evidence_dir
     result = verify_restored_database(db_url, evidence_dir=evidence_dir)
-    assert result["status"] == "passed"
+    assert result["status"] == "incomplete"  # SQLite cannot verify PostgreSQL RLS.
     assert result["checks"]["database_connection"] is True
     assert result["checks"]["foreign_key_integrity"] is True
     assert result["checks"]["tenant_records_exist"] is True
+    assert result["checks"]["tenant_isolation_enforced"] is None
     assert result["checks"]["audit_hash_chain_valid"] is True
     assert result["checks"]["evidence_manifest_digest_match"] is True
     assert result["details"]["tenant_count"] == 1
@@ -126,9 +127,10 @@ def test_restore_verifier_omits_unexecuted_checks_when_evidence_dir_none(tmp_pat
         session.commit()
 
     result = verify_restored_database(db_url, evidence_dir=None)
-    assert result["status"] == "passed"
-    # Evidence check must NOT be marked True when not executed
-    assert "evidence_manifest_digest_match" not in result["checks"]
+    assert result["status"] == "incomplete"
+    # Skipped checks are explicit and cannot be mistaken for successful checks.
+    assert result["checks"]["evidence_manifest_digest_match"] is None
+    assert result["checks"]["tenant_isolation_enforced"] is None
     assert "skipped" in result["details"]["evidence_verification"]
 
 
