@@ -68,9 +68,7 @@ def test_gemini_rejects_unverified_marker_without_exposing_response_body():
                 "steps": [
                     {
                         "type": "model_output",
-                        "content": [
-                            {"type": "text", "text": '{"status":"ok","marker":"wrong"}'}
-                        ],
+                        "content": [{"type": "text", "text": '{"status":"ok","marker":"wrong"}'}],
                     }
                 ]
             },
