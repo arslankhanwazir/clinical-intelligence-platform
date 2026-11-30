@@ -85,15 +85,21 @@ def verify_restored_database(
             revision = session.execute(text("SELECT version_num FROM alembic_version")).scalar()
             checks["schema_version_present"] = bool(revision)
             details["alembic_revision"] = revision
-        except Exception:
-            # Fallback for unversioned synthetic/programmatic test databases
-            try:
-                session.execute(text("SELECT count(*) FROM tenants")).scalar()
-                checks["schema_version_present"] = True
-                details["alembic_revision"] = "unversioned_test_schema"
-            except Exception as exc:
+        except Exception as exc:
+            if engine.dialect.name == "sqlite":
+                # Local synthetic fixtures may use metadata.create_all without Alembic.
+                try:
+                    session.execute(text("SELECT count(*) FROM tenants")).scalar()
+                    checks["schema_version_present"] = True
+                    details["alembic_revision"] = "unversioned_test_schema"
+                except Exception as sqlite_exc:
+                    checks["schema_version_present"] = False
+                    details["alembic_revision"] = "missing_tables"
+                    details["schema_error"] = sanitize_connection_error(sqlite_exc)
+            else:
+                # PostgreSQL must expose its actual Alembic revision to the verifier.
                 checks["schema_version_present"] = False
-                details["alembic_revision"] = "missing_tables"
+                details["alembic_revision"] = "unavailable"
                 details["schema_error"] = sanitize_connection_error(exc)
 
         # 3. Foreign key integrity check (genuine validation across SQLite and PostgreSQL)
