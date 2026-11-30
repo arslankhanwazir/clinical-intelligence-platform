@@ -65,7 +65,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
               <ChevronDown size={14} className="ml-auto text-slate-400" />
             </div>
           </div>
-          <div className="mt-3 flex items-center gap-2 px-2 text-[10px] text-slate-500">
+          <div className="mt-3 flex items-center gap-2 px-2 text-[10px] text-slate-400">
             <LockKeyhole size={12} /> Synthetic workspace · no live data
           </div>
         </div>
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>DEMO DATA ONLY — Every patient, encounter, observation and evidence item below is synthetic. No live clinical system is connected.</span>
           </div>
           {children}
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-[10px] text-slate-500">
+          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-[10px] text-slate-600">
             <span>NORTHSTAR Clinical Intelligence · Synthetic demonstrator</span>
             <span>Not for diagnosis, treatment or patient care · Build M9</span>
           </footer>

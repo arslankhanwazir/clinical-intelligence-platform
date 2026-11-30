@@ -61,7 +61,6 @@ test.describe("M9 Command Center & Global Shell", () => {
       page.getByRole("heading", { level: 1, name: "Clinical Command Center" })
     ).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page })
-      .disableRules(["color-contrast"])
       .analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });

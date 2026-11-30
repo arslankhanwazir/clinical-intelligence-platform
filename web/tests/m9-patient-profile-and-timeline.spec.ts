@@ -64,7 +64,6 @@ test.describe("M9 Patient Directory, Profile & Timeline", () => {
     await page.goto("/patients");
     await expect(page.getByRole("heading", { level: 1, name: "Patients" })).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page })
-      .disableRules(["color-contrast"])
       .analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });

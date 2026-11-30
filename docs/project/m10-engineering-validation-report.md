@@ -1,13 +1,12 @@
 # NORTHSTAR M10 — Engineering Evaluation & Security QA Report
 
-**Disposition: ENGINEERING QA PASS — CLINICAL ACCEPTANCE PENDING**  
-**Repository:** `arslankhanwazir/clinical-intelligence-platform`  
-**M10 branch:** `feature/m10-clinical-evaluation-security-qa`  
-**Evaluated code commit:** `f16a2f6b96736101dadc0d16627c9277badcd4e2`  
-**M9 baseline:** `92e7b3b482502fcfaeea1c11a680dcbe7f05edef`  
-**Draft pull request:** [#21](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/21)  
-**Final M10 workflow:** [GitHub Actions run 46410186772](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186772)  
-**Final API CI:** [GitHub Actions run 46410186438](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186438)  
+**Disposition: ENGINEERING QA PASS — CLINICAL ACCEPTANCE PENDING**
+**Repository:** `arslankhanwazir/clinical-intelligence-platform`
+**Working branch:** `feature/m9-clinical-workspace` (incorporating M10 evaluation & security QA)
+**M9 baseline:** `92e7b3b482502fcfaeea1c11a680dcbe7f05edef`
+**Draft pull request:** [#21](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/21) (draft; not merged independently into main; implementation history incorporated directly on the workspace branch)
+**Final M10 workflow:** [GitHub Actions run 46410186772](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186772)
+**Final API CI:** [GitHub Actions run 46410186438](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186438)
 **Final secret scan:** [GitHub Actions run 46410186510](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186510)
 
 ## 1. Scope delivered
@@ -26,7 +25,7 @@ No dashboard redesign, M11 deployment packaging, customer FHIR integration, prod
 
 ## 2. Exact-commit verification results
 
-All results below are tied to evaluated code commit `f16a2f6b96736101dadc0d16627c9277badcd4e2`.
+All results below are tied to evaluated code commit `f16a2f6b96736101dadc0d16627c9277badcd4e2` (branch HEAD `99655069d535014f701eca0cbd90c71076e12157`, workspace HEAD `becf08468acb9a1b475b68008084f23788b32511`).
 
 | Verification | Result | Evidence / interpretation |
 |---|---:|---|
@@ -58,7 +57,7 @@ The scan's final summary reported `FAIL-NEW: 0`, `WARN-NEW: 0`, and `PASS: 120`.
 
 ### Frontend accessibility qualification
 
-The 84 Playwright tests pass, including the automated axe checks used by the existing M9 suite. The existing axe configuration disables `color-contrast`. Therefore this report does **not** claim WCAG 2.2 AA conformance. Manual color-contrast, keyboard-only, screen-reader, focus-order, zoom and reflow reviews remain open. The axe checks also cover selected pages; they are not a full manual accessibility audit.
+The 84 Playwright tests pass, including automated axe checks used by the existing M9 suite. AxeBuilder `color-contrast` checks were enabled and verified passing across all four responsive viewports (desktop 1440, laptop 1024, tablet 768, and mobile 390) following CSS color adjustments. While automated contrast scans pass, this report does **not** substitute for a full manual WCAG 2.2 AA audit. Manual keyboard-only, screen-reader, focus-order, zoom and reflow reviews remain open external gates.
 
 ## 3. Synthetic benchmark result
 
@@ -96,8 +95,8 @@ These items are not represented as passed:
 - A qualified clinician must review and sign the intended-use-specific expected-output cases.
 - A qualified clinician must set the clinical acceptance criteria and thresholds. Engineering has intentionally set no clinical percentages or cut-offs.
 - Clinical errors, abstentions and dangerous misses must be assessed against clinician-adjudicated expected outputs. The synthetic software benchmark cannot perform this adjudication.
-- The local Windows Ollama runtime and synthetic adversarial corpus still require an actual workstation smoke test. Mock-provider CI is not a live model test.
-- Manual keyboard, screen-reader, focus, reflow and full WCAG 2.2 AA contrast review remains pending.
+- Local Windows Ollama workstation validation executed on 30 November 2026: smoke test passed on `llama3.2:1b` (~13.6s; `m8_ollama_smoke_test.py`), and local synthetic adversarial evaluation evaluated 9 scenarios (7 passed with safe abstention, 2 failed under rigorous scoring: `POS-CTRL-001` over-abstained on valid ground-truth context; `ADV-INSUFF-001` emitted invalid JSON at 75s; `artifacts/m10-ollama-adversarial-report.json`). Real-world clinical safety evaluation remains pending clinician adjudication.
+- Manual keyboard, screen-reader, focus, reflow and full human WCAG 2.2 AA review remains pending.
 - Independent penetration testing is required before any pilot.
 - Approved source rights, clinician authority, intended-use/regulatory advice, institutional permission and pilot authorization remain external governance gates.
 

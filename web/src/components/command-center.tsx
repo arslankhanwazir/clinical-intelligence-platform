@@ -82,7 +82,7 @@ export function CommandCenter() {
     {
       label: "Source updates",
       value: sourceUpdatesCount.toString().padStart(2, "0"),
-      note: "Last verified sync: Today",
+      note: "Demonstration catalog fixture",
       icon: Workflow,
       href: "/evidence-library"
     }
@@ -93,7 +93,7 @@ export function CommandCenter() {
       <PageHeading
         eyebrow="Operational overview · clinical workspace"
         title="Clinical Command Center"
-        description="Real-time operational view of encounters requiring clinical review, open data quality flags, and verified evidence status."
+        description="Operational overview of demonstration encounters requiring clinical review, open data quality flags, and synthetic evidence status."
         action={
           <button
             className="button button-secondary"
