@@ -174,9 +174,10 @@ jobs:
       run:
         working-directory: services/api
     env:
-      PYTHONPATH: services/api
+      PYTHONPATH: .
       APP_ENV: test
-      DATABASE_URL: postgresql+psycopg://northstar_admin:test_secure_password_123@localhost:5432/northstar_test
+      DATABASE_URL: postgresql+psycopg://northstar_app:northstar_app_test@localhost:5432/northstar_test
+      NORTHSTAR_TEST_ADMIN_DATABASE_URL: postgresql+psycopg://northstar_admin:test_secure_password_123@localhost:5432/northstar_test
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -191,14 +192,35 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Apply Alembic migrations to PostgreSQL 16
+      - name: Apply Alembic migrations to PostgreSQL 16 as administrator
+        env:
+          DATABASE_URL: postgresql+psycopg://northstar_admin:test_secure_password_123@localhost:5432/northstar_test
         run: python -m alembic upgrade head
 
-      - name: Run PostgreSQL tenant and RLS security tests
+      - name: Create restricted application role for RLS tests
+        env:
+          PGPASSWORD: test_secure_password_123
+        run: |
+          psql -h localhost -U northstar_admin -d northstar_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE northstar_app LOGIN PASSWORD 'northstar_app_test'
+            NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE northstar_test TO northstar_app;
+          GRANT USAGE ON SCHEMA public TO northstar_app;
+          GRANT SELECT ON tenants, sites, user_memberships TO northstar_app;
+          GRANT SELECT, INSERT ON audit_events TO northstar_app;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON api_rate_limit_buckets TO northstar_app;
+          GRANT SELECT, INSERT, UPDATE ON import_batches, patients, encounters, observations, medications, medication_statements, allergy_intolerances, conditions, patient_access_grants, data_quality_flags TO northstar_app;
+          GRANT SELECT, INSERT ON source_records TO northstar_app;
+          GRANT SELECT, INSERT, UPDATE ON source_freshness_policies TO northstar_app;
+          GRANT SELECT, INSERT ON rule_pack_versions, rule_pack_workflow_events TO northstar_app;
+          GRANT SELECT, INSERT ON evidence_source_versions, evidence_sections, evidence_document_blobs, evidence_source_workflow_events TO northstar_app;
+          SQL
+
+      - name: Run PostgreSQL tenant and RLS security tests as restricted role
         run: python -m pytest tests/test_postgres_rls.py -v
 
-      - name: Run audit ledger verification CLI
-        run: python scripts/verify_audit_chain.py --tenant-id tenant_demo_01
+      - name: Run audit ledger verification CLI as restricted role
+        run: python scripts/verify_audit_chain.py
 
   standalone-web-build:
     name: Standalone Next.js production build & lint
