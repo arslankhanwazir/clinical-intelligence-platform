@@ -55,8 +55,23 @@ chown -R root:root /opt/northstar
 chmod 0755 /opt/northstar
 chmod 0755 /opt/northstar/releases
 
-chown root:northstar-api /etc/northstar
-chmod 0750 /etc/northstar
+# The parent directory is traversable; each environment file is individually restricted.
+chown root:root /etc/northstar
+chmod 0755 /etc/northstar
+
+if [[ -f /etc/northstar/api.env ]]; then
+    chown root:northstar-api /etc/northstar/api.env
+    chmod 0640 /etc/northstar/api.env
+fi
+if [[ -f /etc/northstar/web.env ]]; then
+    chown root:northstar-web /etc/northstar/web.env
+    chmod 0640 /etc/northstar/web.env
+fi
+if [[ -f /etc/northstar/backup.env ]]; then
+    chown root:postgres /etc/northstar/backup.env
+    chmod 0640 /etc/northstar/backup.env
+fi
+
 chown -R root:root /etc/northstar/tls
 chmod 0700 /etc/northstar/tls
 
