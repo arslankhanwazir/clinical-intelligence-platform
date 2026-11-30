@@ -34,6 +34,27 @@ def main() -> None:
                 "total_events": res.total_events,
                 "broken_sequence_id": res.broken_sequence_id,
             }
+        elif engine.dialect.name == "postgresql":
+            role_privs = session.execute(
+                __import__("sqlalchemy").text(
+                    "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+                )
+            ).fetchone()
+            is_restricted = bool(
+                role_privs and not bool(role_privs[0]) and not bool(role_privs[1])
+            )
+            if is_restricted:
+                report = {
+                    "verified_at": datetime.now(timezone.utc).isoformat(),
+                    "status": "incomplete",
+                    "reason": (
+                        "A tenant-scoped database role cannot enumerate other tenants. "
+                        "Supply --tenant-id from the authorized site registry."
+                    ),
+                }
+            else:
+                report = verify_all_tenants_audit_ledgers(session)
+                report["verified_at"] = datetime.now(timezone.utc).isoformat()
         else:
             report = verify_all_tenants_audit_ledgers(session)
             report["verified_at"] = datetime.now(timezone.utc).isoformat()
