@@ -34,8 +34,10 @@ NORTHSTAR enforces strict least-privilege system isolation. The backend API and 
 ### A. Dedicated User & Group Creation
 ```bash
 sudo groupadd --system northstar
-sudo useradd --system --gid northstar --home-dir /opt/northstar --shell /sbin/nologin northstar-api
-sudo useradd --system --gid northstar --home-dir /opt/northstar --shell /sbin/nologin northstar-web
+sudo groupadd --system northstar-api
+sudo groupadd --system northstar-web
+sudo useradd --system --no-create-home --gid northstar-api --groups northstar --shell /sbin/nologin northstar-api
+sudo useradd --system --no-create-home --gid northstar-web --groups northstar --shell /sbin/nologin northstar-web
 ```
 
 ### B. Filesystem Structure
@@ -55,7 +57,7 @@ sudo useradd --system --gid northstar --home-dir /opt/northstar --shell /sbin/no
 ├── evidence/               # Evidence document PDF repository and SHA-256 manifests
 ├── backup/                 # Dedicated physical backup repository (chown postgres:northstar 0750)
 │   ├── pgbackrest/         # Encrypted pgBackRest repository (chown postgres:postgres 0700)
-│   └── last_backup_status.json # Status file consumed by monitoring (0644)
+│   └── last_backup_status.json # Status file consumed by monitoring (postgres:northstar, 0640)
 └── ...
 
 /run/northstar-backup/      # Systemd managed runtime lock directory (chown postgres:postgres 0755)
@@ -64,11 +66,15 @@ sudo useradd --system --gid northstar --home-dir /opt/northstar --shell /sbin/no
 
 Run initialization:
 ```bash
-sudo mkdir -p /opt/northstar/releases /etc/northstar /var/lib/northstar/evidence /var/lib/northstar/backup/pgbackrest /var/log/northstar /var/log/northstar/backup /run/northstar-backup
-sudo chown -R northstar-api:northstar /var/lib/northstar /var/log/northstar
-sudo chown -R postgres:postgres /var/lib/northstar/backup/pgbackrest /var/log/northstar/backup /run/northstar-backup
-sudo chmod 0750 /var/lib/northstar /var/log/northstar
+sudo mkdir -p /opt/northstar/releases /etc/northstar /var/lib/northstar/evidence /var/lib/northstar/backup/pgbackrest /var/log/northstar/api /var/log/northstar/web /var/log/northstar/backup /run/northstar-backup
+sudo chown -R northstar-api:northstar /var/lib/northstar/evidence /var/log/northstar/api
+sudo chown -R northstar-web:northstar /var/log/northstar/web
+sudo chown -R postgres:northstar /var/lib/northstar/backup /var/log/northstar/backup
+sudo chown -R postgres:postgres /var/lib/northstar/backup/pgbackrest /run/northstar-backup
+sudo chmod 0750 /var/lib/northstar /var/lib/northstar/backup /var/log/northstar
 sudo chmod 0700 /var/lib/northstar/backup/pgbackrest
+sudo chmod 0750 /var/log/northstar/backup
+sudo chmod 0755 /run/northstar-backup
 ```
 
 ---
