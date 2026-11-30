@@ -114,3 +114,21 @@ Pakistan-first localization (including Urdu/Pashto workflow language), a clinic'
 A defensible route to visibility is to publish (after clinical and legal review) the synthetic benchmark schema, threat model summary, evaluation method, limitations, software bill of materials and independently reviewed results. Invite local clinical informatics groups and health systems to critique the method before making clinical claims.
 
 Commercial packages can then be tested as a clinic/site subscription plus paid onboarding and approved integration; a customer-controlled deployment/support tier; and recurring source-governance/evaluation reporting for institutions. Pricing must follow actual hosting, support, integration and maintenance costs. No accuracy, outcome, time-saving, market-share or revenue claim should be published until independently measured and approved.
+
+
+## Modern clinical evaluation and AI-security tooling
+
+| Framework / resource | Publicly documented capability | NORTHSTAR decision |
+|---|---|---|
+| **HealthBench (OpenAI, 2025)** | 5,000 realistic health conversations; 262 physicians from 60 countries; 48,562 physician-written rubric criteria. It includes synthetic generation and human adversarial testing. | Use its rubric philosophy as a reference when a qualified reviewer creates a task-specific hypertension-follow-up rubric. Do not copy clinical acceptance thresholds or claim NORTHSTAR is benchmarked on HealthBench unless the dataset, licence and exact methodology are reviewed. |
+| **MedHELM (Stanford / Microsoft)** | A medical-model evaluation taxonomy with 5 categories, 22 subcategories, 121 clinical tasks and 35 benchmarks (mix of public, gated and private). | Use as a map for future evaluation coverage; it is broader than NORTHSTAR's first workflow and is not a substitute for local clinician adjudication. |
+| **Inspect AI (UK AI Security Institute / Meridian Labs)** | Open-source evaluation framework with datasets, solvers, scorers, model-provider support, sandboxing and over 200 prebuilt evaluations. | Candidate for the later local-model evaluation harness if we need model comparisons and richer scorer workflows. M10's deterministic tests remain simpler and more reproducible for software invariants. |
+| **Promptfoo** | Open-source LLM eval and red-team framework; documents 50+ vulnerability types, CI integration, HTTP/browser/direct-model targets and local Ollama support. | Candidate for M10/M11 live local-model adversarial testing after the Windows Ollama smoke test. Its documentation says attack generation/grading may use remote services by default; disable remote generation and inspect every data path before any sensitive use. No PHI or licensed guideline text should be sent to unapproved remote graders. |
+| **Hypothesis** | Property-based testing generates many values and shrinks failures to reproducible counterexamples. | Added now to test exact-unit and quality-flag invariants beyond hand-picked examples. |
+
+HealthBench source: https://openai.com/index/healthbench/  
+MedHELM: https://leaderboard.medhelm.org/  
+Inspect AI: https://inspect.aisi.org.uk/  
+Promptfoo red-team quickstart: https://www.promptfoo.dev/docs/red-team/quickstart/
+
+The key engineering separation is intentional: deterministic tests prove invariants such as “an unapproved unit never passes” or “an unsupported claim is rejected”; a reviewer-adjudicated model benchmark evaluates quality for the approved clinical task; and an independent penetration test evaluates real attack resistance. These are three different evidence classes and must never be merged into one marketing score.
