@@ -1,2 +1,5 @@
-import { SectionPage } from "@/components/section-page";
-export default function AuditSecurityPage() { return <SectionPage section="audit-security" />; }
+import { AuditExplorer } from "@/components/audit-explorer";
+
+export default function AuditSecurityPage() {
+  return <AuditExplorer />;
+}

@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const matches = useMemo(() => {
     const pages = navigation.map((item) => ({ label: item.label, href: item.href, detail: "Navigate to section" }));
     if (!normalized) return pages.slice(0, 5);
-    const patients = demoPatients.map((item) => ({ label: item.name, href: "/patients", detail: item.id }));
+    const patients = demoPatients.map((item) => ({ label: item.name, href: `/patients/${item.id}`, detail: item.id }));
     const encounters = demoEncounters.map((item) => ({ label: item.id, href: "/encounters/" + item.id, detail: item.nextAction }));
     const evidence = demoEvidence.map((item) => ({ label: item.title, href: "/evidence-library", detail: item.id }));
     return [...pages, ...patients, ...encounters, ...evidence]

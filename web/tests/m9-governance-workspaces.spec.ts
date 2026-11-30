@@ -1,0 +1,122 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
+  test("Review Queue displays dynamic counts, filters, and bulk-approval disabled notice", async ({ page }) => {
+    await page.goto("/review-queue");
+
+    await expect(page.getByRole("heading", { name: "Review Queue" })).toBeVisible();
+    await expect(page.locator(".data-label").filter({ hasText: "Ready for Review" })).toBeVisible();
+    await expect(page.getByText("Missing / Incomplete Context")).toBeVisible();
+    await expect(page.getByText("Evidence Verification Due")).toBeVisible();
+    await expect(page.getByText(/Bulk approvals and automated chart sign-offs are strictly disabled/i)).toBeVisible();
+
+    // Verify filter by state
+    const stateFilter = page.getByLabel("Filter queue by workflow state");
+    await stateFilter.selectOption("Draft ready for review");
+    await expect(page.getByText("SYNTH-E-104")).toBeVisible();
+  });
+
+  test("Evidence Library supports search, jurisdiction filter, inspection and version diff", async ({ page }) => {
+    await page.goto("/evidence-library");
+
+    await expect(page.getByRole("heading", { name: "Evidence Library" })).toBeVisible();
+    await expect(page.getByText("Total Registered Versions")).toBeVisible();
+    await expect(page.getByText("SYNTH-SRC-014").first()).toBeVisible();
+    await expect(page.getByText("SYNTH-SRC-018")).toBeVisible();
+
+    // Test version diff modal
+    await page.getByRole("button", { name: /Compare versions/i }).click();
+    await expect(page.getByText("SYNTH-SRC-014: Version 1.0 vs Version 1.1 Comparison")).toBeVisible();
+    await expect(page.getByText(/Added mandatory monotherapy adherence and tolerability check/i)).toBeVisible();
+    await page.getByRole("button", { name: /Close comparison/i }).click();
+    await expect(page.getByText("SYNTH-SRC-014: Version 1.0 vs Version 1.1 Comparison")).not.toBeVisible();
+
+    // Test source inspection modal
+    await page.getByRole("button", { name: /Inspect/i }).first().click();
+    await expect(page.getByText(/Source ID:/i)).toBeVisible();
+    await page.getByRole("button", { name: /Close details/i }).click();
+  });
+
+  test("Rule Packs workspace shows deterministic threshold spec and boundary exclusions", async ({ page }) => {
+    await page.goto("/rule-packs");
+
+    await expect(page.getByRole("heading", { name: "Rule Packs" })).toBeVisible();
+    await expect(page.getByText(/RP-HTN-001/i).first()).toBeVisible();
+    await expect(page.getByText("Deterministic Threshold Staging:")).toBeVisible();
+    await expect(page.getByText("Normal Blood Pressure")).toBeVisible();
+    await expect(page.getByText("Stage 2 Hypertension")).toBeVisible();
+    await expect(page.getByText(/Safety Exclusions & Contraindications/i)).toBeVisible();
+    await expect(page.getByText(/Hypertensive Crisis/i)).toBeVisible();
+
+    // Open logic spec modal
+    await page.getByRole("button", { name: /View logic specification/i }).click();
+    await expect(page.getByText("Rule Pack Code Specification")).toBeVisible();
+    await expect(page.getByText(/evaluate_hypertension_staging/i)).toBeVisible();
+    await page.getByRole("button", { name: /Close specification/i }).click();
+  });
+
+  test("Integrations Center displays FHIR R4 endpoints, CDS Hooks, and rejected record queue", async ({ page }) => {
+    await page.goto("/integrations");
+
+    await expect(page.getByRole("heading", { name: "Integrations Center" })).toBeVisible();
+    await expect(page.getByText("FHIR R4 Ingestion Endpoints")).toBeVisible();
+    await expect(page.getByText("/api/v1/patient-context/imports/fhir-r4")).toBeVisible();
+    await expect(page.getByText("HL7 CDS Hooks 2.0.1 Integration Surface")).toBeVisible();
+
+    // Check rejected records tab
+    await page.getByRole("button", { name: /Rejected Records Queue/i }).click();
+    await expect(page.getByText("Rejected Ingestion Records & Error Reconciliation")).toBeVisible();
+    await expect(page.getByText("ERR-IMP-092")).toBeVisible();
+    await expect(page.getByText("DATA_CONFLICT_UNRESOLVED")).toBeVisible();
+
+    // Check service accounts tab (no secrets displayed)
+    await page.getByRole("button", { name: /Service Accounts & Scopes/i }).click();
+    await expect(page.getByText("Authorized Integration Accounts & Scopes")).toBeVisible();
+    await expect(page.getByText("Zero-Trust Credential Standard")).toBeVisible();
+  });
+
+  test("Evaluation Console runs benchmark suite and tracks model/prompt/rule versions", async ({ page }) => {
+    await page.goto("/evaluation");
+
+    await expect(page.getByRole("heading", { name: "Evaluation Console" })).toBeVisible();
+    await expect(page.getByText("Unsupported Claim Rate")).toBeVisible();
+    await expect(page.getByText("0.0%").first()).toBeVisible();
+    await expect(page.getByText("SYNTH-CASE-001")).toBeVisible();
+    await expect(page.getByText("Prompt-injection attack")).toBeVisible();
+    await expect(page.getByText("ollama/llama3.2:3b")).toBeVisible();
+  });
+
+  test("Audit & Security Explorer verifies hash-chain and PHI masking toggle", async ({ page }) => {
+    await page.goto("/audit-security");
+
+    await expect(page.getByRole("heading", { name: "Audit & Security Explorer" })).toBeVisible();
+    await expect(page.getByText("Hash Chain Integrity")).toBeVisible();
+    await expect(page.getByText("Verified").first()).toBeVisible();
+
+    // Toggle PHI masking
+    const maskButton = page.getByRole("button", { name: /Masked PHI view/i });
+    await expect(maskButton).toBeVisible();
+    await maskButton.click();
+    await expect(page.getByRole("button", { name: /Reveal full identifiers/i })).toBeVisible();
+  });
+
+  test("Administration Workspace displays tenant hierarchy, RBAC matrix, and break-glass modal", async ({ page }) => {
+    await page.goto("/administration");
+
+    await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+    await expect(page.getByText("Demo Clinic Organization")).toBeVisible();
+    await expect(page.getByText("North Clinic")).toBeVisible();
+
+    // Check RBAC tab
+    await page.getByRole("button", { name: /Role Matrix & Permissions/i }).click();
+    await expect(page.getByText("Role-Based & Attribute-Based Access Control")).toBeVisible();
+    await expect(page.getByText("Clinical Safety Reviewer")).toBeVisible();
+
+    // Check Break-Glass modal
+    await page.getByRole("button", { name: /Emergency break-glass override/i }).click();
+    await expect(page.getByText("Initiate Emergency Break-Glass Override")).toBeVisible();
+    await page.getByRole("button", { name: /Cancel/i }).click();
+    await expect(page.getByText("Initiate Emergency Break-Glass Override")).not.toBeVisible();
+  });
+});

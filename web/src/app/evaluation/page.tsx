@@ -1,2 +1,5 @@
-import { SectionPage } from "@/components/section-page";
-export default function EvaluationPage() { return <SectionPage section="evaluation" />; }
+import { EvaluationConsole } from "@/components/evaluation-console";
+
+export default function EvaluationPage() {
+  return <EvaluationConsole />;
+}

@@ -1,2 +1,5 @@
-import { SectionPage } from "@/components/section-page";
-export default function IntegrationsPage() { return <SectionPage section="integrations" />; }
+import { IntegrationsCenter } from "@/components/integrations-center";
+
+export default function IntegrationsPage() {
+  return <IntegrationsCenter />;
+}

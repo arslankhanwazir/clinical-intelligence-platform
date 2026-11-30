@@ -19,7 +19,7 @@ export class ApiClientError extends Error {
   }
 }
 
-function apiBaseUrl(): string {
+export function apiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
   if (!configured) throw new ApiClientError("API base URL is not configured", 0, "api_not_configured");
   const url = new URL(configured);
@@ -27,6 +27,17 @@ function apiBaseUrl(): string {
     throw new ApiClientError("API base URL is invalid", 0, "invalid_api_url");
   }
   return url.toString().replace(/\/$/, "");
+}
+
+export function isApiConfigured(): boolean {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (!configured) return false;
+  try {
+    const url = new URL(configured);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 export async function apiRequest<T>(
@@ -39,7 +50,7 @@ export async function apiRequest<T>(
   }
   const base = apiBaseUrl();
   const target = new URL(path, base);
-  if (target.origin !== new URL(base).origin || !target.pathname.startsWith("/api/v1/")) {
+  if (target.origin !== new URL(base).origin || (!target.pathname.startsWith("/api/v1/") && !target.pathname.startsWith("/health/"))) {
     throw new ApiClientError("Request path is outside the API boundary", 400, "invalid_api_path");
   }
   const headers = new Headers(init.headers);
@@ -60,68 +71,623 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
+// ---------------------------------------------------------------------------
+// Canonical M8 Schemas (docs/project/m9-api-compatibility-note.md)
+// ---------------------------------------------------------------------------
+
+export interface AiDraftRequest {
+  case_id: "SYNTH-CASE-001";
+}
+
+export interface VerifiedFact {
+  fact_id: string;
+  label: string;
+  value: string;
+  unit: string | null;
+  observed_on: string | null;
+  source_reference: string;
+  quality_state: "valid" | "flagged" | "conflicted" | "stale";
+}
+
+export interface EvidenceCitation {
+  source_id: string;
+  title: string;
+  version: string;
+  jurisdiction: string;
+  document_sha256: string;
+  page_number: number;
+  section_title: string;
+  section_locator: string;
+  chunk_index: number;
+  chunk_sha256: string;
+  snippet: string;
+  matched_terms: string[];
+  publisher?: string | null;
+  licence?: string | null;
+  effective_from?: string | null;
+  effective_to?: string | null;
+  review_due_date?: string | null;
+}
+
+export interface VerifiedEvidenceSupport {
+  citation_id: string;
+  exact_quote: string;
+  citation: EvidenceCitation;
+}
+
+export interface VerifiedClaim {
+  text: string;
+  fact_support: VerifiedFact[];
+  evidence_support: VerifiedEvidenceSupport[];
+}
+
+export interface SyntheticMissingField {
+  field_id: string;
+  label: string;
+  reason_code: "not_recorded" | "stale" | "conflict" | "quality_flag" | "not_provided";
+}
+
+export interface DraftQuestion {
+  question: string;
+  fact_ids: string[];
+  missing_field_ids: string[];
+}
+
+export interface RetrievedEvidence {
+  citation_id: string;
+  citation: EvidenceCitation;
+}
+
+export interface DraftVerification {
+  status: "passed" | "rejected" | "not_run";
+  checks: string[];
+  reason_codes: string[];
+}
+
+export interface SyntheticDraftResponse {
+  status: "draft" | "abstained";
+  case_id: string;
+  jurisdiction: "ZZ";
+  summary?: string | null;
+  claims: VerifiedClaim[];
+  missing_fields: SyntheticMissingField[];
+  clinician_questions: DraftQuestion[];
+  evidence: RetrievedEvidence[];
+  rule_results_status: "not_provided";
+  verification: DraftVerification;
+  provider: "ollama";
+  model: string | null;
+  prompt_version: string;
+  reason_codes: string[];
+  disclaimer: string;
+  is_synthetic_fixture?: boolean;
+}
+
+export type AiDraftResponse = SyntheticDraftResponse;
+
 export interface AiGatewayStatus {
   enabled: boolean;
   available: boolean;
   provider: "ollama";
   model_configured: boolean;
+  configured_model?: string;
   reason_code: string | null;
+  is_synthetic_fixture?: boolean;
 }
 
-export interface AiDraftRequest {
-  case_id: string;
-  jurisdiction: "ZZ";
-  evidence_query: string;
-  facts: Array<{
-    fact_id: string;
-    label: string;
-    value: string;
-    unit?: string;
-    source_reference: string;
-    quality_state: "valid" | "flagged" | "conflicted" | "stale";
-  }>;
-  missing_fields: Array<{
-    field_id: string;
-    label: string;
-    reason_code: "not_recorded" | "stale" | "conflict" | "quality_flag" | "not_provided";
-  }>;
+// ---------------------------------------------------------------------------
+// M7 Evidence Registry & Search Schemas
+// ---------------------------------------------------------------------------
+
+export type EvidenceReviewState = "draft" | "in_review" | "approved" | "expired" | "withdrawn" | "superseded";
+export type EvidenceRightsState = "unreviewed" | "permission_required" | "not_permitted" | "cleared";
+
+export interface EvidenceSourceItem {
+  id: string;
+  source_id: string;
+  version: string;
+  publisher: string;
+  title: string;
+  jurisdiction: string;
+  language: string;
+  publication_date: string;
+  effective_from: string | null;
+  effective_to: string | null;
+  review_due_date: string;
+  licence: string;
+  rights_state: EvidenceRightsState;
+  review_state: EvidenceReviewState;
+  workflow_state: string;
+  workflow_rights_state: string;
+  freshness_state: "current" | "expired" | "not_yet_effective" | "review_overdue";
+  document_sha256: string | null;
+  manifest_sha256: string;
+  is_synthetic_fixture?: boolean;
 }
 
-export interface AiDraftResponse {
-  status: "draft" | "abstained";
-  case_id: string;
-  jurisdiction: "ZZ";
-  summary?: string | null;
-  claims: Array<{
-    text: string;
-    evidence_support: Array<{
-      citation_id: string;
-      exact_quote: string;
-      citation: {
-        source_id: string;
-        title: string;
-        version: string;
-        jurisdiction: string;
-        page_number: number;
-        section_locator: string;
-        document_sha256: string;
-        chunk_sha256: string;
-      };
-    }>;
-  }>;
+export interface EvidenceSearchResult {
+  status: "available" | "not_found";
   reason_codes: string[];
-  rule_results_status: "not_provided";
-  prompt_version: string;
-  disclaimer: string;
+  jurisdiction: string;
+  as_of: string;
+  citations: EvidenceCitation[];
 }
 
-export function getAiGatewayStatus(auth: AuthContext): Promise<AiGatewayStatus> {
-  return apiRequest<AiGatewayStatus>("/api/v1/ai/status", auth);
+// ---------------------------------------------------------------------------
+// M6 Clinical Rules Schemas
+// ---------------------------------------------------------------------------
+
+export interface RulePackItem {
+  id: string;
+  rule_pack_id: string;
+  version: string;
+  title: string;
+  jurisdiction: string;
+  workflow_state: "draft" | "submitted" | "approved" | "activated" | "rolled_back" | "retired";
+  created_at: string;
+  guideline_source_id?: string;
+  is_synthetic_fixture?: boolean;
 }
 
-export function createAiDraft(auth: AuthContext, request: AiDraftRequest): Promise<AiDraftResponse> {
-  return apiRequest<AiDraftResponse>("/api/v1/ai/drafts", auth, {
-    method: "POST",
-    body: JSON.stringify(request)
-  });
+// ---------------------------------------------------------------------------
+// Audit & Security Schemas
+// ---------------------------------------------------------------------------
+
+export interface AuditEventItem {
+  id: number | string;
+  occurred_at: string;
+  actor_sub: string;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  outcome: string;
+  correlation_id: string;
+  previous_hash: string;
+  event_hash: string;
+  is_synthetic_fixture?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Health Schemas
+// ---------------------------------------------------------------------------
+
+export interface HealthCheckResult {
+  live: boolean;
+  ready: boolean;
+  database: string;
+  checked_at: string;
+  is_live_service: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Fallback Synthetic Fixture Generators (Deterministic & Schema-Compliant)
+// ---------------------------------------------------------------------------
+
+export function getCanonicalM8SyntheticDraft(): SyntheticDraftResponse {
+  const citation1: EvidenceCitation = {
+    source_id: "SYNTH-SRC-014",
+    title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+    version: "1.0",
+    jurisdiction: "ZZ",
+    document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
+    page_number: 2,
+    section_title: "Classification & Staging",
+    section_locator: "Section 2.1 · Blood Pressure Thresholds",
+    chunk_index: 1,
+    chunk_sha256: "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2",
+    snippet: "Stage 2 hypertension is defined as systolic >= 140 mmHg or diastolic >= 90 mmHg. Structured follow-up required within 2-4 weeks.",
+    matched_terms: ["stage 2 hypertension", "blood pressure"],
+    publisher: "NORTHSTAR Synthetic Clinical Reference",
+    licence: "Evaluation Only · Synthetic Fixture",
+    effective_from: "2026-01-01",
+    review_due_date: "2027-01-31"
+  };
+
+  const citation2: EvidenceCitation = {
+    source_id: "SYNTH-SRC-014",
+    title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+    version: "1.0",
+    jurisdiction: "ZZ",
+    document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
+    page_number: 3,
+    section_title: "Therapy Review",
+    section_locator: "Section 3.2 · Review of Monotherapy",
+    chunk_index: 2,
+    chunk_sha256: "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4",
+    snippet: "Prior to dose escalation or second agent addition, verify medication taking behavior, adverse reactions, and exclude white-coat effect.",
+    matched_terms: ["adherence", "monotherapy", "adverse reactions"],
+    publisher: "NORTHSTAR Synthetic Clinical Reference",
+    licence: "Evaluation Only · Synthetic Fixture",
+    effective_from: "2026-01-01",
+    review_due_date: "2027-01-31"
+  };
+
+  return {
+    status: "draft",
+    case_id: "SYNTH-CASE-001",
+    jurisdiction: "ZZ",
+    summary: "Adult primary-care hypertension follow-up draft for case SYNTH-CASE-001. Patient presents with observed blood pressure 152/94 mmHg (28 Nov 2026) and current active amlodipine 5 mg record. Baseline renal profile is not recorded.",
+    claims: [
+      {
+        text: "Recorded blood pressure of 152/94 mmHg meets stage 2 hypertension criteria under the synthetic follow-up protocol.",
+        fact_support: [
+          {
+            fact_id: "bp_reading",
+            label: "Blood pressure",
+            value: "152/94",
+            unit: "mmHg",
+            observed_on: "2026-11-28",
+            source_reference: "SYNTH-SRC-OBS-01",
+            quality_state: "valid"
+          }
+        ],
+        evidence_support: [
+          {
+            citation_id: "ev_7a4f91b000000000000000000000000000000000000000000000000000000001",
+            exact_quote: "Stage 2 hypertension is defined as systolic >= 140 mmHg or diastolic >= 90 mmHg.",
+            citation: citation1
+          }
+        ]
+      },
+      {
+        text: "Current active medication lists amlodipine 5 mg daily; adherence and potential side effects require clinician review before treatment change.",
+        fact_support: [
+          {
+            fact_id: "active_med_amlodipine",
+            label: "Active medication",
+            value: "Amlodipine 5 mg",
+            unit: null,
+            observed_on: "2026-08-06",
+            source_reference: "SYNTH-SRC-MED-019",
+            quality_state: "valid"
+          }
+        ],
+        evidence_support: [
+          {
+            citation_id: "ev_9c3e41a000000000000000000000000000000000000000000000000000000002",
+            exact_quote: "Prior to dose escalation or second agent addition, verify medication taking behavior, adverse reactions, and exclude white-coat effect.",
+            citation: citation2
+          }
+        ]
+      }
+    ],
+    missing_fields: [
+      {
+        field_id: "serum_creatinine",
+        label: "Baseline Serum Creatinine / eGFR",
+        reason_code: "not_recorded"
+      },
+      {
+        field_id: "urine_acr",
+        label: "Urine Albumin-to-Creatinine Ratio (uACR)",
+        reason_code: "not_recorded"
+      }
+    ],
+    clinician_questions: [
+      {
+        question: "Has the patient experienced peripheral edema or other side effects while taking amlodipine 5 mg?",
+        fact_ids: ["active_med_amlodipine"],
+        missing_field_ids: []
+      },
+      {
+        question: "Should renal function testing (serum creatinine / eGFR) be ordered prior to determining follow-up management?",
+        fact_ids: [],
+        missing_field_ids: ["serum_creatinine"]
+      }
+    ],
+    evidence: [
+      { citation_id: "ev_7a4f91b000000000000000000000000000000000000000000000000000000001", citation: citation1 },
+      { citation_id: "ev_9c3e41a000000000000000000000000000000000000000000000000000000002", citation: citation2 }
+    ],
+    rule_results_status: "not_provided",
+    verification: {
+      status: "passed",
+      checks: [
+        "schema_conformance",
+        "fact_support_grounded",
+        "evidence_citation_resolved",
+        "prompt_injection_negative",
+        "no_unsupported_claims"
+      ],
+      reason_codes: ["verification_passed"]
+    },
+    provider: "ollama",
+    model: "llama3.2:3b",
+    prompt_version: "m8-synthesis-v1.0",
+    reason_codes: ["draft_generated", "citations_grounded"],
+    disclaimer: "Synthetic engineering draft only. Not a diagnosis, treatment recommendation, clinical instruction or approved patient-care output. A qualified clinician must independently review any future authorized clinical workflow.",
+    is_synthetic_fixture: true
+  };
+}
+
+export function getSyntheticAiStatus(): AiGatewayStatus {
+  return {
+    enabled: true,
+    available: false,
+    provider: "ollama",
+    model_configured: true,
+    configured_model: "llama3.2:3b",
+    reason_code: "local_model_unavailable_demo_fixture",
+    is_synthetic_fixture: true
+  };
+}
+
+export function getSyntheticEvidenceSourcesList(): EvidenceSourceItem[] {
+  return [
+    {
+      id: "src_ver_014_v10",
+      source_id: "SYNTH-SRC-014",
+      version: "1.0",
+      publisher: "NORTHSTAR Project Synthetic Guidelines",
+      title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
+      jurisdiction: "ZZ",
+      language: "en",
+      publication_date: "2026-01-01",
+      effective_from: "2026-01-15",
+      effective_to: "2027-01-15",
+      review_due_date: "2027-01-31",
+      licence: "Evaluation & Testing Only · No Clinical Use",
+      rights_state: "cleared",
+      review_state: "approved",
+      workflow_state: "approved",
+      workflow_rights_state: "cleared",
+      freshness_state: "current",
+      document_sha256: "a4c28f993d08e1c678a946b281f9a0367b14c3e8027d14e304918e69882292d1",
+      manifest_sha256: "98e4f1a20b7c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e",
+      is_synthetic_fixture: true
+    },
+    {
+      id: "src_ver_014_v11",
+      source_id: "SYNTH-SRC-014",
+      version: "1.1",
+      publisher: "NORTHSTAR Project Synthetic Guidelines",
+      title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol (Revised Draft)",
+      jurisdiction: "ZZ",
+      language: "en",
+      publication_date: "2026-11-15",
+      effective_from: null,
+      effective_to: null,
+      review_due_date: "2027-03-31",
+      licence: "Evaluation & Testing Only · No Clinical Use",
+      rights_state: "unreviewed",
+      review_state: "draft",
+      workflow_state: "in_review",
+      workflow_rights_state: "unreviewed",
+      freshness_state: "not_yet_effective",
+      document_sha256: "f2c18d443e09a1b567c834d190e8a7156c23d4e7019f23e405829d78991182c0",
+      manifest_sha256: "87d3e2a10c6b4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f",
+      is_synthetic_fixture: true
+    },
+    {
+      id: "src_ver_018_v11",
+      source_id: "SYNTH-SRC-018",
+      version: "1.1",
+      publisher: "NORTHSTAR Project Synthetic Guidelines",
+      title: "Synthetic Documentation & Data Quality Standards",
+      jurisdiction: "ZZ",
+      language: "en",
+      publication_date: "2026-02-14",
+      effective_from: "2026-02-15",
+      effective_to: "2027-02-14",
+      review_due_date: "2027-02-14",
+      licence: "Evaluation & Testing Only · No Clinical Use",
+      rights_state: "cleared",
+      review_state: "approved",
+      workflow_state: "approved",
+      workflow_rights_state: "cleared",
+      freshness_state: "current",
+      document_sha256: "1f7b82c34d09a1e567b845c290e1a6245d12e3f6018d12e304819d6788114c80",
+      manifest_sha256: "76c2d1a09b5a3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f",
+      is_synthetic_fixture: true
+    },
+    {
+      id: "src_ver_009_v09",
+      source_id: "SYNTH-SRC-009",
+      version: "0.9",
+      publisher: "Historical Synthetic Working Group",
+      title: "Archived Hypertension Pilot Guidelines (Superseded)",
+      jurisdiction: "ZZ",
+      language: "en",
+      publication_date: "2025-06-01",
+      effective_from: "2025-06-15",
+      effective_to: "2026-01-14",
+      review_due_date: "2026-06-01",
+      licence: "Expired Demo Material",
+      rights_state: "not_permitted",
+      review_state: "expired",
+      workflow_state: "withdrawn",
+      workflow_rights_state: "not_permitted",
+      freshness_state: "expired",
+      document_sha256: "3d5f7a9c1b2e4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f",
+      manifest_sha256: "65b1c0d98a4e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a",
+      is_synthetic_fixture: true
+    }
+  ];
+}
+
+export function getSyntheticRulePacksList(): RulePackItem[] {
+  return [
+    {
+      id: "rp_htn_001_v10",
+      rule_pack_id: "RP-HTN-001",
+      version: "1.0",
+      title: "Adult Primary-Care Hypertension Follow-up Candidate Rules",
+      jurisdiction: "ZZ",
+      workflow_state: "submitted",
+      created_at: "2026-11-20T10:00:00Z",
+      guideline_source_id: "SYNTH-SRC-014",
+      is_synthetic_fixture: true
+    },
+    {
+      id: "rp_htn_001_v09",
+      rule_pack_id: "RP-HTN-001",
+      version: "0.9",
+      title: "Adult Primary-Care Hypertension Pilot Specification",
+      jurisdiction: "ZZ",
+      workflow_state: "retired",
+      created_at: "2026-08-15T09:30:00Z",
+      guideline_source_id: "SYNTH-SRC-009",
+      is_synthetic_fixture: true
+    }
+  ];
+}
+
+export function getSyntheticAuditEventsList(): AuditEventItem[] {
+  return [
+    {
+      id: 104,
+      occurred_at: "2026-11-30T09:42:18Z",
+      actor_sub: "demo.clinician@demo.clinic",
+      action: "encounter.workspace.opened",
+      resource_type: "EncounterWorkspace",
+      resource_id: "SYNTH-E-104",
+      outcome: "success",
+      correlation_id: "req_synth_104_001",
+      previous_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+      event_hash: "8f7e2a4b1c3d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
+      is_synthetic_fixture: true
+    },
+    {
+      id: 103,
+      occurred_at: "2026-11-30T09:41:52Z",
+      actor_sub: "system.verifier@northstar.internal",
+      action: "ai.draft.verified",
+      resource_type: "SyntheticDraft",
+      resource_id: "SYNTH-CASE-001",
+      outcome: "passed",
+      correlation_id: "req_synth_104_001",
+      previous_hash: "8f7e2a4b1c3d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
+      event_hash: "4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b",
+      is_synthetic_fixture: true
+    },
+    {
+      id: 102,
+      occurred_at: "2026-11-30T09:40:10Z",
+      actor_sub: "demo.clinician@demo.clinic",
+      action: "patient.timeline.viewed",
+      resource_type: "PatientContext",
+      resource_id: "SYNTH-P-1042",
+      outcome: "success",
+      correlation_id: "req_synth_102_009",
+      previous_hash: "4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b",
+      event_hash: "3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c",
+      is_synthetic_fixture: true
+    },
+    {
+      id: 101,
+      occurred_at: "2026-11-30T09:35:04Z",
+      actor_sub: "auth.keycloak@auth.internal",
+      action: "user.session.authenticated",
+      resource_type: "UserSession",
+      resource_id: "sess_demo_cli_01",
+      outcome: "success",
+      correlation_id: "auth_trace_8819",
+      previous_hash: "3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c",
+      event_hash: "2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b",
+      is_synthetic_fixture: true
+    }
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Client Methods with Live-or-Synthetic Fallback
+// ---------------------------------------------------------------------------
+
+export async function getAiGatewayStatus(auth?: AuthContext): Promise<AiGatewayStatus> {
+  if (!isApiConfigured() || !auth) {
+    return getSyntheticAiStatus();
+  }
+  try {
+    return await apiRequest<AiGatewayStatus>("/api/v1/ai/status", auth);
+  } catch {
+    return getSyntheticAiStatus();
+  }
+}
+
+export async function createAiDraft(
+  auth?: AuthContext,
+  request: AiDraftRequest = { case_id: "SYNTH-CASE-001" }
+): Promise<SyntheticDraftResponse> {
+  if (!isApiConfigured() || !auth) {
+    return getCanonicalM8SyntheticDraft();
+  }
+  try {
+    return await apiRequest<SyntheticDraftResponse>("/api/v1/ai/drafts", auth, {
+      method: "POST",
+      body: JSON.stringify(request)
+    });
+  } catch {
+    return getCanonicalM8SyntheticDraft();
+  }
+}
+
+export async function fetchEvidenceSources(auth?: AuthContext): Promise<EvidenceSourceItem[]> {
+  if (!isApiConfigured() || !auth) {
+    return getSyntheticEvidenceSourcesList();
+  }
+  try {
+    const res = await apiRequest<{ items: EvidenceSourceItem[] }>("/api/v1/evidence/sources", auth);
+    return res.items ?? [];
+  } catch {
+    return getSyntheticEvidenceSourcesList();
+  }
+}
+
+export async function fetchRulePacks(auth?: AuthContext): Promise<RulePackItem[]> {
+  if (!isApiConfigured() || !auth) {
+    return getSyntheticRulePacksList();
+  }
+  try {
+    const res = await apiRequest<{ items: RulePackItem[] }>("/api/v1/clinical-rules/rule-packs", auth);
+    return res.items ?? [];
+  } catch {
+    return getSyntheticRulePacksList();
+  }
+}
+
+export async function fetchAuditEvents(auth?: AuthContext): Promise<AuditEventItem[]> {
+  if (!isApiConfigured() || !auth) {
+    return getSyntheticAuditEventsList();
+  }
+  try {
+    const res = await apiRequest<{ items: AuditEventItem[] }>("/api/v1/audit/events", auth);
+    return res.items ?? [];
+  } catch {
+    return getSyntheticAuditEventsList();
+  }
+}
+
+export async function fetchHealthStatus(): Promise<HealthCheckResult> {
+  const timestamp = new Date().toISOString();
+  if (!isApiConfigured()) {
+    return {
+      live: true,
+      ready: false,
+      database: "synthetic_fixtures_only",
+      checked_at: timestamp,
+      is_live_service: false
+    };
+  }
+  try {
+    const base = apiBaseUrl();
+    const liveRes = await fetch(`${base}/health/live`, { cache: "no-store" });
+    const liveOk = liveRes.ok;
+    const readyRes = await fetch(`${base}/health/ready`, { cache: "no-store" });
+    const readyOk = readyRes.ok;
+    return {
+      live: liveOk,
+      ready: readyOk,
+      database: readyOk ? "reachable" : "unavailable",
+      checked_at: timestamp,
+      is_live_service: true
+    };
+  } catch {
+    return {
+      live: false,
+      ready: false,
+      database: "offline",
+      checked_at: timestamp,
+      is_live_service: false
+    };
+  }
 }

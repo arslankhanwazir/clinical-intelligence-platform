@@ -1,2 +1,5 @@
-import { SectionPage } from "@/components/section-page";
-export default function RulePacksPage() { return <SectionPage section="rule-packs" />; }
+import { RulePacksWorkspace } from "@/components/rule-packs-workspace";
+
+export default function RulePacksPage() {
+  return <RulePacksWorkspace />;
+}
