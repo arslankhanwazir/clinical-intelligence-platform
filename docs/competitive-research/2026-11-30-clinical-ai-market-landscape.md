@@ -79,3 +79,38 @@ Do not publish price, time-saved, accuracy, safety or outcome claims until unit 
 13. ZAP API scan and automation documentation: https://www.zaproxy.org/docs/docker/about/ and https://www.zaproxy.org/docs/automate/automation-framework/
 
 **Evidence note:** Product capabilities and usage statistics above are attributed to the vendor or named publication. Reddit is anecdotal and self-selected. No private competitor implementation, source code, customer environment or confidential information was accessed.
+
+
+## November 2026 product update — what the market is actually building
+
+The current public product descriptions make it clear that the competitive frontier has moved beyond dictation:
+
+- **Abridge** publicly describes pre-visit patient context, care-gap surfacing and context-aware decision support grounded in the encounter; it also announced work with NVIDIA on a foundation model for clinical conversations. These are vendor announcements, not independently tested performance evidence. Sources: https://www.abridge.com/blog/context-aware-clinical-intelligence-for-every-clinician-partner-systems and https://www.abridge.com/press-release/patient-centered-clinician-intelligence-platform-keynote
+- **Ambience** describes its Chorus foundation as a shared system of patient context plus a system of action, with audited clinician-reviewed actions. Its 17 November 2026 inpatient care-orchestration announcement emphasizes multi-team handoffs and next actions. This means context reconciliation and audit claims are not, by themselves, a unique market position. Sources: https://www.ambiencehealthcare.com/blog/introducing-ambience-chorus----part-1-system-of-context and https://www.ambiencehealthcare.com/blog/ambience-healthcare-launches-care-orchestration-for-inpatient-teams
+- **Microsoft Dragon Copilot** documents ambient capture, draft documentation, discrete data/order suggestions and access to contextualized guidance. The standalone path may require manual transfer into the EHR; embedded deployments can keep content inside the EHR workflow. Source: https://learn.microsoft.com/en-us/industry/healthcare/dragon-copilot/about/
+- **Nabla** publicly markets Nabla Connect, multi-EHR embedding, structured note export, coding suggestions, documentation nudges, multilingual encounters and SSO/SMART on FHIR support. Its deployment and capability counts are vendor-reported. Source: https://www.nabla.com/ehr
+- **OpenEvidence** was assessed in a 2026 systematic review of 11 early studies. The review reports generally clinically relevant and evidence-supported answers and lower fabricated-citation rates than general-purpose LLMs in evaluated studies, but performance varied in complex scenarios and the evidence base had heterogenous methods and small samples. A citation is not proof that an individual claim is correct. Source: https://www.nature.com/articles/s41746-026-03077-4
+
+A self-selected r/medicine discussion about an ambient scribe reported missed content, misplaced facts, hallucinated statements and editing burden in complex visits. This is anecdotal, not a representative survey or comparative clinical study. Source: https://www.reddit.com/r/medicine/comments/1qyecmk/experience_with_ai_scribe_thus_far/
+
+## How NORTHSTAR can differentiate without copying or overclaiming
+
+Do not compete with these vendors on ambient recording, breadth of specialties, number of models or number of agents. Their public materials show that large players already invest in chart context, note generation, coding, EHR workflow and actions.
+
+Build NORTHSTAR around a much narrower proof obligation: **for one clinician-approved workflow, independently reproduce every proposed decision-support artifact from the exact data snapshot and the exact approved dependencies that produced it.** That means the evaluation package must be able to show:
+
+1. Which patient/encounter snapshot fingerprint was used, without exposing unnecessary values.
+2. Which deterministic rule-pack version/hash ran, what it did not evaluate, and why it abstained.
+3. Which jurisdiction-specific source version, licence/review state, document hash, page/section and excerpt supported each displayed claim.
+4. Which prompt/schema, model identifier and verifier version were used, and which claims/checks were rejected.
+5. Which clinician reviewed, edited, rejected or attested the artifact, with an immutable audit reference.
+
+The competitive opportunity is the **combined, verifiable workflow and local operating fit**, not an assertion that competitors lack audit logs, citations, human review, private deployment or deterministic checks. Those internals are not fully disclosed publicly and should not be guessed.
+
+Pakistan-first localization (including Urdu/Pashto workflow language), a clinic's approved guideline register, customer-controlled hosting and low-friction FHIR read integration are hypotheses to validate with real clinical and procurement stakeholders. None is a proven differentiator until users confirm the need, the relevant source rights exist and the implementation passes evaluation.
+
+## Exposure and monetization path — evidence before claims
+
+A defensible route to visibility is to publish (after clinical and legal review) the synthetic benchmark schema, threat model summary, evaluation method, limitations, software bill of materials and independently reviewed results. Invite local clinical informatics groups and health systems to critique the method before making clinical claims.
+
+Commercial packages can then be tested as a clinic/site subscription plus paid onboarding and approved integration; a customer-controlled deployment/support tier; and recurring source-governance/evaluation reporting for institutions. Pricing must follow actual hosting, support, integration and maintenance costs. No accuracy, outcome, time-saving, market-share or revenue claim should be published until independently measured and approved.
