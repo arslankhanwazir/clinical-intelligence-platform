@@ -132,3 +132,57 @@ Inspect AI: https://inspect.aisi.org.uk/
 Promptfoo red-team quickstart: https://www.promptfoo.dev/docs/red-team/quickstart/
 
 The key engineering separation is intentional: deterministic tests prove invariants such as “an unapproved unit never passes” or “an unsupported claim is rejected”; a reviewer-adjudicated model benchmark evaluates quality for the approved clinical task; and an independent penetration test evaluates real attack resistance. These are three different evidence classes and must never be merged into one marketing score.
+
+
+## Pakistan market and closest competitors — additional public review (30 November 2026)
+
+This addition matters because NORTHSTAR is entering a market where some products already advertise a combination of clinic workflow, co-pilot support, clinical context and security controls. These descriptions are vendor claims, not independent technical or clinical verification.
+
+### Pak Health — direct Pakistan clinic-software competition
+
+Pak Health publicly markets a Pakistan-focused clinic portal spanning patient records, appointments/queues, prescriptions, visit history and billing, with an AI co-pilot inside the consultation screen. Its site says the co-pilot considers complaint, vitals, allergies, chronic conditions, visit history, draft medicines and notes; it advertises differential suggestions, drug/allergy checks, age/weight/renal/hepatic dosing flags, investigation suggestions and red-flag alerts. It also states that the doctor can pause, regenerate or ignore suggestions, with nothing prescribed or saved automatically. The site advertises public monthly per-clinic prices of PKR 4,999, 9,999 and 29,999, plus a custom enterprise plan. Treat all of these as Pak Health's own public descriptions and offers, not independently tested performance, security or realized sales.
+
+**Implication:** the local market already has a low-price clinic-operations product with an AI co-pilot. NORTHSTAR should not try to win by reproducing appointments, queues, billing or prescription printing. Its offer must be a higher-trust clinical intelligence layer that integrates with the clinic's system of record, with deeper source/rule governance and reproducible review evidence. Institutional deployment and integration economics differ from the local per-clinic SaaS price anchor; willingness to pay must be tested, not assumed.
+
+### ChironAI / MindHYVE — closest public CDSS reference
+
+ChironAI publicly describes a broader clinical decision-support product with Bayesian differential reasoning, guideline/literature synthesis, risk-stratification frameworks, chart-field source grounding, multilingual output, medication interaction reasoning, mandatory clinician review banners, immutable document hashes and HMAC/hash-linked audit trails. Its website also claims row-level tenant isolation and a five-model architecture using named model slots. These are vendor claims; the internal implementation, effectiveness and deployment quality cannot be independently inferred from its marketing pages.
+
+Its public site describes a December 2025 memorandum with KPSIAJ/Fatimiyah Hospital Karachi for **non-clinical readiness evaluation**, including workflow review, de-identified case simulation, Pakistan-context localization and readiness-criteria definition. That is not evidence of a clinically approved live deployment.
+
+**Implication:** audit trails, source citations, clinician review, tenant RLS and multi-model orchestration are not defensible as unique features on their own. NORTHSTAR must earn differentiation through a narrower, independently reviewable workflow: clinician-approved local source/rule versions, explicit applicability and abstention, exact input/evidence/model/verifier lineage, and published evaluation methodology with failure analysis.
+
+### IHS / SEHAT PLUS — ecosystem and distribution reference
+
+Recent public IHS/SEHAT PLUS posts describe a Pakistan clinic, doctor, laboratory and hospital network using IoT-enabled Smart Clinics and an AI cloud. The public roadmap describes an Islamabad proof of concept with AI-Cloud CDSS, 5–10 pilot Smart Clinics and 10–20 telemedicine kiosks, followed by a target of 360+ clinics and integration with 200+ HMIS deployments. These are roadmap statements by the organizations, not independently verified deployments or achieved scale.
+
+**Implication:** the local market opportunity includes distribution and interoperability, not only the decision-support algorithm. NORTHSTAR should remain an independent software layer and pursue FHIR/read-first integration with existing systems rather than copy a kiosk, telemedicine or broad HMIS ecosystem.
+
+### Global workflow and evidence competitors
+
+- **Abridge** and **Microsoft Dragon Copilot** publicly describe ambient documentation plus patient/context-aware workflow support. Microsoft's documentation says standalone users manually transfer finalized notes into their EHR, while embedded partner integrations can surface some or all workflow inside an EHR.
+- **Nabla** publicly describes multi-EHR embedding, structured-note export, coding suggestions, documentation nudges and multilingual encounters. This makes integration and language coverage important market expectations, but not proof of clinically validated recommendations.
+- **OpenEvidence** is a cited medical question-answering product. Published evaluations are encouraging but heterogeneous; citations alone do not establish correctness for an individual patient or a particular local guideline.
+- A self-selected r/medicine discussion about an ambient scribe reports omissions, misattributed details and editing burden in complex visits. It is anecdotal, not a prevalence estimate or controlled comparison.
+
+### Revised differentiation and go-to-market hypothesis
+
+The credible NORTHSTAR position is not “an AI doctor,” “the most agents,” or “the only explainable CDSS.” It is:
+
+**An independently testable, source-governed clinical intelligence layer for one approved workflow, deployed alongside the customer's existing HIS/EHR.**
+
+The proof package should connect every displayed draft to: (1) a minimized, hashed input snapshot; (2) the exact approved rule-pack version and result or abstention reason; (3) exact source/document/version/page/section/chunk and rights/review state; (4) prompt/schema/model/verifier versions; and (5) a clinician review event. These components are not individually unique; the moat is their complete, reproducible, locally governed implementation and independently reviewed performance.
+
+Potential revenue packaging should be tested with real clinics and health systems after engineering and clinical evidence exists: institutional/site subscription, paid onboarding and FHIR integration, customer-controlled deployment/support, and recurring source/rule governance plus evaluation reporting. Do not price NORTHSTAR as a commodity clinic-management portal without understanding service, support, security and deployment costs. Do not advertise accuracy, time savings, safety outcomes or superiority without independent measurement.
+
+### Additional source register
+
+- Pak Health product, AI co-pilot, security descriptions and published price offers: https://pakhealth.pk/
+- ChironAI CDS product capabilities, architecture and claimed Pakistan readiness evaluation: https://chirongrid.ai/cds/
+- IHS / SEHAT PLUS public roadmap and ecosystem claims (LinkedIn company post): https://pk.linkedin.com/company/ihs-sehatplus
+- IHS public blueprint post: https://www.linkedin.com/posts/smart-e-health_ihs-sehatplus-smartclinic-activity-7471152262136950784-AstS
+- Microsoft Dragon Copilot: https://learn.microsoft.com/en-us/industry/healthcare/dragon-copilot/about/
+- Nabla EHR integration: https://www.nabla.com/ehr
+- Clinician discussion (anecdotal): https://www.reddit.com/r/medicine/comments/1qyecmk/experience_with_ai_scribe_thus_far/
+
+**Research limit:** public materials do not disclose every competitor's internal tools, model stack, security tests or evaluation datasets. We therefore do not claim that any named competitor does not use a particular tool or architecture.
