@@ -297,7 +297,9 @@ def deploy_release(
     # If this is a real application release, migrations are mandatory.
     migrations_dir = new_release_dir / "services" / "api" / "alembic"
     if migrations_dir.is_dir() and run_migrations_fn is None:
-        raise ReleaseError("Alembic migration runner is required for this release. Halting deployment.")
+        raise ReleaseError(
+            "Alembic migration runner is required for this release. Halting deployment."
+        )
 
     if run_migrations_fn is not None:
         migration_success = run_migrations_fn()

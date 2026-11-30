@@ -222,7 +222,9 @@ def verify_restored_database(
                             )
                             foreign_rows = (
                                 session.execute(
-                                    text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
+                                    text(
+                                        "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                    ),
                                     {"tenant_id": foreign_id},
                                 ).scalar()
                                 or 0
@@ -247,7 +249,9 @@ def verify_restored_database(
                         )
                         leaked = (
                             session.execute(
-                                text("SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"),
+                                text(
+                                    "SELECT count(*) FROM audit_events WHERE tenant_id = :tenant_id"
+                                ),
                                 {"tenant_id": foreign_id},
                             ).scalar()
                             or 0
