@@ -62,6 +62,7 @@ jobs:
           sudo touch /etc/northstar/api.env /etc/northstar/web.env /etc/northstar/backup.env
           sudo mkdir -p /opt/northstar/current/services/api/.venv/bin /opt/northstar/current/web /opt/northstar/current/deploy/linux/backup
           sudo ln -sf /usr/bin/true /opt/northstar/current/services/api/.venv/bin/uvicorn
+          if [ ! -x /usr/bin/node ]; then sudo ln -s /usr/bin/true /usr/bin/node; fi
           sudo ln -sf /usr/bin/true /opt/northstar/current/deploy/linux/backup/backup_create.sh
           sudo ln -sf /usr/bin/true /opt/northstar/current/deploy/linux/backup/backup_verify.sh
 
