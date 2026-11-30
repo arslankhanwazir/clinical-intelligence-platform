@@ -12,15 +12,31 @@ if [[ $EUID -ne 0 ]]; then
    exit 1
 fi
 
-# 1. Create dedicated system users (no login, no home directory)
+# 1. Create the groups referenced by systemd and the shared backup-read group.
+ensure_group() {
+    local group_name="$1"
+    if ! getent group "$group_name" >/dev/null 2>&1; then
+        groupadd --system "$group_name"
+    fi
+}
+
+ensure_group northstar
+ensure_group northstar-api
+ensure_group northstar-web
+
+# Dedicated service users have matching primary groups and shared northstar membership.
 if ! id -u northstar-api >/dev/null 2>&1; then
     echo "Creating system user 'northstar-api'..."
-    useradd --system --no-create-home --shell /usr/sbin/nologin northstar-api
+    useradd --system --no-create-home --gid northstar-api --groups northstar --shell /usr/sbin/nologin northstar-api
+else
+    usermod --gid northstar-api --append --groups northstar northstar-api
 fi
 
 if ! id -u northstar-web >/dev/null 2>&1; then
     echo "Creating system user 'northstar-web'..."
-    useradd --system --no-create-home --shell /usr/sbin/nologin northstar-web
+    useradd --system --no-create-home --gid northstar-web --groups northstar --shell /usr/sbin/nologin northstar-web
+else
+    usermod --gid northstar-web --append --groups northstar northstar-web
 fi
 
 # 2. Establish directory hierarchy
