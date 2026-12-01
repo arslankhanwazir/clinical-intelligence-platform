@@ -33,8 +33,8 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="sidebar-brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.2} /></div>
           <div>
-            <div className="brand-word">NORTHSTAR</div>
-            <div className="brand-sub">Clinical intelligence</div>
+            <div className="brand-word">SYNTELIO</div>
+            <div className="brand-sub">Clinical Intelligence Platform</div>
           </div>
           <button className="ml-auto mobile-only text-slate-300" aria-label="Close navigation" onClick={onClose}><X size={18} /></button>
         </div>
@@ -46,7 +46,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 const Icon = item.icon;
                 const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                 return (
-                  <Link key={item.href} href={item.href} className="nav-link" aria-current={active ? "page" : undefined} onClick={onClose}>
+                  <Link key={item.href} href={item.href} className={`nav-link nav-link-${item.group.toLowerCase().replace(/\s+/g, "-")}`} aria-current={active ? "page" : undefined} onClick={onClose}>
                     <Icon size={16} strokeWidth={1.8} /><span>{item.label}</span>
                   </Link>
                 );

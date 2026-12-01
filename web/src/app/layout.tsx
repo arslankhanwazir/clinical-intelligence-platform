@@ -3,8 +3,8 @@ import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NORTHSTAR | Clinical Intelligence Workspace",
-  description: "Synthetic clinician-first evidence and review workspace."
+  title: "SYNTELIO | Clinical Intelligence Platform",
+  description: "Clinician-led clinical intelligence and evidence review workspace using synthetic demonstration data."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
+import { ProvenanceMap } from "@/components/provenance-map";
 import {
   createAiDraft,
   EvidenceCitation,
@@ -258,6 +259,8 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
               </div>
             </div>
           </div>
+
+          <ProvenanceMap draft={aiDraft} />
 
           {/* AI-Generated Draft Preview (M8 Canonical Contract) */}
           <div className="panel" aria-labelledby="ai-draft-heading">

@@ -25,6 +25,8 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     const workflowCol = page.getByRole("region", { name: "Clinical workflow column" });
     await expect(workflowCol).toBeVisible();
     await expect(workflowCol.getByText("Discrete Clinical Workflow")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Evidence lineage" })).toBeVisible();
+    await expect(page.getByText(/Lineage reflects the current synthetic draft data/i)).toBeVisible();
 
     // Verify Canonical M8 synthesis draft elements
     await expect(workflowCol.getByText(/Case: SYNTH-CASE-001/i)).toBeVisible();
@@ -32,7 +34,7 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     await expect(workflowCol.getByText(/Grounded Demonstration Claims/i)).toBeVisible();
 
     // Verify claims fact support and evidence support
-    await expect(workflowCol.getByText(/Demonstration claim: Recorded blood pressure of 152\/94 mmHg/i)).toBeVisible();
+    await expect(workflowCol.getByText(/Demonstration claim: Recorded blood pressure of 152\/94 mmHg/i).first()).toBeVisible();
     await expect(workflowCol.getByText(/Fact support:/i).first()).toBeVisible();
     await expect(workflowCol.getByText(/Evidence citation:/i).first()).toBeVisible();
 

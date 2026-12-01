@@ -13,6 +13,7 @@ import { StatusPill } from "@/components/status-pill";
 import { fetchHealthStatus, getAiGatewayStatus, HealthCheckResult } from "@/lib/api-client";
 import { demoEncounters, demoEvidence, demoPatients } from "@/lib/demo-data";
 import { formatDate } from "@/lib/utils";
+import { SyntelioArtifact } from "@/components/syntelio-artifact";
 
 export function CommandCenter() {
   const reduceMotion = useReducedMotion();
@@ -105,6 +106,25 @@ export function CommandCenter() {
           </button>
         }
       />
+
+      {/* SYNTELIO identity surface — decorative 3D artwork, not a clinical measurement */}
+      <section className="command-hero" aria-labelledby="command-hero-title">
+        <div className="command-hero-copy">
+          <div className="command-hero-kicker">SYNTELIO · CLINICAL INTELLIGENCE</div>
+          <h2 id="command-hero-title" className="command-hero-title">Trace every fact. Understand every source.</h2>
+          <p className="command-hero-copytext">
+            A clinician-led workspace connecting recorded patient context, source-linked draft claims,
+            and human review in one clear clinical workflow.
+          </p>
+          <div className="command-hero-tags" aria-label="Workspace capabilities">
+            <span className="command-hero-tag"><Users size={13} /> Patient context</span>
+            <span className="command-hero-tag"><Workflow size={13} /> Evidence lineage</span>
+            <span className="command-hero-tag"><ShieldCheck size={13} /> Clinician review</span>
+          </div>
+          <div className="command-hero-footnote">SYNTHETIC DEMONSTRATION ENVIRONMENT · NO LIVE PATIENT DATA</div>
+        </div>
+        <div className="command-hero-art" aria-hidden="true"><SyntelioArtifact /></div>
+      </section>
 
       {/* Top 4 Operational Metric Cards */}
       <section
