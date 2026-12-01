@@ -115,7 +115,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
       />
 
       {/* Operational context bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3 shadow-xs">
+      <div className="sx-ctxbar mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill tone="info">Synthetic demo encounter</StatusPill>
           <StatusPill tone="warning">No EHR write-back</StatusPill>
@@ -135,7 +135,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
       </div>
 
       {/* Three-column layout from Blueprint Document 03 */}
-      <div className="grid grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(280px,.9fr)_minmax(420px,1.4fr)_minmax(320px,1.1fr)]">
+      <div className="sx-cols grid grid-cols-1 items-start gap-5 min-[1360px]:grid-cols-[minmax(260px,.85fr)_minmax(380px,1.4fr)_minmax(300px,1.1fr)]">
         
         {/* COLUMN 1: PATIENT RECORD & CONTEXT */}
         <section className="space-y-4" aria-label="Patient record column">

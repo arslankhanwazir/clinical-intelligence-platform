@@ -53,14 +53,14 @@ export function PatientProfile({ patientId }: { patientId: string }) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.85fr]">
+      <div className="sx-profile-grid grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.85fr]">
         
         {/* Left Column: Demographics, History, Medicines */}
         <div className="space-y-5">
-          <section className="panel" aria-labelledby="patient-identity-heading">
+          <section className="panel sx-identity" aria-labelledby="patient-identity-heading">
             <div className="panel-body !pt-5">
               <div className="flex items-center gap-3.5">
-                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eaf0ff] text-lg font-extrabold text-[#315fc6]">
+                <div className="sx-avatar-xl">
                   {initials(patient.name)}
                 </div>
                 <div>
@@ -183,7 +183,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
         <div className="space-y-5">
           
           {/* Observations Table */}
-          <section className="panel" aria-labelledby="observations-heading">
+          <section className="panel sx-obs" aria-labelledby="observations-heading">
             <div className="panel-header">
               <div>
                 <h3 id="observations-heading" className="panel-title">Clinical Observations</h3>
@@ -236,7 +236,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
           </section>
 
           {/* Longitudinal Timeline */}
-          <section className="panel" aria-labelledby="longitudinal-timeline-heading">
+          <section className="panel sx-timeline" aria-labelledby="longitudinal-timeline-heading">
             <div className="panel-header">
               <div>
                 <h3 id="longitudinal-timeline-heading" className="panel-title">Longitudinal Clinical Timeline</h3>
