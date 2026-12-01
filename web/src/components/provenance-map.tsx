@@ -46,7 +46,7 @@ export function ProvenanceMap({ draft }: Props) {
         <div className="provenance-empty">The current response contains no supported draft claims. Verification state: {draft.verification.status}. No evidence connections are being inferred.</div>
       ) : (
         <>
-          <div className="provenance-stage" role="img" aria-label="Evidence lineage diagram connecting recorded facts, draft claims and evidence citations">
+          <div className="provenance-stage" role="group" tabIndex={0} aria-label="Scrollable evidence lineage diagram connecting recorded facts, draft claims and evidence citations">
             <svg className="provenance-lines" viewBox="0 0 900 320" preserveAspectRatio="none" aria-hidden="true">
               {claims.flatMap((claim, claimIdx) => claim.fact_support.flatMap((fact) => {
                 const fromIndex = factIndex.get(fact.fact_id);

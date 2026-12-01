@@ -34,7 +34,7 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     await expect(workflowCol.getByText(/Grounded Demonstration Claims/i)).toBeVisible();
 
     // Verify claims fact support and evidence support
-    await expect(workflowCol.getByText(/Demonstration claim: Recorded blood pressure of 152\/94 mmHg/i)).toBeVisible();
+    await expect(workflowCol.getByText(/Demonstration claim: Recorded blood pressure of 152\/94 mmHg/i).first()).toBeVisible();
     await expect(workflowCol.getByText(/Fact support:/i).first()).toBeVisible();
     await expect(workflowCol.getByText(/Evidence citation:/i).first()).toBeVisible();
 

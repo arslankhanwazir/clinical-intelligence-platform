@@ -206,3 +206,10 @@ body{color:var(--ink)}
 @media(max-width:900px){.command-hero{padding:25px}.command-hero-art{width:30%;min-width:190px}.provenance-lanes{gap:12px;padding-left:12px;padding-right:12px}.provenance-node{padding:8px}}
 @media(max-width:650px){.command-hero{display:block;padding:22px}.command-hero-art{width:210px;height:155px;margin:3px auto -5px}.command-hero-title{font-size:27px}.provenance-stage{overflow-x:auto}.provenance-lanes{min-width:650px}.provenance-lines{min-width:650px}}
 @media(prefers-reduced-motion:reduce){.nav-link,.button{transition-duration:.01ms!important}}
+
+
+/* Accessibility refinements from the M9 multi-viewport axe regression */
+.text-accent { color: #2857b8; }
+.provenance-footnote { color: #53627d; }
+.provenance-footnote strong { color: #354868; }
+.provenance-stage:focus-visible { outline: 3px solid #83a7ff; outline-offset: 3px; }
