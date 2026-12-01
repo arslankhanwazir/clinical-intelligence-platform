@@ -4,21 +4,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  Activity, AlertTriangle, ArrowRight, ArrowUpRight, CalendarClock,
-  CheckCircle2, Clock3, Database, FileSearch, HeartPulse, RefreshCw,
-  ShieldAlert, ShieldCheck, Users, Workflow
+  ArrowRight, CalendarClock, CheckCircle2, Clock3, Database, FileSearch, HeartPulse,
+  RefreshCw, ShieldAlert, ShieldCheck, Users, Workflow
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
 import { fetchHealthStatus, getAiGatewayStatus, HealthCheckResult } from "@/lib/api-client";
 import { demoEncounters, demoEvidence, demoPatients } from "@/lib/demo-data";
-import { formatDate } from "@/lib/utils";
 import { SyntelioArtifact } from "@/components/syntelio-artifact";
+
+const KPI_TONES = [
+  "from-[#7CD6FF] to-[#4F6BFF]",
+  "from-[#C9B6FF] to-[#7A55FF]",
+  "from-[#FFB3CC] to-[#FF5F95]",
+  "from-[#9FB4FF] to-[#6C4DFF]"
+];
 
 export function CommandCenter() {
   const reduceMotion = useReducedMotion();
 
-  // Dynamic metrics calculation from dataset
   const todayEncountersCount = demoEncounters.length;
   const awaitingReviewCount = demoEncounters.filter(
     (e) => e.state === "Draft ready for review" || e.state === "Missing information"
@@ -28,7 +32,6 @@ export function CommandCenter() {
   }, 0);
   const sourceUpdatesCount = demoEvidence.length;
 
-  // Platform health check state
   const [health, setHealth] = useState<HealthCheckResult | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [modelStatus, setModelStatus] = useState<string>("Checking...");
@@ -59,35 +62,44 @@ export function CommandCenter() {
   }, []);
 
   const metrics = [
+    { label: "Today's encounters", value: todayEncountersCount.toString().padStart(2, "0"), note: "Scheduled synthetic visits", icon: CalendarClock, href: "/encounters" },
+    { label: "Awaiting review", value: awaitingReviewCount.toString().padStart(2, "0"), note: "Ready or missing information", icon: FileSearch, href: "/review-queue" },
+    { label: "Open data flags", value: openSafetyFlagsCount.toString().padStart(2, "0"), note: "Missing or conflicted values", icon: ShieldAlert, href: "/patients" },
+    { label: "Source updates", value: sourceUpdatesCount.toString().padStart(2, "0"), note: "Synthetic catalog fixtures", icon: Workflow, href: "/evidence-library" }
+  ];
+
+  const checks = [
     {
-      label: "Today's encounters",
-      value: todayEncountersCount.toString().padStart(2, "0"),
-      note: "Operational scheduled visits",
-      icon: CalendarClock,
-      href: "/encounters"
+      label: "API service liveness",
+      detail: health?.is_live_service ? "GET /health/live returned 200 OK" : "API base URL not configured; local synthetic mode",
+      status: health?.live ? "Operational" : "Offline",
+      tone: (health?.live ? "success" : "neutral") as "success" | "neutral",
+      ok: !!health?.live
     },
     {
-      label: "Awaiting review",
-      value: awaitingReviewCount.toString().padStart(2, "0"),
-      note: "Oldest: 12 min (Dr. Demo Clinician)",
-      icon: FileSearch,
-      href: "/review-queue"
+      label: "Database readiness",
+      detail: health?.is_live_service ? `GET /health/ready: ${health.database}` : "Synthetic relational model from verified fixtures",
+      status: health?.ready ? "Reachable" : "Synthetic only",
+      tone: (health?.ready ? "success" : "info") as "success" | "info",
+      ok: !!health?.ready
     },
     {
-      label: "Open data flags",
-      value: openSafetyFlagsCount.toString().padStart(2, "0"),
-      note: "Missing or conflicted observations",
-      icon: ShieldAlert,
-      href: "/patients"
+      label: "AI gateway & model",
+      detail: `Provider: Ollama · ${modelStatus}`,
+      status: modelStatus.includes("Ready") ? "Active" : "Bounded demo",
+      tone: (modelStatus.includes("Ready") ? "success" : "warning") as "success" | "warning",
+      ok: modelStatus.includes("Ready")
     },
     {
-      label: "Source updates",
-      value: sourceUpdatesCount.toString().padStart(2, "0"),
-      note: "Demonstration catalog fixture",
-      icon: Workflow,
-      href: "/evidence-library"
+      label: "Tamper-evident audit ledger",
+      detail: "Append-only SHA-256 hash-chain verification",
+      status: "Active",
+      tone: "success" as const,
+      ok: true
     }
   ];
+  const passing = checks.filter((c) => c.ok).length;
+  const ringOffset = 2 * Math.PI * 52 * (1 - passing / checks.length);
 
   return (
     <>
@@ -96,267 +108,210 @@ export function CommandCenter() {
         title="Clinical Command Center"
         description="Operational overview of demonstration encounters requiring clinical review, open data quality flags, and synthetic evidence status."
         action={
-          <button
-            className="button button-secondary"
-            onClick={refreshHealth}
-            disabled={checkingHealth}
-          >
+          <button className="button button-secondary" onClick={refreshHealth} disabled={checkingHealth}>
             <RefreshCw size={14} className={checkingHealth ? "animate-spin" : ""} />
             {checkingHealth ? "Checking status..." : "Refresh health checks"}
           </button>
         }
       />
 
-      {/* SYNTELIO identity surface — decorative 3D artwork, not a clinical measurement */}
-      <section className="command-hero" aria-labelledby="command-hero-title">
-        <div className="command-hero-copy">
-          <div className="command-hero-kicker">SYNTELIO · CLINICAL INTELLIGENCE</div>
-          <h2 id="command-hero-title" className="command-hero-title">Trace every fact. Understand every source.</h2>
-          <p className="command-hero-copytext">
+      {/* HERO */}
+      <section className="sx-hero" aria-labelledby="command-hero-title">
+        <div className="sx-hero-copy">
+          <span className="sx-kicker">Good morning · Synthetic clinician workspace</span>
+          <h2 id="command-hero-title" className="sx-hero-title">
+            Trace every fact.<br />
+            <span className="sx-grad">Understand every source.</span>
+          </h2>
+          <p className="sx-hero-text">
             A clinician-led workspace connecting recorded patient context, source-linked draft claims,
             and human review in one clear clinical workflow.
           </p>
-          <div className="command-hero-tags" aria-label="Workspace capabilities">
-            <span className="command-hero-tag"><Users size={13} /> Patient context</span>
-            <span className="command-hero-tag"><Workflow size={13} /> Evidence lineage</span>
-            <span className="command-hero-tag"><ShieldCheck size={13} /> Clinician review</span>
+          <div className="sx-hero-cta">
+            <Link href="/encounters" className="sx-btn-primary">
+              Open follow-up workspace <ArrowRight size={16} />
+            </Link>
+            <Link href="/review-queue" className="sx-btn-ghost">Open review queue</Link>
           </div>
-          <div className="command-hero-footnote">SYNTHETIC DEMONSTRATION ENVIRONMENT · NO LIVE PATIENT DATA</div>
+          <div className="sx-footnote">Synthetic demonstration environment · no live patient data</div>
         </div>
-        <div className="command-hero-art" aria-hidden="true"><SyntelioArtifact /></div>
+
+        <div className="sx-hero-art" aria-hidden="true">
+          <SyntelioArtifact />
+        </div>
+
+        <div className="sx-hero-tiles">
+          <Link href="/review-queue" className="sx-tile">
+            <span className="sx-tile-ico" style={{ background: "linear-gradient(145deg,#7CD6FF,#4F6BFF)" }}><Clock3 size={20} /></span>
+            <span className="sx-tile-body"><b>Needs your review</b><small>Demo clinician queue</small></span>
+            <span className="sx-tile-n">{String(awaitingReviewCount).padStart(2, "0")}</span>
+          </Link>
+          <Link href="/patients" className="sx-tile">
+            <span className="sx-tile-ico" style={{ background: "linear-gradient(145deg,#FFB3CC,#FF5F95)" }}><ShieldAlert size={20} /></span>
+            <span className="sx-tile-body"><b>Data quality alerts</b><small>Missing or conflicted values</small></span>
+            <span className="sx-tile-n" style={{ color: "#C1306C" }}>{String(openSafetyFlagsCount).padStart(2, "0")}</span>
+          </Link>
+          <Link href="/evidence-library" className="sx-tile">
+            <span className="sx-tile-ico" style={{ background: "linear-gradient(145deg,#C9B6FF,#7A55FF)" }}><FileSearch size={20} /></span>
+            <span className="sx-tile-body"><b>Evidence updates</b><small>Synthetic catalog fixtures</small></span>
+            <span className="sx-tile-n" style={{ color: "#5B3FD9" }}>{String(sourceUpdatesCount).padStart(2, "0")}</span>
+          </Link>
+        </div>
       </section>
 
-      {/* Top 4 Operational Metric Cards */}
-      <section
-        aria-label="Operational metrics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
+      {/* KPI */}
+      <section aria-label="Operational metrics" className="sx-kpis">
         {metrics.map((item, index) => {
           const Icon = item.icon;
           return (
             <motion.div
               key={item.label}
-              className="panel glass-panel metric-card"
-              initial={reduceMotion ? false : { opacity: 0, y: 9 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: index * 0.04 }}
+              transition={{ duration: 0.45, delay: index * 0.06 }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="metric-label">{item.label}</div>
-                <div className="grid h-8 w-8 place-items-center rounded-lg bg-[#eff4ff] text-accent">
-                  <Icon size={16} />
+              <Link href={item.href} className="sx-kpi glass-panel">
+                <div className="sx-kpi-top">
+                  <span className="sx-eyebrow">{item.label}</span>
+                  <span className={`sx-kpi-ico bg-gradient-to-br ${KPI_TONES[index]}`}><Icon size={18} /></span>
                 </div>
-              </div>
-              <div className="metric-value">{item.value}</div>
-              <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100">
-                <span className="metric-note">{item.note}</span>
-                <Link href={item.href} className="text-[10px] font-bold text-accent hover:underline">
-                  View <ArrowRight size={10} className="inline" />
-                </Link>
-              </div>
+                <div className="sx-kpi-value">{item.value}</div>
+                <div className="sx-kpi-note">{item.note}</div>
+              </Link>
             </motion.div>
           );
         })}
       </section>
 
-      {/* Lower Panels: Work Queue & Platform Health */}
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.55fr_1fr]">
-        
-        {/* Work Queue */}
-        <section className="panel" aria-labelledby="work-queue-heading">
-          <div className="panel-header">
+      {/* QUEUE + HEALTH */}
+      <div className="sx-split">
+        <section className="sx-card glass-panel" aria-labelledby="work-queue-heading">
+          <div className="sx-card-head">
             <div>
-              <h2 id="work-queue-heading" className="panel-title">Active Work Queue</h2>
-              <p className="panel-subtitle">Sorted by urgency and review requirement</p>
+              <h2 id="work-queue-heading" className="sx-h2">Active Work Queue</h2>
+              <p className="sx-sub">Encounters ordered by review state and missing-data gating</p>
             </div>
-            <Link href="/review-queue" className="evidence-link text-[11px]">
-              Full review queue <ArrowRight className="inline" size={13} />
-            </Link>
+            <Link href="/review-queue" className="sx-link">View all <ArrowRight size={14} className="inline" /></Link>
           </div>
-          <div className="panel-body space-y-1">
+          <ul className="sx-queue">
             {demoEncounters.map((item) => {
               const patient = demoPatients.find((p) => p.id === item.patientId);
+              const tone =
+                item.state === "Draft ready for review" ? "info"
+                : item.state === "Missing information" ? "warning" : "neutral";
               return (
-                <Link
-                  key={item.id}
-                  href={`/encounters/${item.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-3 transition hover:border-slate-100 hover:bg-slate-50"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eff4ff] text-accent">
-                      <CalendarClock size={17} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-ink">{item.id}</span>
-                        <span className="font-mono text-[10px] text-muted">
-                          {patient?.name ?? item.patientId}
-                        </span>
-                      </div>
-                      <div className="truncate text-[10px] text-muted">
-                        {item.type} · Owner: {item.owner}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <StatusPill
-                      tone={
-                        item.state === "Draft ready for review"
-                          ? "info"
-                          : item.state === "Missing information"
-                          ? "warning"
-                          : "neutral"
-                      }
-                    >
-                      {item.state}
-                    </StatusPill>
-                    <span className="hidden text-[10px] text-muted sm:inline">{item.ageLabel}</span>
-                    <ArrowUpRight size={14} className="text-muted" />
-                  </div>
-                </Link>
+                <li key={item.id}>
+                  <Link href={`/encounters/${item.id}`} className="sx-queue-row">
+                    <span className="sx-queue-ico"><CalendarClock size={18} /></span>
+                    <span className="sx-queue-main">
+                      <span className="sx-queue-id">{item.id}</span>
+                      <span className="sx-queue-meta">{patient?.name ?? item.patientId} · {item.type}</span>
+                    </span>
+                    <span className="sx-queue-owner">Owner: {item.owner}</span>
+                    <StatusPill tone={tone}>{item.state}</StatusPill>
+                    <span className="sx-queue-age">{item.ageLabel}</span>
+                    <ArrowRight size={16} className="sx-queue-arrow" />
+                  </Link>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
 
-        {/* Platform Health backed by real check */}
-        <section className="panel" aria-labelledby="platform-health-heading">
-          <div className="panel-header">
+        <section className="sx-card glass-panel" aria-labelledby="platform-health-heading">
+          <div className="sx-card-head">
             <div>
-              <h2 id="platform-health-heading" className="panel-title">Platform & Service Health</h2>
-              <p className="panel-subtitle">Backed by runtime probe</p>
+              <h2 id="platform-health-heading" className="sx-h2">Platform &amp; Service Health</h2>
+              <p className="sx-sub">Backed by runtime probe</p>
             </div>
             <StatusPill tone={health?.live ? "success" : "neutral"}>
-              {health?.is_live_service ? "Live backend connected" : "Synthetic sandbox mode"}
+              {health?.is_live_service ? "Live backend" : "Synthetic sandbox"}
             </StatusPill>
           </div>
-          <div className="panel-body space-y-3.5">
-            {[
-              {
-                label: "API Service Liveness",
-                detail: health?.is_live_service
-                  ? "GET /health/live returned 200 OK"
-                  : "API base URL not configured; running in local synthetic mode",
-                status: health?.live ? "Operational" : "Offline",
-                tone: (health?.live ? "success" : "neutral") as "success" | "neutral" | "warning",
-                icon: HeartPulse
-              },
-              {
-                label: "Database Readiness",
-                detail: health?.is_live_service
-                  ? `GET /health/ready status: ${health.database}`
-                  : "Synthetic relational model loaded from verified fixtures",
-                status: health?.ready ? "Reachable" : "Synthetic only",
-                tone: (health?.ready ? "success" : "info") as "success" | "info" | "neutral",
-                icon: Database
-              },
-              {
-                label: "AI Gateway & Model Service",
-                detail: `Provider: Ollama · Status: ${modelStatus}`,
-                status: modelStatus.includes("Ready") ? "Active" : "Bounded Demo",
-                tone: (modelStatus.includes("Ready") ? "success" : "warning") as "success" | "warning",
-                icon: Workflow
-              },
-              {
-                label: "Evidence Registry & Search",
-                detail: "M7 schema-validated source checksums and chunk registry",
-                status: "Verified",
-                tone: "success" as const,
-                icon: FileSearch
-              },
-              {
-                label: "Tamper-Evident Audit Ledger",
-                detail: "Append-only SHA-256 hash-chain verification enabled",
-                status: "Active",
-                tone: "success" as const,
-                icon: ShieldCheck
-              }
-            ].map((check) => {
-              const Icon = check.icon;
-              return (
-                <div key={check.label} className="flex items-start gap-3">
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-600">
-                    <Icon size={15} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-ink">{check.label}</span>
-                      <StatusPill tone={check.tone}>{check.status}</StatusPill>
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-muted">{check.detail}</div>
-                  </div>
-                </div>
-              );
-            })}
-
-            <div className="mt-2 rounded-lg bg-slate-50 p-2 text-[10px] text-muted">
-              Last check probe: {health?.checked_at ? new Date(health.checked_at).toLocaleTimeString() : "Pending"}
+          <div className="sx-health">
+            <div className="sx-ring" aria-label={`${passing} of ${checks.length} checks passing`}>
+              <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sx-ring-g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#16C784" /><stop offset="1" stopColor="#4F6BFF" />
+                  </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#5B4BC8" strokeOpacity=".12" strokeWidth="11" />
+                <circle cx="60" cy="60" r="52" fill="none" stroke="url(#sx-ring-g)" strokeWidth="11" strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 52} strokeDashoffset={ringOffset}
+                  transform="rotate(-90 60 60)" />
+              </svg>
+              <div className="sx-ring-label"><b>{passing}/{checks.length}</b><span>checks</span></div>
             </div>
+            <ul className="sx-checks">
+              {checks.map((c) => (
+                <li key={c.label}>
+                  <span className="sx-check-icon">{c.label.includes("API") ? <HeartPulse size={15} /> : c.label.includes("Database") ? <Database size={15} /> : c.label.includes("AI") ? <Workflow size={15} /> : <ShieldCheck size={15} />}</span>
+                  <span className="sx-check-body">
+                    <b>{c.label}</b>
+                    <small>{c.detail}</small>
+                  </span>
+                  <StatusPill tone={c.tone}>{c.status}</StatusPill>
+                </li>
+              ))}
+            </ul>
           </div>
+          <div className="sx-probe">Last probe: {health?.checked_at ? new Date(health.checked_at).toLocaleTimeString() : "Pending"}</div>
         </section>
       </div>
 
-      {/* Review Pathway & Source Reminders */}
-      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="panel">
-          <div className="panel-header">
+      {/* SOURCES + SAFETY */}
+      <div className="sx-split">
+        <section className="sx-card glass-panel">
+          <div className="sx-card-head">
             <div>
-              <h2 className="panel-title">Active Clinical Guidelines & Sources</h2>
-              <p className="panel-subtitle">Verified source versions used for decision support</p>
+              <h2 className="sx-h2">Active clinical guidelines &amp; sources</h2>
+              <p className="sx-sub">Verified source versions used for decision support</p>
             </div>
-            <Link href="/evidence-library" className="evidence-link text-[11px]">
-              Evidence library <ArrowRight className="inline" size={13} />
-            </Link>
+            <Link href="/evidence-library" className="sx-link">Evidence library <ArrowRight size={14} className="inline" /></Link>
           </div>
-          <div className="panel-body space-y-2.5">
+          <ul className="sx-sources">
             {demoEvidence.map((source) => (
-              <div key={source.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                <div className="grid h-9 w-9 place-items-center rounded-lg bg-white text-accent shadow-xs">
-                  <FileSearch size={16} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-bold text-ink">{source.title}</div>
-                  <div className="text-[10px] text-muted">
-                    {source.id} · v{source.version} · Review due: {source.reviewDue}
-                  </div>
-                </div>
+              <li key={source.id} className="sx-source">
+                <span className="sx-queue-ico"><FileSearch size={17} /></span>
+                <span className="sx-queue-main">
+                  <span className="sx-source-title">{source.title}</span>
+                  <span className="sx-queue-meta">{source.id} · v{source.version} · Review due {source.reviewDue}</span>
+                </span>
                 <StatusPill tone="info">Synthetic source</StatusPill>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        <section className="panel">
-          <div className="panel-header">
+        <section className="sx-card glass-panel">
+          <div className="sx-card-head">
             <div>
-              <h2 className="panel-title">Human-in-the-Loop Review Safety</h2>
-              <p className="panel-subtitle">Clinical decision support governance principles</p>
+              <h2 className="sx-h2">Human-in-the-loop review</h2>
+              <p className="sx-sub">Clinical decision support governance</p>
             </div>
             <StatusPill tone="neutral">Clinician required</StatusPill>
           </div>
-          <div className="panel-body space-y-3">
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: "1. Facts & Gaps", note: "Normalize facts and surface missing data", icon: Users },
-                { label: "2. Rules & Evidence", note: "Apply deterministic rules and citations", icon: FileSearch },
-                { label: "3. Human Decision", note: "Clinician reviews, edits, and attests", icon: CheckCircle2 }
-              ].map((step) => {
-                const Icon = step.icon;
-                return (
-                  <div key={step.label} className="rounded-xl border border-slate-100 p-3 text-center">
-                    <div className="mx-auto grid h-9 w-9 place-items-center rounded-xl bg-[#eff4ff] text-accent">
-                      <Icon size={16} />
-                    </div>
-                    <div className="mt-2 text-[11px] font-extrabold text-ink">{step.label}</div>
-                    <div className="mt-1 text-[9px] text-muted">{step.note}</div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-2 rounded-lg bg-[#fff7e9] p-3 text-[10px] text-[#865716]">
-              <Clock3 size={14} className="shrink-0" />
-              <span>No autonomous actions: the system drafts recommendations with source citations; the clinician retains sole diagnostic and prescribing authority.</span>
-            </div>
+          <div className="sx-steps">
+            {[
+              { label: "Facts & gaps", note: "Normalise facts, surface missing data", icon: Users },
+              { label: "Rules & evidence", note: "Deterministic rules with citations", icon: FileSearch },
+              { label: "Human decision", note: "Clinician reviews, edits and attests", icon: CheckCircle2 }
+            ].map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <div key={step.label} className="sx-step">
+                  <span className="sx-step-ico"><Icon size={17} /></span>
+                  <span className="sx-step-n">{i + 1}</span>
+                  <b>{step.label}</b>
+                  <small>{step.note}</small>
+                </div>
+              );
+            })}
+          </div>
+          <div className="sx-notice">
+            <ShieldCheck size={14} className="shrink-0" aria-hidden="true" />
+            <span>No autonomous actions. The system drafts recommendations with source citations; the clinician keeps sole diagnostic and prescribing authority.</span>
           </div>
         </section>
       </div>
