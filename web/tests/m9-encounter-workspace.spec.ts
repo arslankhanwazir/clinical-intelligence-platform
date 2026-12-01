@@ -25,6 +25,8 @@ test.describe("M9 Encounter Workspace & M8 AI Contract Integration", () => {
     const workflowCol = page.getByRole("region", { name: "Clinical workflow column" });
     await expect(workflowCol).toBeVisible();
     await expect(workflowCol.getByText("Discrete Clinical Workflow")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Evidence lineage" })).toBeVisible();
+    await expect(page.getByText(/Lineage reflects the current synthetic draft data/i)).toBeVisible();
 
     // Verify Canonical M8 synthesis draft elements
     await expect(workflowCol.getByText(/Case: SYNTH-CASE-001/i)).toBeVisible();
