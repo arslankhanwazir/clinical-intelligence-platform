@@ -198,7 +198,7 @@ body{color:var(--ink)}
 .provenance-node-id{color:#9fb8ed;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;letter-spacing:.03em}
 .provenance-node-title{margin-top:4px;color:#f4f7ff;font-size:10px;font-weight:750;line-height:1.4;overflow-wrap:anywhere}
 .provenance-node-detail{margin-top:4px;color:#bac8e2;font-size:8px;line-height:1.45;overflow-wrap:anywhere}
-.provenance-legend{display:flex;flex-wrap:wrap;gap:13px;padding:0 19px 12px;color:#6b7892;font-size:9px}
+.provenance-legend{display:flex;flex-wrap:wrap;gap:13px;padding:0 19px 12px;color:#53627d;font-size:9px}
 .provenance-legend span{display:inline-flex;align-items:center;gap:6px}
 .provenance-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .provenance-footnote{padding:10px 19px 13px;background:#f8faff;border-top:1px solid #e8edf6;color:#697792;font-size:9px;line-height:1.55}
