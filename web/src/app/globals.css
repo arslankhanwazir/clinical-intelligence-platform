@@ -590,3 +590,26 @@ body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sa
 .pd-protocol ul{list-style:disc;padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--sx-muted)}
 .pd-dialog-foot{display:flex;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--sx-line)}
 @media (prefers-reduced-motion:reduce){.pd-dialog{animation:none}.pd-kpi{transition:none}}
+
+/* ---------- Motion system v8 (all motion is transform/opacity-free where text is involved; reduced-motion safe) ---------- */
+.nav-link{position:relative;isolation:isolate}
+.nav-link > svg,.nav-link > span{position:relative;z-index:1}
+.nav-link[aria-current=page]{background:transparent!important;box-shadow:none!important}
+.nav-active-pill{position:absolute!important;inset:0;z-index:0!important;border-radius:12px;background:#0b52fa;box-shadow:0 10px 24px -10px rgba(11,82,250,.8)}
+
+.route-enter .glass-panel,.route-enter .sx-card,.route-enter .pd-card,.route-enter .sx-kpi,.route-enter .pd-kpi{animation:panel-rise .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes panel-rise{from{transform:translateY(12px)}to{transform:none}}
+
+.sx-draw .trend-line{stroke-dasharray:1;stroke-dashoffset:1;animation:sx-draw 1.8s cubic-bezier(.2,.8,.2,1) .35s forwards}
+@keyframes sx-draw{to{stroke-dashoffset:0}}
+
+.button:active,.sx-btn-primary:active,.sx-btn-ghost:active,.pd-open:active{transform:scale(.98)}
+
+.sx-motion-toggle{display:inline-flex;align-items:center;gap:8px;margin-top:8px;align-self:flex-start;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid rgba(91,75,200,.2);font-size:12px;font-weight:700;color:#2C2680}
+.sx-paused .sx-orb-img,.sx-paused .sx-orb-sheen{animation-play-state:paused!important}
+
+@media (prefers-reduced-motion:reduce){
+  .route-enter .glass-panel,.route-enter .sx-card,.route-enter .pd-card,.route-enter .sx-kpi,.route-enter .pd-kpi{animation:none!important}
+  .sx-draw .trend-line{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}
+  .button:active,.sx-btn-primary:active,.sx-btn-ghost:active,.pd-open:active{transform:none}
+}

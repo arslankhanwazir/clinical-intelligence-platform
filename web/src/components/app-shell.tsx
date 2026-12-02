@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -25,6 +26,7 @@ const navigation = [
 
 function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const groups = ["WORKSPACE", "CLINICAL SYSTEMS", "PLATFORM", "GOVERNANCE"];
   return (
     <>
@@ -46,6 +48,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                 return (
                   <Link key={item.href} href={item.href} className={`nav-link nav-link-${item.group.toLowerCase().replace(/\s+/g, "-")}`} aria-current={active ? "page" : undefined} onClick={onClose}>
+                    {active ? <motion.span layoutId="nav-active-pill" className="nav-active-pill" aria-hidden="true" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 36 }} /> : null}
                     <Icon size={16} strokeWidth={1.8} /><span>{item.label}</span>
                   </Link>
                 );
@@ -75,6 +78,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -170,7 +174,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <FileCheck2 size={15} />
             <span>DEMO DATA ONLY — Every patient, encounter, observation and evidence item below is synthetic. No live clinical system is connected.</span>
           </div>
-          {children}
+          <motion.div key={pathname} className="route-enter" initial={reduceMotion ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
+            {children}
+          </motion.div>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-[10px] text-slate-600">
             <span>NORTHSTAR Clinical Intelligence · Synthetic demonstrator</span>
             <span>Not for diagnosis, treatment or patient care · Build M9</span>

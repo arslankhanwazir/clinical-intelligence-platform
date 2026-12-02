@@ -66,8 +66,8 @@ function TrendChart() {
         <text key={l} x={x(i)} y={H - 6} fontSize="10" textAnchor="middle" fill="#6E6A95">{l}</text>
       ))}
       <path d={`${encPath} L${x(6)},${H - B} L${x(0)},${H - B} Z`} fill="url(#trend-area)" />
-      <path d={encPath} fill="none" stroke="#2563EB" strokeWidth="2.4" strokeLinecap="round" />
-      <path d={revPath} fill="none" stroke="#F0609A" strokeWidth="2.2" strokeLinecap="round" />
+      <path className="trend-line" pathLength={1} d={encPath} fill="none" stroke="#2563EB" strokeWidth="2.4" strokeLinecap="round" />
+      <path className="trend-line" pathLength={1} d={revPath} fill="none" stroke="#F0609A" strokeWidth="2.2" strokeLinecap="round" />
       {enc.map(([cx, cy], i) => <circle key={`e${i}`} cx={cx} cy={cy} r="3.5" fill="#fff" stroke="#2563EB" strokeWidth="2" />)}
       {rev.map(([cx, cy], i) => <circle key={`r${i}`} cx={cx} cy={cy} r="3" fill="#F0609A" />)}
     </svg>
@@ -76,6 +76,7 @@ function TrendChart() {
 
 export function CommandCenter() {
   const reduceMotion = useReducedMotion();
+  const [ambientPaused, setAmbientPaused] = useState(false);
 
   const awaitingReviewCount = demoEncounters.filter(
     (e) => e.state === "Draft ready for review" || e.state === "Missing information"
@@ -138,7 +139,7 @@ export function CommandCenter() {
       />
 
       {/* HERO — reference layout: crystal sphere artwork, copy left, three action tiles right */}
-      <section className="sx-hero" aria-labelledby="command-hero-title">
+      <section className={ambientPaused ? "sx-hero sx-paused" : "sx-hero"} aria-labelledby="command-hero-title">
         <div className="sx-hero-art-left" aria-hidden="true" style={{ backgroundImage: "url(/brand/hero-ribbons.png)" }} />
         <div className="sx-orb" aria-hidden="true"><div className="sx-orb-img" style={{ backgroundImage: "url(/brand/syntelio-logo.jpg)" }} /><span className="sx-orb-sheen" /></div>
         <div className="sx-hero-copy">
@@ -153,6 +154,9 @@ export function CommandCenter() {
             <Link href="/review-queue" className="sx-btn-ghost">Open review queue</Link>
           </div>
           <div className="sx-footnote">Synthetic demonstration environment · no live patient data</div>
+          <button type="button" className="sx-motion-toggle" aria-pressed={ambientPaused} onClick={() => setAmbientPaused((v) => !v)}>
+            {ambientPaused ? "Play hero motion" : "Pause hero motion"}
+          </button>
         </div>
         <div className="sx-hero-tiles">
           {tiles.map((t) => {
@@ -217,7 +221,7 @@ export function CommandCenter() {
           </div>
         </motion.section>
 
-        <section className="sx-card glass-panel" aria-labelledby="trend-heading">
+        <section className="sx-card glass-panel sx-draw" aria-labelledby="trend-heading">
           <div className="sx-card-head">
             <h2 id="trend-heading" className="sx-h2"><Workflow size={18} className="sx-h2-ico" /> Activity Trend</h2>
             <span className="sx-chip">Synthetic · last 7 days</span>
