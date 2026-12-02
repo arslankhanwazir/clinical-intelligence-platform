@@ -31,9 +31,8 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       {open ? <button className="sidebar-overlay" aria-label="Close navigation" onClick={onClose} /> : null}
       <aside className={open ? "sidebar sidebar-open" : "sidebar"} aria-label="Primary navigation">
         <div className="sidebar-brand">
-          <div className="brand-mark"><Activity size={21} strokeWidth={2.2} /></div>
-          <div>
-            <div className="brand-word">SYNTELIO</div>
+          <div className="brand-lockup">
+            <div className="brand-card" role="img" aria-label="SYNTELIO" style={{ backgroundImage: "url(/brand/syntelio-wordmark.png)" }} />
             <div className="brand-sub">Clinical Intelligence Platform</div>
           </div>
           <button className="ml-auto mobile-only text-slate-300" aria-label="Close navigation" onClick={onClose}><X size={18} /></button>

@@ -6,7 +6,7 @@ test.describe("M9 Command Center & Global Shell", () => {
     await page.goto("/");
 
     // Verify Title & Brand
-    await expect(page.getByText("SYNTELIO", { exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: "SYNTELIO", exact: true })).toBeVisible();
     await expect(page.getByText("Clinical Intelligence Platform", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Clinical Command Center" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Trace every fact. Understand every source." })).toBeVisible();

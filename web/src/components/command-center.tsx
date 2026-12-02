@@ -140,7 +140,7 @@ export function CommandCenter() {
       {/* HERO — reference layout: crystal sphere artwork, copy left, three action tiles right */}
       <section className="sx-hero" aria-labelledby="command-hero-title">
         <div className="sx-hero-art-left" aria-hidden="true" style={{ backgroundImage: "url(/brand/hero-ribbons.png)" }} />
-        <div className="sx-orb" aria-hidden="true"><div className="sx-orb-img" style={{ backgroundImage: "url(/brand/orb-sphere.png)" }} /><span className="sx-orb-sheen" /></div>
+        <div className="sx-orb" aria-hidden="true"><div className="sx-orb-img" style={{ backgroundImage: "url(/brand/syntelio-logo.jpg)" }} /><span className="sx-orb-sheen" /></div>
         <div className="sx-hero-copy">
           <span className="sx-kicker">Good morning · Synthetic clinician workspace</span>
           <h2 id="command-hero-title" className="sx-hero-title">
