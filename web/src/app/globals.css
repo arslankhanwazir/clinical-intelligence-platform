@@ -666,3 +666,53 @@ body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sa
 .el-note{margin-top:16px;padding:14px 18px;border-radius:18px;font-size:12.5px;color:var(--sx-muted);line-height:1.6}
 .el-id{white-space:nowrap}
 .el-table td:first-child{white-space:nowrap}
+
+/* ---------- v10 motion pass: encounter pages, patient profile, command center ----------
+   Transform-only entrances (no opacity start) so text stays readable during scans.
+   Everything is disabled under prefers-reduced-motion. */
+@keyframes row-in{from{transform:translateX(-8px)}to{transform:none}}
+@keyframes seg-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes lift-in{from{transform:translateY(14px)}to{transform:none}}
+
+/* Encounter list */
+.el-table tbody tr{animation:row-in .5s cubic-bezier(.2,.8,.2,1) both}
+.el-table tbody tr:nth-child(1){animation-delay:.08s}
+.el-table tbody tr:nth-child(2){animation-delay:.16s}
+.el-table tbody tr:nth-child(3){animation-delay:.24s}
+.el-table tbody tr:nth-child(4){animation-delay:.32s}
+.el-table tbody tr:nth-child(n+5){animation-delay:.4s}
+.el-mix-seg{transform-origin:left center;animation:seg-grow .9s cubic-bezier(.2,.8,.2,1) .15s both}
+.el-kpi{animation:lift-in .5s cubic-bezier(.2,.8,.2,1) both}
+.el-kpi:nth-child(2){animation-delay:.07s}
+.el-kpi:nth-child(3){animation-delay:.14s}
+
+/* Encounter workspace: three columns arrive in sequence, cards inside them follow */
+.sx-cols > *{animation:lift-in .6s cubic-bezier(.2,.8,.2,1) both}
+.sx-cols > *:nth-child(2){animation-delay:.09s}
+.sx-cols > *:nth-child(3){animation-delay:.18s}
+.sx-ctxbar{animation:lift-in .45s cubic-bezier(.2,.8,.2,1) both}
+
+/* Patient profile: observation rows and timeline items step in */
+.sx-obs .data-table tbody tr{animation:row-in .5s cubic-bezier(.2,.8,.2,1) both}
+.sx-obs .data-table tbody tr:nth-child(1){animation-delay:.1s}
+.sx-obs .data-table tbody tr:nth-child(2){animation-delay:.18s}
+.sx-obs .data-table tbody tr:nth-child(3){animation-delay:.26s}
+.sx-obs .data-table tbody tr:nth-child(n+4){animation-delay:.34s}
+.sx-timeline .timeline-line{animation:row-in .5s cubic-bezier(.2,.8,.2,1) both}
+.sx-timeline .timeline-line:nth-child(2){animation-delay:.1s}
+.sx-timeline .timeline-line:nth-child(3){animation-delay:.2s}
+
+/* Command Center: queue rows and source rows step in */
+.sx-table tbody tr{animation:row-in .5s cubic-bezier(.2,.8,.2,1) both}
+.sx-table tbody tr:nth-child(1){animation-delay:.1s}
+.sx-table tbody tr:nth-child(2){animation-delay:.18s}
+.sx-table tbody tr:nth-child(3){animation-delay:.26s}
+.sx-table tbody tr:nth-child(n+4){animation-delay:.34s}
+.sx-activity-item{animation:row-in .5s cubic-bezier(.2,.8,.2,1) both}
+.sx-activity-item:nth-child(2){animation-delay:.08s}
+.sx-activity-item:nth-child(3){animation-delay:.16s}
+.sx-activity-item:nth-child(4){animation-delay:.24s}
+
+@media (prefers-reduced-motion:reduce){
+  .el-table tbody tr,.el-mix-seg,.el-kpi,.sx-cols > *,.sx-ctxbar,.sx-obs .data-table tbody tr,.sx-timeline .timeline-line,.sx-table tbody tr,.sx-activity-item{animation:none!important}
+}
