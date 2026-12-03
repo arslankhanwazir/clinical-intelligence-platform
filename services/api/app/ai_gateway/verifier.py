@@ -11,6 +11,8 @@ from app.ai_gateway.schemas import (
 )
 from app.evidence.schemas import EvidenceCitation
 
+VERIFIER_VERSION = "northstar-verifier-v1.1.0"
+
 _STOP_WORDS = {
     "a",
     "an",

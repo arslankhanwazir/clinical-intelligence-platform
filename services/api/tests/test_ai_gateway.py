@@ -976,3 +976,6 @@ def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
     assert payload["evidence"][0]["citation"]["document_sha256"] == document_sha256
     assert payload["evidence"][0]["citation"]["page_number"] == 1
     assert payload["evidence"][0]["citation"]["section_locator"] == "p1#schedule"
+    from test_decision_run import assert_decision_run_matches_response
+
+    assert_decision_run_matches_response(tenant_id, payload)

@@ -10,6 +10,7 @@ from app.db import models  # noqa: F401 - register model metadata
 from app.patient_context import models as patient_context_models  # noqa: F401 - register M5 metadata
 from app.clinical_rules import models as clinical_rule_models  # noqa: F401 - register M6 metadata
 from app.evidence import models as evidence_models  # noqa: F401 - register M7 metadata
+from app.ai_gateway import models as ai_gateway_models  # noqa: F401 - register M12 decision runs
 
 config = context.config
 if config.config_file_name is not None:

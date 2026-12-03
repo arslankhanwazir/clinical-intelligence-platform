@@ -27,6 +27,7 @@ from app.core.authorization import require_roles
 from app.core.config import Settings, get_settings
 from app.core.identity import Principal
 from app.core.tenant import TenantContext, get_tenant_context
+from app.ai_gateway.decision_run import record_decision_run
 from app.db.audit import append_audit_event
 from app.db.dependencies import get_tenant_db_session
 
@@ -50,6 +51,7 @@ def _record_draft_audit(
     verification_status: str = "not_run",
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
+    response: SyntheticDraftResponse,
 ) -> None:
     # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
     # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
@@ -58,6 +60,14 @@ def _record_draft_audit(
             text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
             {"tenant_id": tenant.tenant_id},
         )
+    # M12 item 15: one linked decision-run row, written in this transaction before its audit event.
+    run = record_decision_run(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        request_id=request.state.request_id,
+        response=response,
+    )
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -78,6 +88,11 @@ def _record_draft_audit(
             "elapsed_ms": elapsed_ms,
             "verification_status": verification_status,
             "reason_codes": list(reason_codes),
+            "decision_run_id": run.id,
+            "patient_context_snapshot_sha256": response.patient_context_snapshot_sha256,
+            "rule_pack_sha256": response.m6_rule_evaluation.pack_sha256,
+            "draft_sha256": run.draft_sha256,
+            "verifier_version": run.verifier_version,
         },
     )
     db.commit()
@@ -168,6 +183,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -208,6 +224,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -230,6 +247,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -260,6 +278,7 @@ async def create_synthetic_ai_draft(
             evidence_count=len(citations),
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
     except (ModelProviderError, ValueError):
@@ -280,6 +299,7 @@ async def create_synthetic_ai_draft(
             evidence_count=len(citations),
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -308,6 +328,7 @@ async def create_synthetic_ai_draft(
             verification_status="rejected",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -336,6 +357,7 @@ async def create_synthetic_ai_draft(
             verification_status="rejected",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -360,5 +382,6 @@ async def create_synthetic_ai_draft(
         verification_status="passed",
         reason_codes=response.reason_codes,
         settings=settings,
+        response=response,
     )
     return response
