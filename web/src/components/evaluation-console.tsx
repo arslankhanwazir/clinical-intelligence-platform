@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  Activity, AlertTriangle, CheckCircle2, ChevronRight, FileCheck2,
-  FileCode, Play, RefreshCw, ShieldAlert, ShieldCheck, Target, XCircle
+  Activity, ChevronRight, Play, ShieldCheck, Pause, XCircle, Target, Lock
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
+import { TiltCard } from "@/components/tilt-card";
 
 interface BenchmarkCase {
   id: string;
@@ -18,9 +19,14 @@ interface BenchmarkCase {
   scope: string;
 }
 
+const STAGES = ["Catalogued", "Model inference", "Verifier gate", "Clinician adjudication"] as const;
+
 export function EvaluationConsole() {
+  const reduceMotion = useReducedMotion();
   const [runningBenchmark, setRunningBenchmark] = useState(false);
   const [selectedCase, setSelectedCase] = useState<BenchmarkCase | null>(null);
+  const [radarPaused, setRadarPaused] = useState(false);
+  const radarRef = useRef<SVGGElement>(null);
 
   const [benchmarkCases] = useState<BenchmarkCase[]>([
     {
@@ -69,7 +75,6 @@ export function EvaluationConsole() {
       scope: "Conflicted fact verification check"
     }
   ]);
-
   const runAllBenchmarks = () => {
     setRunningBenchmark(true);
     setTimeout(() => {
@@ -78,129 +83,154 @@ export function EvaluationConsole() {
     }, 1000);
   };
 
+  const toggleRadar = () => setRadarPaused((v) => !v);
+
+  // Radar blip positions: one per catalogued case, placed around the sweep (no IDs shown on the radar).
+  const blips = benchmarkCases.map((c, i) => {
+    const angle = (i / benchmarkCases.length) * Math.PI * 2 - Math.PI / 2;
+    const r = 64 + (i % 2) * 18;
+    return { key: c.id, x: 100 + Math.cos(angle) * r, y: 100 + Math.sin(angle) * r, label: String(i + 1).padStart(2, "0"), tone: c.expectedDecision };
+  });
+
+  const metrics = [
+    { label: "Clinical Accuracy Benchmark", value: "Not performed", note: "Formal clinical eval in M10" },
+    { label: "Unsupported Claim Rate", value: "Not evaluated", note: "Requires live model testing" },
+    { label: "Adversarial Injection Defense", value: "Corpus defined", note: "M8 test corpus ready for M10" },
+    { label: "Registered Candidate Cases", value: "05 cases", note: "Synthetic test scenario catalog" }
+  ];
+
   return (
-    <>
+    <div className="ec-root">
       <PageHeading
         eyebrow="M8/M10 · model quality & verifier benchmarks"
         title="Evaluation Console"
         description="Versioned synthetic benchmark suites, citation fidelity, deterministic rule parity, prompt-injection defense, and clinical reviewer adjudication."
         action={
-          <button
-            className="button button-primary"
-            onClick={runAllBenchmarks}
-            disabled={runningBenchmark}
-          >
+          <button className="button button-primary" onClick={runAllBenchmarks} disabled={runningBenchmark}>
             <Play size={14} className={runningBenchmark ? "animate-spin" : ""} />
             {runningBenchmark ? "Validating test case catalog..." : "Inspect test case catalog"}
           </button>
         }
       />
 
-      {/* Formal Evaluation Status Banner */}
-      <div className="mb-5 rounded-xl border border-boundary bg-white p-4 text-xs shadow-xs space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Activity size={18} className="text-accent shrink-0" />
-            <span className="font-extrabold text-ink text-sm">Formal Clinical Evaluation Status</span>
+      {/* Status + radar */}
+      <div className="ec-top">
+        <div className="ec-status glass-panel">
+          <div className="ec-status-head">
+            <span className="ec-status-title"><Activity size={18} className="ec-accent-ico" /> Formal Clinical Evaluation Status</span>
+            <StatusPill tone="neutral">M10 Scheduled</StatusPill>
           </div>
-          <StatusPill tone="neutral">M10 Scheduled</StatusPill>
+          <div className="ec-warn">
+            <strong>Formal clinical evaluation not yet performed; planned for M10.</strong> No empirical clinical benchmark, live model accuracy rating, or adversarial injection defense score has been persisted or clinically adjudicated on this workstation.
+          </div>
+          <div className="ec-model">
+            <span><b>Model Architecture:</b> <code>ollama/llama3.2:3b (Configured · Unavailable locally)</code></span>
+            <span><b>Prompt Schema:</b> <code>m8-synthesis-v1.0</code></span>
+            <span><b>Rule Pack:</b> <code>RP-HTN-001 (Candidate spec)</code></span>
+          </div>
+          <StatusPill tone="neutral">Synthetic Catalog Only</StatusPill>
         </div>
-        <div className="rounded-lg bg-amber-50/70 border border-amber-200 p-3 text-[11px] text-amber-900 leading-relaxed">
-          <strong>Formal clinical evaluation not yet performed; planned for M10.</strong> No empirical clinical benchmark, live model accuracy rating, or adversarial injection defense score has been persisted or clinically adjudicated on this workstation.
-        </div>
+
+        <section className="ec-radar glass-panel" aria-label="Catalogue radar: five cases catalogued, none executed">
+          <div className="ec-radar-head">
+            <span className="ec-radar-title"><Target size={14} /> Catalogue radar</span>
+            <button type="button" className="ec-pause" aria-pressed={radarPaused} onClick={toggleRadar}>
+              {radarPaused ? <Play size={11} /> : <Pause size={11} />} {radarPaused ? "Play sweep" : "Pause sweep"}
+            </button>
+          </div>
+          <svg className="ec-radar-svg" viewBox="0 0 200 200" role="img" aria-label="Radar with five catalogued case markers, none executed">
+            <defs>
+              <radialGradient id="ec-sweep" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stopColor="#8B5CF6" stopOpacity="0" />
+                <stop offset="1" stopColor="#3B6BFF" stopOpacity="0.55" />
+              </radialGradient>
+            </defs>
+            {[90, 66, 42, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} className="ec-ring" />)}
+            <line x1="100" y1="10" x2="100" y2="190" className="ec-cross" />
+            <line x1="10" y1="100" x2="190" y2="100" className="ec-cross" />
+            <g ref={radarRef} className={`ec-sweep${radarPaused ? " is-paused" : ""}`}>
+              <path d="M100 100 L100 10 A90 90 0 0 1 163.6 36.4 Z" fill="url(#ec-sweep)" />
+            </g>
+            {blips.map((b, i) => (
+              <g key={b.key} className="ec-blip" style={{ animationDelay: `${0.4 + i * 0.25}s` }}>
+                <circle cx={b.x} cy={b.y} r="9" className={b.tone === "draft" ? "ec-blip-halo ec-draft" : "ec-blip-halo ec-abstain"} />
+                <circle cx={b.x} cy={b.y} r="4.5" className={b.tone === "draft" ? "ec-blip-core ec-draft" : "ec-blip-core ec-abstain"} />
+                <text x={b.x} y={b.y - 12} textAnchor="middle" className="ec-blip-label">{b.label}</text>
+              </g>
+            ))}
+          </svg>
+          <div className="ec-radar-foot"><span className="ec-dot-draft" /> expected draft <span className="ec-dot-abstain" /> expected abstain · none executed</div>
+        </section>
       </div>
 
-      {/* Benchmark Quality Metrics */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <div className="panel p-4">
-          <div className="data-label">Clinical Accuracy Benchmark</div>
-          <div className="metric-value mt-1 text-base font-extrabold text-muted">Not performed</div>
-          <div className="metric-note mt-1">Formal clinical eval in M10</div>
-        </div>
-        <div className="panel p-4">
-          <div className="data-label">Unsupported Claim Rate</div>
-          <div className="metric-value mt-1 text-base font-extrabold text-muted">Not evaluated</div>
-          <div className="metric-note mt-1">Requires live model testing</div>
-        </div>
-        <div className="panel p-4">
-          <div className="data-label">Adversarial Injection Defense</div>
-          <div className="metric-value mt-1 text-base font-extrabold text-muted">Corpus defined</div>
-          <div className="metric-note mt-1">M8 test corpus ready for M10</div>
-        </div>
-        <div className="panel p-4">
-          <div className="data-label">Registered Candidate Cases</div>
-          <div className="metric-value mt-1 text-base font-extrabold text-ink">05 cases</div>
-          <div className="metric-note mt-1">Synthetic test scenario catalog</div>
-        </div>
-      </div>
+      {/* Metric tiles (3D tilt) */}
+      <section className="ec-metrics" aria-label="Benchmark quality metrics">
+        {metrics.map((m, i) => (
+          <TiltCard key={m.label} className="ec-metric glass-panel" index={i} max={5}>
+            <div className="ec-metric-body">
+              <span className="data-label">{m.label}</span>
+              <span className="ec-metric-value">{m.value}</span>
+              <span className="ec-metric-note">{m.note}</span>
+            </div>
+          </TiltCard>
+        ))}
+      </section>
 
-      {/* Model & Spec Version Metadata */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3 text-xs shadow-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-bold text-ink">Model Architecture:</span>
-          <span className="font-mono text-muted">ollama/llama3.2:3b (Configured · Unavailable locally)</span>
-          <span>·</span>
-          <span className="font-bold text-ink">Prompt Schema:</span>
-          <span className="font-mono text-muted">m8-synthesis-v1.0</span>
-          <span>·</span>
-          <span className="font-bold text-ink">Rule Pack:</span>
-          <span className="font-mono text-muted">RP-HTN-001 (Candidate spec)</span>
+      {/* Pipeline lanes: each case waits at the inference gate */}
+      <section className="ec-lanes glass-panel" aria-labelledby="ec-lanes-title">
+        <div className="ec-lanes-head">
+          <h2 id="ec-lanes-title" className="ec-title">Evaluation pipeline per case</h2>
+          <span className="ec-lanes-note">Only the catalogue stage is complete. Later stages wait for model activation and clinical adjudication.</span>
         </div>
-        <StatusPill tone="neutral">Synthetic Catalog Only</StatusPill>
-      </div>
+        <ol className="ec-lane-list">
+          {benchmarkCases.map((c, ci) => (
+            <li key={c.id} className="ec-lane" style={{ animationDelay: `${0.1 + ci * 0.08}s` }}>
+              <span className="ec-lane-num">Case {String(ci + 1).padStart(2, "0")}</span>
+              <ol className="ec-stages">
+                {STAGES.map((s, si) => (
+                  <li key={s} className={si === 0 ? "is-done" : "is-wait"}>
+                    <span className="ec-stage-node">{si === 0 ? <ShieldCheck size={11} /> : <Lock size={10} />}</span>
+                    <span className="ec-stage-label">{s}</span>
+                    {si < STAGES.length - 1 ? <span className="ec-stage-link" aria-hidden="true" /> : null}
+                  </li>
+                ))}
+              </ol>
+              <span className="ec-lane-status">Planned for M10</span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      {/* Benchmark Cases Table */}
-      <section className="panel mb-5">
-        <div className="panel-header">
+      {/* Scenario table (unchanged content) */}
+      <section className="ec-table-card glass-panel">
+        <div className="ec-table-head">
           <div>
-            <h2 className="panel-title">Synthetic Evaluation Scenarios</h2>
-            <p className="panel-subtitle">Audited test cases for deterministic rules, evidence links, and verifier gates</p>
+            <h2 className="ec-title">Synthetic Evaluation Scenarios</h2>
+            <p className="ec-sub">Audited test cases for deterministic rules, evidence links, and verifier gates</p>
           </div>
           <StatusPill tone="neutral">5 Candidate Scenarios</StatusPill>
         </div>
-        <div className="table-wrap">
-          <table className="data-table">
+        <div className="ec-table-wrap">
+          <table className="ec-table" aria-label="Synthetic evaluation scenarios">
             <thead>
               <tr>
-                <th>Case ID & Scenario</th>
-                <th>Category</th>
-                <th>Intended Decision</th>
-                <th>Evaluation Status</th>
-                <th>Planned Verifier Gate</th>
-                <th>Scope</th>
-                <th><span className="sr-only">Actions</span></th>
+                <th>Case ID &amp; Scenario</th><th>Category</th><th>Intended Decision</th><th>Evaluation Status</th><th>Planned Verifier Gate</th><th>Scope</th><th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {benchmarkCases.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <div className="font-extrabold text-ink">{c.name}</div>
-                    <code className="font-mono text-[10px] text-accent font-semibold">{c.id}</code>
+                    <div className="ec-case-name">{c.name}</div>
+                    <code className="ec-case-id">{c.id}</code>
                   </td>
+                  <td><span className="ec-chip">{c.category}</span></td>
+                  <td><span className={`ec-decision ec-decision-${c.expectedDecision}`}>{c.expectedDecision}</span></td>
+                  <td><StatusPill tone="neutral">{c.evaluationStatus}</StatusPill></td>
+                  <td className="ec-gate">{c.plannedVerifierGate}</td>
+                  <td className="ec-scope">{c.scope}</td>
                   <td>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-800">
-                      {c.category}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="font-mono text-xs font-bold uppercase">{c.expectedDecision}</span>
-                  </td>
-                  <td>
-                    <StatusPill tone="neutral">{c.evaluationStatus}</StatusPill>
-                  </td>
-                  <td>
-                    <span className="text-xs text-ink">{c.plannedVerifierGate}</span>
-                  </td>
-                  <td>
-                    <span className="text-xs text-muted">{c.scope}</span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="button button-secondary !py-1 !px-2.5 text-xs"
-                      onClick={() => setSelectedCase(c)}
-                    >
+                    <button type="button" className="ec-details" onClick={() => setSelectedCase(c)}>
                       Details <ChevronRight size={12} className="inline" />
                     </button>
                   </td>
@@ -211,58 +241,49 @@ export function EvaluationConsole() {
         </div>
       </section>
 
-      {/* Safety & Milestone Boundary */}
-      <div className="rounded-xl border border-slate-200 bg-white/70 p-4 text-xs text-muted leading-relaxed">
+      <div className="ec-boundary glass-panel">
         <strong>Milestone 10 Boundary:</strong> Formal clinical benchmark review, external penetration testing, and DAST belong to Milestone 10. The metrics above represent engineering test suites on synthetic scenarios only.
       </div>
 
-      {/* Detail Modal */}
-      {selectedCase ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
-                <StatusPill tone="info">{selectedCase.category}</StatusPill>
-                <h3 className="text-base font-extrabold text-ink mt-1">{selectedCase.name}</h3>
-                <div className="font-mono text-xs text-muted">{selectedCase.id}</div>
-              </div>
-              <button
-                type="button"
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100"
-                onClick={() => setSelectedCase(null)}
-              >
-                <XCircle size={18} />
-              </button>
-            </div>
-            <div className="my-4 space-y-3 text-xs leading-relaxed">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-slate-50 p-2.5">
-                  <span className="data-label">Intended Decision</span>
-                  <div className="mt-0.5 font-bold uppercase text-ink">{selectedCase.expectedDecision}</div>
+      <AnimatePresence>
+        {selectedCase ? (
+          <motion.div key="case" className="ec-overlay" role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.25 }}>
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ec-case-title"
+              className="ec-dialog glass-panel"
+              initial={reduceMotion ? false : { y: 36, rotateX: -12, scale: 0.96 }}
+              animate={{ y: 0, rotateX: 0, scale: 1 }}
+              exit={reduceMotion ? {} : { y: 24, rotateX: -8, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 240, damping: 26 }}
+            >
+              <div className="ec-dialog-head">
+                <div>
+                  <StatusPill tone="info">{selectedCase.category}</StatusPill>
+                  <h3 id="ec-case-title" className="ec-dialog-title">{selectedCase.name}</h3>
+                  <div className="ec-dialog-id">{selectedCase.id}</div>
                 </div>
-                <div className="rounded-lg bg-slate-50 p-2.5">
-                  <span className="data-label">Evaluation Status</span>
-                  <div className="mt-0.5 font-bold text-slate-700">{selectedCase.evaluationStatus}</div>
-                </div>
+                <button type="button" className="ec-close" onClick={() => setSelectedCase(null)} aria-label="Dismiss case">
+                  <XCircle size={18} />
+                </button>
               </div>
-              <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 text-[11px] text-slate-700 space-y-1">
+              <div className="ec-dialog-grid">
+                <div className="ec-cell"><span className="data-label">Intended Decision</span><div className="ec-cell-val">{selectedCase.expectedDecision}</div></div>
+                <div className="ec-cell"><span className="data-label">Evaluation Status</span><div className="ec-cell-val">{selectedCase.evaluationStatus}</div></div>
+              </div>
+              <div className="ec-dialog-list">
                 <div>• Planned Verifier Gate: {selectedCase.plannedVerifierGate}</div>
                 <div>• Test Scope: {selectedCase.scope}</div>
                 <div>• Clinical Evaluation: Scheduled for M10; no live performance rating claimed.</div>
               </div>
-            </div>
-            <div className="flex justify-end pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setSelectedCase(null)}
-              >
-                Close case details
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
+              <div className="ec-dialog-foot">
+                <button type="button" className="button button-secondary" onClick={() => setSelectedCase(null)}>Close case details</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
   );
 }
