@@ -775,3 +775,83 @@ body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sa
   .wire-flow{display:none}
   .wire{transition:none!important}
 }
+
+/* ---------- Review Queue v13: glass task cards, pipeline steppers, state accents ---------- */
+@keyframes rq-in{from{transform:translateY(12px)}to{transform:none}}
+@keyframes rq-task-in{from{transform:translateX(-10px)}to{transform:none}}
+@keyframes rq-pulse{0%{box-shadow:0 0 0 0 var(--accent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.rq-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media (max-width:900px){.rq-kpis{grid-template-columns:1fr}}
+.rq-kpi{display:flex;align-items:center;gap:14px;padding:18px;border-radius:20px;animation:rq-in .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.rq-kpi:hover{transform:translateY(-2px)}
+.rq-kpi-ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;box-shadow:0 14px 22px -12px rgba(79,70,229,.6)}
+.rq-kpi-body{display:flex;flex-direction:column;min-width:0}
+.rq-kpi-label{font-size:12.5px;font-weight:700;color:var(--sx-muted)}
+.rq-kpi-value{font-size:28px;font-weight:800;color:var(--sx-ink);line-height:1.1;font-variant-numeric:tabular-nums}
+.rq-kpi-note{font-size:11.5px;color:var(--sx-muted)}
+
+.rq-policy{display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:14px 18px;border-radius:18px;font-size:12.5px;line-height:1.6;color:#4A3F2A;background:linear-gradient(120deg,rgba(255,247,233,.92),rgba(255,255,255,.7))!important}
+.rq-policy-ico{color:#B7791F;flex:none;margin-top:2px}
+
+.rq-card{margin-top:16px;border-radius:22px;overflow:hidden;min-width:0}
+.rq-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid var(--sx-line)}
+.rq-title{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--sx-ink);margin:0}
+.rq-sub{font-size:12px;color:var(--sx-muted);margin:3px 0 0}
+.rq-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rq-search{position:relative;width:240px;max-width:100%}
+.rq-search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#6B66A8;pointer-events:none}
+.rq-input{width:100%;height:40px;padding:0 36px;border-radius:13px;border:1px solid rgba(91,75,200,.18);background:#fff;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--sx-ink);outline:0}
+.rq-input:focus{border-color:#0b52fa;box-shadow:0 0 0 3px rgba(11,82,250,.15)}
+.rq-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#6B66A8}
+.rq-filter-group{display:flex;align-items:center;gap:8px;color:var(--sx-muted)}
+.rq-select{height:40px;padding:0 12px;border-radius:13px;border:1px solid rgba(91,75,200,.18);background:#fff;font-size:12px;font-weight:600;color:var(--sx-ink);font-family:inherit}
+
+.rq-list{list-style:none;margin:0;padding:8px 10px}
+.rq-task{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin:8px 0;padding:16px 18px 16px 22px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 14px 28px -22px rgba(70,52,180,.45);animation:rq-task-in .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,background .3s}
+.rq-task:hover{transform:translateX(3px);background:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 20px 36px -22px rgba(70,52,180,.6)}
+.rq-accent{position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.rq-main{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rq-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rq-id{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:800;color:#0b52fa}
+.rq-date{font-size:11px;color:var(--sx-muted)}
+.rq-patient{font-size:14px;font-weight:800;color:var(--sx-ink)}
+.rq-pid{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;color:var(--sx-muted);font-weight:500}
+.rq-meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--sx-muted)}
+.rq-meta strong{color:var(--sx-ink)}
+
+.rq-stages{display:flex;gap:4px;list-style:none;margin:6px 0 0;padding:0;align-items:center;flex-wrap:wrap}
+.rq-stages li{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#8B88B5;position:relative;padding-right:14px}
+.rq-stages li:not(:last-child)::after{content:"";position:absolute;right:2px;top:50%;width:8px;height:2px;background:rgba(91,75,200,.2);border-radius:2px}
+.rq-stages li.is-done::after{background:var(--accent)}
+.rq-dot{width:8px;height:8px;border-radius:50%;background:rgba(91,75,200,.18);flex:none}
+.rq-stages li.is-done{color:#4A3F9A}
+.rq-stages li.is-done .rq-dot{background:#8B5CF6}
+.rq-stages li.is-current{color:var(--sx-ink)}
+.rq-stages li.is-current .rq-dot{background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:rq-pulse 1.8s ease-out 3}
+
+.rq-side{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rq-age{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sx-muted);font-weight:600}
+.rq-open{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:14px;background:#0b52fa;color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 12px 22px -12px rgba(11,82,250,.8);transition:transform .2s}
+.rq-open:hover{transform:translateY(-1px)}
+.rq-open:active{transform:scale(.98)}
+.rq-empty{padding:28px;text-align:center;font-size:13px;color:var(--sx-muted)}
+.rq-note{margin-top:16px;padding:14px 18px;border-radius:18px;font-size:12px;color:var(--sx-muted);line-height:1.6}
+@media (prefers-reduced-motion:reduce){
+  .rq-kpi,.rq-task,.rq-stages li.is-current .rq-dot{animation:none!important}
+  .rq-task,.rq-kpi{transition:none!important}
+}
+
+/* Review Queue v13b: toggle chips with a sliding pill, readable stage labels */
+.rq-chips{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(91,75,200,.09)}
+.rq-chip{position:relative;padding:7px 12px;border-radius:11px;font-size:12px;font-weight:700;color:#4A4577;transition:color .25s,transform .2s}
+.rq-chip:hover{color:var(--sx-ink)}
+.rq-chip:active{transform:scale(.97)}
+.rq-chip:focus-visible{outline:3px solid rgba(11,82,250,.45);outline-offset:2px}
+.rq-chip.is-on{color:#fff}
+.rq-chip-pill{position:absolute;inset:0;border-radius:11px;background:#0b52fa;box-shadow:0 8px 18px -8px rgba(11,82,250,.8);z-index:0}
+.rq-chip-label{position:relative;z-index:1}
+.rq-stages li{color:#5C5A8A}
+.rq-stages li.is-done{color:#4A3F9A}
+.rq-stages li.is-current{color:var(--sx-ink)}
+.rq-stage-label{font-size:11.5px}
+@media (prefers-reduced-motion:reduce){.rq-chip{transition:none}}
