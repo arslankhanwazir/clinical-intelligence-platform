@@ -855,3 +855,27 @@ body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sa
 .rq-stages li.is-current{color:var(--sx-ink)}
 .rq-stage-label{font-size:11.5px}
 @media (prefers-reduced-motion:reduce){.rq-chip{transition:none}}
+
+/* ---------- Shared motion system (applies across all routes) ----------
+   One set of durations, easing and focus treatment. Transform/colour only; no opacity starts on text.
+   Every rule here is disabled under prefers-reduced-motion. */
+:root{
+  --mo-fast:160ms;
+  --mo-base:300ms;
+  --mo-slow:520ms;
+  --mo-ease:cubic-bezier(.2,.8,.2,1);
+  --mo-spring-press:scale(.97);
+}
+.button,.sx-btn-primary,.sx-btn-ghost,.pd-open,.el-open,.rq-open,.sx-motion-toggle,.sx-icon-btn,.open,.provenance-flow-toggle{
+  transition:transform var(--mo-fast) var(--mo-ease),box-shadow var(--mo-base) var(--mo-ease),background-color var(--mo-base) var(--mo-ease),color var(--mo-base) var(--mo-ease),border-color var(--mo-base) var(--mo-ease)
+}
+.button:hover,.sx-btn-primary:hover,.sx-btn-ghost:hover,.pd-open:hover,.el-open:hover,.rq-open:hover,.sx-motion-toggle:hover,.sx-icon-btn:hover{transform:translateY(-1px)}
+.button:active,.sx-btn-primary:active,.sx-btn-ghost:active,.pd-open:active,.el-open:active,.rq-open:active,.sx-motion-toggle:active,.sx-icon-btn:active,.provenance-flow-toggle:active{transform:var(--mo-spring-press)}
+:where(a,button,input,select,textarea,[role=button],[tabindex]):focus-visible{outline:3px solid rgba(11,82,250,.5);outline-offset:3px;border-radius:12px;transition:outline-offset var(--mo-fast) var(--mo-ease)}
+.pd-overlay{animation:mo-backdrop var(--mo-base) var(--mo-ease) both}
+@keyframes mo-backdrop{from{background-color:rgba(5,20,51,0);backdrop-filter:blur(0)}to{background-color:rgba(5,20,51,.35);backdrop-filter:blur(4px)}}
+@media (prefers-reduced-motion:reduce){
+  .button,.sx-btn-primary,.sx-btn-ghost,.pd-open,.el-open,.rq-open,.sx-motion-toggle,.sx-icon-btn,.open,.provenance-flow-toggle,:where(a,button,input,select,textarea,[role=button],[tabindex]):focus-visible{transition:none!important}
+  .button:hover,.sx-btn-primary:hover,.sx-btn-ghost:hover,.pd-open:hover,.el-open:hover,.rq-open:hover,.sx-motion-toggle:hover,.sx-icon-btn:hover,.button:active,.sx-btn-primary:active,.sx-btn-ghost:active,.pd-open:active,.el-open:active,.rq-open:active,.sx-motion-toggle:active,.sx-icon-btn:active{transform:none}
+  .pd-overlay{animation:none!important}
+}
