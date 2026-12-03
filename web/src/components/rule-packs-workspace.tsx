@@ -1,233 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  AlertTriangle, CheckCircle2, ChevronRight, FileCheck, FileCode,
-  FileSearch, GitCommit, GitFork, Info, RefreshCw, ShieldAlert,
-  ShieldCheck, Undo2, Workflow, X
+  ChevronRight, FileCode, GitCommit, Pause, Play, ShieldAlert, ShieldCheck, Undo2, X, Activity
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
+import { AnimatedNumber } from "@/components/animated-number";
 import { fetchRulePacks, RulePackItem } from "@/lib/api-client";
 import { formatDate } from "@/lib/utils";
 
-export function RulePacksWorkspace() {
-  const [rulePacks, setRulePacks] = useState<RulePackItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedPack, setSelectedPack] = useState<RulePackItem | null>(null);
-  const [showSpecModal, setShowSpecModal] = useState(false);
-  const [showRollbackModal, setShowRollbackModal] = useState(false);
+const LIFECYCLE = ["draft", "submitted", "approved", "activated"] as const;
+const lifecycleIndex = (state: string) => {
+  const i = LIFECYCLE.indexOf(state as (typeof LIFECYCLE)[number]);
+  return i < 0 ? 0 : i;
+};
 
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await fetchRulePacks();
-        if (mounted) {
-          setRulePacks(data);
-          if (data[0]) setSelectedPack(data[0]);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  return (
-    <>
-      <PageHeading
-        eyebrow="M6 · deterministic clinical rules"
-        title="Rule Packs"
-        description="Versioned clinical rule pack registry, input schemas, deterministic threshold logic, change diffs, and reviewer approval lifecycle."
-        action={
-          <div className="flex items-center gap-2">
-            <button
-              className="button button-secondary"
-              onClick={() => setShowSpecModal(true)}
-            >
-              <FileCode size={14} /> View logic specification
-            </button>
-          </div>
-        }
-      />
-
-      {/* Gating & Clinical Disclaimer */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs shadow-xs">
-        <div className="flex items-center gap-2.5 text-red-900">
-          <ShieldAlert size={18} className="text-red-700 shrink-0" />
-          <span>
-            <strong>Clinical Rule Execution Blocked:</strong> Clinical rule execution is strictly blocked pending qualified clinician review and formal clinical approval. No clinical rule pack is approved or activated for live patient care.
-          </span>
-        </div>
-        <StatusPill tone="danger">Execution Blocked</StatusPill>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.6fr]">
-        
-        {/* Left Column: Rule Pack Inventory */}
-        <section className="panel" aria-labelledby="rule-packs-list-heading">
-          <div className="panel-header">
-            <div>
-              <h2 id="rule-packs-list-heading" className="panel-title">Rule Pack Inventory</h2>
-              <p className="panel-subtitle">Registered rule versions and workflow state</p>
-            </div>
-            <StatusPill tone="info">{rulePacks.length} packs registered</StatusPill>
-          </div>
-          <div className="panel-body divide-y divide-slate-100 p-0">
-            {loading ? (
-              <div className="p-8 text-center text-xs text-muted">Loading rule packs...</div>
-            ) : (
-              rulePacks.map((pack) => {
-                const isSelected = selectedPack?.id === pack.id;
-                return (
-                  <div
-                    key={pack.id}
-                    onClick={() => setSelectedPack(pack)}
-                    className={`p-4 cursor-pointer transition flex items-start justify-between gap-3 ${
-                      isSelected ? "bg-slate-50 border-l-3 border-accent" : "hover:bg-slate-50"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-accent">{pack.rule_pack_id}</span>
-                        <span className="font-mono text-[10px] text-muted">v{pack.version}</span>
-                        <StatusPill
-                          tone={
-                            pack.workflow_state === "activated"
-                              ? "success"
-                              : pack.workflow_state === "submitted"
-                              ? "warning"
-                              : "neutral"
-                          }
-                        >
-                          {pack.workflow_state}
-                        </StatusPill>
-                      </div>
-                      <div className="mt-1 text-xs font-extrabold text-ink">{pack.title}</div>
-                      <div className="mt-1 text-[10px] text-muted">
-                        Guideline reference: {pack.guideline_source_id ?? "SYNTH-SRC-014"} · Created: {formatDate(pack.created_at)}
-                      </div>
-                    </div>
-                    <ChevronRight size={15} className="text-muted mt-2" />
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* Right Column: Rule Details & Lifecycle Controls */}
-        <div className="space-y-4">
-          {selectedPack ? (
-            <>
-              {/* Selected Pack Details */}
-              <section className="panel p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="data-label">Selected Specification</span>
-                    <h3 className="text-base font-extrabold text-ink mt-0.5">{selectedPack.title}</h3>
-                    <div className="flex items-center gap-2 font-mono text-[10px] text-muted mt-1">
-                      <span>ID: {selectedPack.rule_pack_id}</span>
-                      <span>·</span>
-                      <span>Version: {selectedPack.version}</span>
-                      <span>·</span>
-                      <span>Jurisdiction: {selectedPack.jurisdiction}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      className="button button-secondary !py-1.5 !text-xs"
-                      onClick={() => setShowRollbackModal(true)}
-                    >
-                      <Undo2 size={13} /> Roll back version
-                    </button>
-                  </div>
-                </div>
-
-                {/* Rule Pack Manifest & Governance State */}
-                <div className="mt-4 space-y-3">
-                  <div className="rounded-lg border border-red-200 bg-red-50/50 p-3 text-xs space-y-1.5">
-                    <div className="font-bold text-red-900 flex items-center gap-1.5">
-                      <ShieldAlert size={15} className="text-red-700" /> Clinical Rule Execution Blocked
-                    </div>
-                    <p className="text-[11px] text-red-800 leading-relaxed">
-                      Clinical rule execution is strictly blocked pending qualified clinical review and formal regulatory/clinical sign-off. No clinical rule pack is authorized or activated for live patient care.
-                    </p>
-                  </div>
-
-                  <h4 className="text-xs font-extrabold text-ink">Rule Pack Manifest & Parameter Schema</h4>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
-                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Target Jurisdiction</div>
-                      <div className="text-[11px] text-muted mt-0.5">Synthetic Jurisdiction {selectedPack.jurisdiction} (Engineering evaluation only)</div>
-                    </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Workflow Lifecycle State</div>
-                      <div className="text-[11px] text-muted mt-0.5 capitalize">{selectedPack.workflow_state} (Not clinically approved)</div>
-                    </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Input Schema Requirements</div>
-                      <div className="text-[11px] text-muted mt-0.5">Systolic (mmHg), Diastolic (mmHg), Timestamp, Site ID</div>
-                    </div>
-                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-                      <div className="font-bold text-ink">Abstention Policy</div>
-                      <div className="text-[11px] text-muted mt-0.5">Mandatory abstention on missing, conflicted, or stale vitals</div>
-                    </div>
-                  </div>
-
-                  {/* Governance & Lifecycle Safeguards */}
-                  <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2 text-xs">
-                    <div className="font-bold text-ink flex items-center gap-1.5">
-                      <ShieldCheck size={14} className="text-teal" /> Multi-Clinician Approval Lifecycle
-                    </div>
-                    <p className="text-[11px] text-muted leading-relaxed">
-                      Before any rule pack can be activated for clinical decision support, the platform requires multi-clinician adjudication, formal hazard analysis, and signed clinical safety sign-off. Candidate engineering manifests are restricted to technical testing environments.
-                    </p>
-                  </div>
-
-                  {/* Independent Test Cases */}
-                  <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-2 border border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-ink">Engineering Unit Test Harness</span>
-                      <StatusPill tone="neutral">Software Tests Only (18 fixtures)</StatusPill>
-                    </div>
-                    <div className="text-[11px] text-muted leading-relaxed">
-                      Software unit test fixtures verify technical input schema validation and parser boundaries only. These are NOT clinician-adjudicated clinical expected outputs and carry zero clinical endorsement or treatment guidance.
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Logic Spec Modal */}
-      {showSpecModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
-                <StatusPill tone="neutral">Candidate Rule Kernel Interface</StatusPill>
-                <h3 className="text-base font-extrabold text-ink mt-1">Rule Pack Code Specification</h3>
-              </div>
-              <button
-                type="button"
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100"
-                onClick={() => setShowSpecModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="my-4 space-y-2 text-xs">
-              <pre className="rounded-xl bg-slate-900 p-4 text-emerald-400 font-mono text-[11px] overflow-x-auto leading-relaxed">
-{`# Candidate Rule Kernel Interface (M6 Architecture Boundary)
+const CODE_SPEC = `# Candidate Rule Kernel Interface (M6 Architecture Boundary)
 # Clinical rule execution is BLOCKED pending clinical approval.
 
 class RuleEvaluationRequest:
@@ -249,72 +39,296 @@ class CandidateRuleKernel:
         # Live execution is BLOCKED pending clinical approval
         raise ClinicalApprovalRequiredError(
             "Clinical rule execution blocked: requires qualified clinical review and sign-off."
-        )`}
-              </pre>
-              <p className="text-[11px] text-muted">
-                <strong>Safety Architecture:</strong> Rule kernels operate under deterministic boundaries in application code. Live execution is blocked until formal clinical sign-off is completed. No clinical recommendations are generated.
-              </p>
-            </div>
-            <div className="flex justify-end pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setShowSpecModal(false)}
-              >
-                Close specification
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+        )`;
 
-      {/* Rollback Modal */}
-      {showRollbackModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-boundary bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Undo2 size={18} className="text-caution" />
-                <h3 className="text-base font-extrabold text-ink">Version Rollback Guard</h3>
-              </div>
-              <button
-                type="button"
-                className="rounded-lg p-1.5 text-muted hover:bg-slate-100"
-                onClick={() => setShowRollbackModal(false)}
-              >
-                <X size={18} />
-              </button>
+export function RulePacksWorkspace() {
+  const reduceMotion = useReducedMotion();
+  const [rulePacks, setRulePacks] = useState<RulePackItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedPack, setSelectedPack] = useState<RulePackItem | null>(null);
+  const [showSpecModal, setShowSpecModal] = useState(false);
+  const [showRollbackModal, setShowRollbackModal] = useState(false);
+  const [livePaused, setLivePaused] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      setLoading(true);
+      try {
+        const data = await fetchRulePacks();
+        if (mounted) {
+          setRulePacks(data);
+          if (data[0]) setSelectedPack(data[0]);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const activatedCount = rulePacks.filter((p) => p.workflow_state === "activated").length;
+  const submittedCount = rulePacks.filter((p) => p.workflow_state === "submitted").length;
+  const stats = [
+    { label: "Packs registered", value: rulePacks.length, note: "Versioned registry entries" },
+    { label: "Awaiting sign-off", value: submittedCount, note: "Submitted for clinician review" },
+    { label: "Activated for care", value: activatedCount, note: "Zero clinical activations" },
+    { label: "Engineering fixtures", value: 18, note: "Software tests only" }
+  ];
+
+  const current = selectedPack ? lifecycleIndex(selectedPack.workflow_state) : 0;
+
+  return (
+    <div className={`rp-live${livePaused ? " is-paused" : ""}`}>
+      <PageHeading
+        eyebrow="M6 · deterministic clinical rules"
+        title="Rule Packs"
+        description="Versioned clinical rule pack registry, input schemas, deterministic threshold logic, change diffs, and reviewer approval lifecycle."
+        action={
+          <div className="flex items-center gap-2">
+            <button type="button" className="button button-secondary" onClick={() => setShowSpecModal(true)}>
+              <FileCode size={14} /> View logic specification
+            </button>
+          </div>
+        }
+      />
+
+      {/* Live status strip */}
+      <div className="rp-status glass-panel">
+        <div className="rp-status-left">
+          <span className="rp-heartbeat" aria-hidden="true"><span /></span>
+          <span className="rp-status-text">Rule engine: <strong>standby</strong> · evaluation gate closed</span>
+        </div>
+        <button type="button" className="rp-pause" aria-pressed={livePaused} onClick={() => setLivePaused((v) => !v)}>
+          {livePaused ? <Play size={12} /> : <Pause size={12} />} {livePaused ? "Play live motion" : "Pause live motion"}
+        </button>
+      </div>
+
+      {/* Gating & Clinical Disclaimer */}
+      <div className="rp-blocked glass-panel">
+        <div className="rp-blocked-text">
+          <ShieldAlert size={18} className="rp-blocked-ico" />
+          <span>
+            <strong>Clinical Rule Execution Blocked:</strong> Clinical rule execution is strictly blocked pending qualified clinician review and formal clinical approval. No clinical rule pack is approved or activated for live patient care.
+          </span>
+        </div>
+        <StatusPill tone="danger">Execution Blocked</StatusPill>
+      </div>
+
+      {/* Counters */}
+      <section className="rp-stats" aria-label="Rule pack summary">
+        {stats.map((s, i) => (
+          <div key={s.label} className="rp-stat glass-panel" style={{ animationDelay: `${i * 0.08}s` }}>
+            <span className="data-label">{s.label}</span>
+            <AnimatedNumber value={s.value} className="rp-stat-value" />
+            <span className="rp-stat-note">{s.note}</span>
+          </div>
+        ))}
+      </section>
+
+      <div className="rp-grid">
+        {/* Inventory */}
+        <section className="rp-card glass-panel" aria-labelledby="rule-packs-list-heading">
+          <div className="rp-head">
+            <div>
+              <h2 id="rule-packs-list-heading" className="rp-title">Rule Pack Inventory</h2>
+              <p className="rp-sub">Registered rule versions and workflow state</p>
             </div>
-            <div className="my-4 space-y-3 text-xs leading-relaxed text-slate-700">
-              <p>
+            <StatusPill tone="info">{rulePacks.length} packs registered</StatusPill>
+          </div>
+          <ul className="rp-list">
+            {loading ? (
+              <li className="rp-empty">Loading rule packs...</li>
+            ) : (
+              rulePacks.map((pack, index) => {
+                const isSelected = selectedPack?.id === pack.id;
+                return (
+                  <li key={pack.id} className="rp-item-wrap" style={{ animationDelay: `${0.06 + index * 0.07}s` }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPack(pack)}
+                      aria-pressed={isSelected}
+                      className={`rp-item${isSelected ? " is-selected" : ""}`}
+                    >
+                      {isSelected ? (
+                        <motion.span layoutId="rp-selected" className="rp-selected-pill" aria-hidden="true" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 36 }} />
+                      ) : null}
+                      <div className="rp-item-body">
+                        <div className="rp-item-top">
+                          <span className="rp-id">{pack.rule_pack_id}</span>
+                          <span className="rp-ver">v{pack.version}</span>
+                          <StatusPill tone={pack.workflow_state === "activated" ? "success" : pack.workflow_state === "submitted" ? "warning" : "neutral"}>
+                            {pack.workflow_state}
+                          </StatusPill>
+                        </div>
+                        <div className="rp-item-title">{pack.title}</div>
+                        <div className="rp-item-meta">Guideline reference: {pack.guideline_source_id ?? "SYNTH-SRC-014"} · Created: {formatDate(pack.created_at)}</div>
+                      </div>
+                      <ChevronRight size={15} className="rp-chev" />
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </section>
+
+        {/* Details */}
+        <div className="rp-detail-col">
+          {selectedPack ? (
+            <section className="rp-card rp-detail glass-panel">
+              <div className="rp-head">
+                <div>
+                  <span className="data-label">Selected Specification</span>
+                  <h3 className="rp-detail-title">{selectedPack.title}</h3>
+                  <div className="rp-detail-meta">
+                    <span>ID: {selectedPack.rule_pack_id}</span><span>·</span>
+                    <span>Version: {selectedPack.version}</span><span>·</span>
+                    <span>Jurisdiction: {selectedPack.jurisdiction}</span>
+                  </div>
+                </div>
+                <button type="button" className="button button-secondary !py-1.5 !text-xs" onClick={() => setShowRollbackModal(true)}>
+                  <Undo2 size={13} /> Roll back version
+                </button>
+              </div>
+
+              {/* Lifecycle rail */}
+              <div className="rp-lifecycle" aria-label={`Lifecycle: ${selectedPack.workflow_state}`}>
+                <div className="rp-rail">
+                  <motion.div
+                    className="rp-rail-fill"
+                    initial={false}
+                    animate={{ scaleX: LIFECYCLE.length > 1 ? current / (LIFECYCLE.length - 1) : 0 }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+                  />
+                  <span className="rp-signal" aria-hidden="true" />
+                </div>
+                <ol className="rp-steps">
+                  {LIFECYCLE.map((s, i) => (
+                    <li key={s} className={i < current ? "is-done" : i === current ? "is-current" : "is-todo"}>
+                      <span className="rp-node"><GitCommit size={11} /></span>
+                      <span className="rp-step-label">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="rp-blocked-mini">
+                <div className="rp-blocked-mini-head"><ShieldAlert size={15} /> Clinical Rule Execution Blocked</div>
+                <p>Clinical rule execution is strictly blocked pending qualified clinical review and formal regulatory/clinical sign-off. No clinical rule pack is authorized or activated for live patient care.</p>
+              </div>
+
+              <h4 className="rp-h4">Rule Pack Manifest &amp; Parameter Schema</h4>
+              <div className="rp-manifest">
+                <div className="rp-cell"><div className="rp-cell-title">Target Jurisdiction</div><div className="rp-cell-body">Synthetic Jurisdiction {selectedPack.jurisdiction} (Engineering evaluation only)</div></div>
+                <div className="rp-cell"><div className="rp-cell-title">Workflow Lifecycle State</div><div className="rp-cell-body capitalize">{selectedPack.workflow_state} (Not clinically approved)</div></div>
+                <div className="rp-cell"><div className="rp-cell-title">Input Schema Requirements</div><div className="rp-cell-body">Systolic (mmHg), Diastolic (mmHg), Timestamp, Site ID</div></div>
+                <div className="rp-cell"><div className="rp-cell-title">Abstention Policy</div><div className="rp-cell-body">Mandatory abstention on missing, conflicted, or stale vitals</div></div>
+              </div>
+
+              <div className="rp-gov">
+                <div className="rp-gov-title"><ShieldCheck size={14} /> Multi-Clinician Approval Lifecycle</div>
+                <p>Before any rule pack can be activated for clinical decision support, the platform requires multi-clinician adjudication, formal hazard analysis, and signed clinical safety sign-off. Candidate engineering manifests are restricted to technical testing environments.</p>
+              </div>
+
+              <div className="rp-harness">
+                <div className="rp-harness-head">
+                  <span>Engineering Unit Test Harness</span>
+                  <StatusPill tone="neutral">Software Tests Only (18 fixtures)</StatusPill>
+                </div>
+                <p>Software unit test fixtures verify technical input schema validation and parser boundaries only. These are NOT clinician-adjudicated clinical expected outputs and carry zero clinical endorsement or treatment guidance.</p>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Logic Spec Modal */}
+      <AnimatePresence>
+        {showSpecModal ? (
+          <motion.div key="spec" className="rp-overlay" role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.25 }}>
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="spec-title"
+              className="rp-dialog rp-dialog-wide glass-panel"
+              initial={reduceMotion ? false : { y: 36, rotateX: -12, scale: 0.96 }}
+              animate={{ y: 0, rotateX: 0, scale: 1 }}
+              exit={reduceMotion ? {} : { y: 24, rotateX: -8, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 240, damping: 26 }}
+            >
+              <div className="rp-dialog-head">
+                <div>
+                  <StatusPill tone="neutral">Candidate Rule Kernel Interface</StatusPill>
+                  <h3 id="spec-title" className="rp-dialog-title">Rule Pack Code Specification</h3>
+                </div>
+                <button type="button" className="rp-close" onClick={() => setShowSpecModal(false)} aria-label="Close code specification">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="rp-code-wrap">
+                <pre className="rp-code">{CODE_SPEC}</pre>
+              </div>
+              <p className="rp-dialog-note"><strong>Safety Architecture:</strong> Rule kernels operate under deterministic boundaries in application code. Live execution is blocked until formal clinical sign-off is completed. No clinical recommendations are generated.</p>
+              <div className="rp-dialog-foot">
+                <button type="button" className="button button-secondary" onClick={() => setShowSpecModal(false)}>Close specification</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      {/* Rollback Guard */}
+      <AnimatePresence>
+        {showRollbackModal ? (
+          <motion.div key="rollback" className="rp-overlay" role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.25 }}>
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rollback-title"
+              className="rp-dialog glass-panel"
+              initial={reduceMotion ? false : { y: 36, rotateX: -12, scale: 0.96 }}
+              animate={{ y: 0, rotateX: 0, scale: 1 }}
+              exit={reduceMotion ? {} : { y: 24, rotateX: -8, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 240, damping: 26 }}
+            >
+              <div className="rp-dialog-head">
+                <div className="rp-dialog-title-row">
+                  <Undo2 size={18} className="rp-caution-ico" />
+                  <h3 id="rollback-title" className="rp-dialog-title">Version Rollback Guard</h3>
+                </div>
+                <button type="button" className="rp-close" onClick={() => setShowRollbackModal(false)} aria-label="Close rollback guard">
+                  <X size={18} />
+                </button>
+              </div>
+              <p className="rp-dialog-body">
                 Rolling back a rule pack changes the active version used for future encounter evaluations. Historical evaluations retain their original versioned snapshot.
               </p>
-              <div className="rounded-lg bg-slate-50 p-3 text-[11px] text-muted">
-                Rollbacks require authorized <code className="text-ink">rule_pack_manager</code> role credentials and create an immutable audit record in the backend ledger.
+              <div className="rp-dialog-box">
+                Rollbacks require authorized <code>rule_pack_manager</code> role credentials and create an immutable audit record in the backend ledger.
               </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setShowRollbackModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={() => {
-                  alert("Rollback simulated in demo. Backend authorization required for live version state mutation.");
-                  setShowRollbackModal(false);
-                }}
-              >
-                Confirm rollback (Demo)
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
+              <div className="rp-dialog-foot rp-dialog-foot-2">
+                <button type="button" className="button button-secondary" onClick={() => setShowRollbackModal(false)}>Cancel</button>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  onClick={() => {
+                    alert("Rollback simulated in demo. Backend authorization required for live version state mutation.");
+                    setShowRollbackModal(false);
+                  }}
+                >
+                  Confirm rollback (Demo)
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <div className="rp-foot"><Activity size={12} aria-hidden="true" /> Live indicators animate for presentation. They do not reflect a running rule engine.</div>
+    </div>
   );
 }
