@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily NORTHSTAR Physical Differential Backup Timer
+Documentation=https://github.com/arslankhanwazir/clinical-intelligence-platform
+
+[Timer]
+# Run daily at 03:00 UTC (Mon-Sat)
+OnCalendar=Mon..Sat *-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=900
+
+[Install]
+WantedBy=timers.target

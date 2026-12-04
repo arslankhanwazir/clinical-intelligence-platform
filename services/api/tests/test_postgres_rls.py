@@ -1,10 +1,18 @@
+import hashlib
+import json
 import pytest
+from datetime import date
 from uuid import uuid4
 
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text, update
 
+from app.core.restore_verifier import verify_restored_database
+from app.db.audit import append_audit_event
 from app.db.models import Tenant
+from app.clinical_rules.models import RulePackVersion, RulePackWorkflowEvent
+from app.evidence.models import EvidenceSourceVersion, EvidenceSourceWorkflowEvent
+from app.evidence.repository import append_source_workflow_event
 from app.patient_context.models import (
     AllergyIntolerance,
     Condition,
@@ -138,6 +146,53 @@ def test_m5_import_batch_rows_are_isolated_by_tenant(tenant_id, other_tenant_id)
         assert visible == [tenant_id]
     finally:
         scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL restore verifier RLS integration test"
+)
+def test_restore_verifier_uses_explicit_tenant_scopes_with_restricted_role(
+    tenant_id, other_tenant_id, tmp_path
+):
+    # Seed a real synthetic audit row for each tenant using the test-only admin session.
+    admin = admin_session()
+    try:
+        for current_tenant, suffix in ((tenant_id, "one"), (other_tenant_id, "two")):
+            append_audit_event(
+                admin,
+                tenant_id=current_tenant,
+                actor_sub="northstar-restore-verifier-test",
+                action="restore_verifier_fixture",
+                resource_type="synthetic_test",
+                resource_id=suffix,
+                outcome="success",
+                correlation_id=str(uuid4()),
+            )
+        admin.commit()
+    finally:
+        admin.close()
+
+    evidence_bytes = b"%PDF-1.4 synthetic restore verifier fixture"
+    evidence_file = tmp_path / "synthetic-evidence.pdf"
+    evidence_file.write_bytes(evidence_bytes)
+    digest = hashlib.sha256(evidence_bytes).hexdigest()
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"checksums": {"synthetic-evidence.pdf": digest}}),
+        encoding="utf-8",
+    )
+
+    result = verify_restored_database(
+        engine.url.render_as_string(hide_password=False),
+        evidence_dir=tmp_path,
+        tenant_ids=[tenant_id, other_tenant_id],
+    )
+
+    assert result["status"] == "passed"
+    assert result["checks"]["database_connection"] is True
+    assert result["checks"]["tenant_records_exist"] is True
+    assert result["checks"]["tenant_isolation_enforced"] is True
+    assert result["checks"]["audit_hash_chain_valid"] is True
+    assert result["checks"]["evidence_manifest_digest_match"] is True
 
 
 def _seed_complete_m5_context(db, tenant_id: str, suffix: str):
@@ -402,3 +457,525 @@ def test_every_m5_table_hides_other_tenant_rows_and_rejects_cross_tenant_writes(
         scoped.rollback()
     finally:
         scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
+)
+def test_rule_pack_versions_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'rule_pack_versions'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 RLS integration test"
+)
+def test_rule_pack_versions_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    admin = admin_session()
+    try:
+        admin.add_all(
+            [
+                RulePackVersion(
+                    id=str(uuid4()),
+                    tenant_id=tenant_id,
+                    pack_id="synthetic.rls-pack",
+                    version="0.1.0",
+                    jurisdiction="XX",
+                    care_pathway="synthetic-test-only",
+                    state="draft",
+                    manifest_sha256="a" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-rls-test",
+                ),
+                RulePackVersion(
+                    id=str(uuid4()),
+                    tenant_id=other_tenant_id,
+                    pack_id="synthetic.rls-pack",
+                    version="0.1.0",
+                    jurisdiction="XX",
+                    care_pathway="synthetic-test-only",
+                    state="draft",
+                    manifest_sha256="b" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-rls-test",
+                ),
+            ]
+        )
+        admin.commit()
+    finally:
+        admin.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible_tenants = set(scoped.scalars(select(RulePackVersion.tenant_id)).all())
+        assert visible_tenants == {tenant_id}
+        hidden = scoped.scalar(
+            select(RulePackVersion.id).where(RulePackVersion.tenant_id == other_tenant_id)
+        )
+        assert hidden is None
+
+        scoped.add(
+            RulePackVersion(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                pack_id="synthetic.cross-tenant-attempt",
+                version="0.1.0",
+                jurisdiction="XX",
+                care_pathway="synthetic-test-only",
+                state="draft",
+                manifest_sha256="c" * 64,
+                manifest_json={"synthetic": True},
+                created_by="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_rule_pack_versions():
+    db = SessionLocal()
+    try:
+        can_update, can_delete = db.execute(
+            text(
+                "SELECT has_table_privilege(current_user, 'rule_pack_versions', 'UPDATE'), "
+                "has_table_privilege(current_user, 'rule_pack_versions', 'DELETE')"
+            )
+        ).one()
+        assert can_update is False
+        assert can_delete is False
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
+)
+def test_rule_pack_workflow_events_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'rule_pack_workflow_events'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M6 workflow RLS integration test"
+)
+def test_rule_pack_workflow_events_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    admin = admin_session()
+    pack_ids = {tenant_id: str(uuid4()), other_tenant_id: str(uuid4())}
+    try:
+        for current_tenant, pack_id in pack_ids.items():
+            admin.add(
+                RulePackVersion(
+                    id=pack_id,
+                    tenant_id=current_tenant,
+                    pack_id=f"synthetic.workflow-rls-{current_tenant[:8]}",
+                    version="0.1.0",
+                    jurisdiction="ZZ",
+                    care_pathway="synthetic-only",
+                    state="draft",
+                    manifest_sha256="e" * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-test-author",
+                )
+            )
+            admin.flush()
+            admin.add(
+                RulePackWorkflowEvent(
+                    id=str(uuid4()),
+                    tenant_id=current_tenant,
+                    rule_pack_version_id=pack_id,
+                    sequence_no=1,
+                    event_type="submitted_for_review",
+                    from_state="draft",
+                    to_state="in_review",
+                    manifest_sha256="e" * 64,
+                    previous_event_sha256="0" * 64,
+                    event_sha256="0" * 64,
+                    actor_sub="synthetic-test-reviewer",
+                )
+            )
+        admin.commit()
+    finally:
+        admin.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible_tenants = set(scoped.scalars(select(RulePackWorkflowEvent.tenant_id)).all())
+        assert visible_tenants == {tenant_id}
+        hidden = scoped.scalar(
+            select(RulePackWorkflowEvent.id).where(
+                RulePackWorkflowEvent.tenant_id == other_tenant_id
+            )
+        )
+        assert hidden is None
+
+        scoped.add(
+            RulePackWorkflowEvent(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                rule_pack_version_id=pack_ids[other_tenant_id],
+                sequence_no=2,
+                event_type="approved",
+                from_state="in_review",
+                to_state="approved",
+                manifest_sha256="e" * 64,
+                previous_event_sha256="0" * 64,
+                event_sha256="0" * 64,
+                actor_sub="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_rule_pack_workflow_events():
+    db = SessionLocal()
+    try:
+        can_select, can_insert, can_update, can_delete = db.execute(
+            text(
+                "SELECT "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'SELECT'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'INSERT'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'UPDATE'), "
+                "has_table_privilege(current_user, 'rule_pack_workflow_events', 'DELETE')"
+            )
+        ).one()
+        assert can_select is True
+        assert can_insert is True
+        assert can_update is False
+        assert can_delete is False
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
+)
+def test_evidence_tables_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        for table in (
+            "evidence_source_versions",
+            "evidence_sections",
+            "evidence_document_blobs",
+            "evidence_source_workflow_events",
+            "decision_runs",
+        ):
+            enabled, forced = db.execute(
+                text(
+                    "SELECT relrowsecurity, relforcerowsecurity "
+                    "FROM pg_class WHERE relname = :table_name"
+                ),
+                {"table_name": table},
+            ).one()
+            assert enabled is True, table
+            assert forced is True, table
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 privilege integration test"
+)
+def test_application_role_cannot_update_or_delete_evidence_tables():
+    db = SessionLocal()
+    try:
+        for table in (
+            "evidence_source_versions",
+            "evidence_sections",
+            "evidence_document_blobs",
+            "evidence_source_workflow_events",
+        ):
+            can_update, can_delete = db.execute(
+                text(
+                    f"SELECT has_table_privilege(current_user, '{table}', 'UPDATE'), "
+                    f"has_table_privilege(current_user, '{table}', 'DELETE')"
+                )
+            ).one()
+            assert can_update is False, table
+            assert can_delete is False, table
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 RLS integration test"
+)
+def test_evidence_source_versions_are_tenant_isolated_and_reject_cross_tenant_writes(
+    tenant_id, other_tenant_id
+):
+    db = admin_session()
+    try:
+        for current_tenant, suffix in ((tenant_id, "a"), (other_tenant_id, "b")):
+            db.add(
+                EvidenceSourceVersion(
+                    id=str(uuid4()),
+                    tenant_id=current_tenant,
+                    source_id=f"synthetic.source-{suffix}",
+                    version="1.0",
+                    publisher="Synthetic",
+                    title="Synthetic RLS fixture",
+                    jurisdiction="ZZ",
+                    language="en",
+                    publication_date=date(2026, 11, 29),
+                    effective_from=None,
+                    effective_to=None,
+                    review_due_date=date(2027, 1, 31),
+                    licence="Fixture only",
+                    source_locator="fixture://rls",
+                    rights_state="unreviewed",
+                    review_state="draft",
+                    document_sha256=None,
+                    manifest_sha256=suffix * 64,
+                    manifest_json={"synthetic": True},
+                    created_by="synthetic-test",
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible = scoped.scalars(select(EvidenceSourceVersion.tenant_id)).all()
+        assert set(visible) == {tenant_id}
+        hidden = scoped.scalar(
+            select(EvidenceSourceVersion.id).where(
+                EvidenceSourceVersion.tenant_id == other_tenant_id
+            )
+        )
+        assert hidden is None
+
+        scoped.add(
+            EvidenceSourceVersion(
+                id=str(uuid4()),
+                tenant_id=other_tenant_id,
+                source_id="synthetic.cross-tenant-attempt",
+                version="1.0",
+                publisher="Synthetic",
+                title="Cross-tenant attempt",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://cross-tenant",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="c" * 64,
+                manifest_json={"synthetic": True},
+                created_by="cross-tenant-attempt",
+            )
+        )
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL M7 immutability integration test"
+)
+def test_evidence_source_versions_reject_update_and_delete(tenant_id):
+    admin = admin_session()
+    row_id = str(uuid4())
+    try:
+        admin.add(
+            EvidenceSourceVersion(
+                id=row_id,
+                tenant_id=tenant_id,
+                source_id="synthetic.immutable-evidence",
+                version="1.0",
+                publisher="Synthetic",
+                title="Immutable fixture",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://immutable",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="d" * 64,
+                manifest_json={"synthetic": True},
+                created_by="synthetic-test",
+            )
+        )
+        admin.commit()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                update(EvidenceSourceVersion)
+                .where(EvidenceSourceVersion.id == row_id)
+                .values(review_state="approved")
+            )
+            admin.commit()
+        admin.rollback()
+        with pytest.raises(DBAPIError):
+            admin.execute(delete(EvidenceSourceVersion).where(EvidenceSourceVersion.id == row_id))
+            admin.commit()
+        admin.rollback()
+    finally:
+        admin.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql",
+    reason="PostgreSQL M7 workflow event immutability integration test",
+)
+def test_evidence_source_workflow_events_reject_update_and_delete(tenant_id):
+    admin = admin_session()
+    source_id = str(uuid4())
+    try:
+        admin.add(
+            EvidenceSourceVersion(
+                id=source_id,
+                tenant_id=tenant_id,
+                source_id="synthetic.workflow-immutability",
+                version="1.0",
+                publisher="Synthetic",
+                title="Workflow immutability fixture",
+                jurisdiction="ZZ",
+                language="en",
+                publication_date=date(2026, 11, 29),
+                effective_from=None,
+                effective_to=None,
+                review_due_date=date(2027, 1, 31),
+                licence="Fixture only",
+                source_locator="fixture://workflow-immutability",
+                rights_state="unreviewed",
+                review_state="draft",
+                document_sha256=None,
+                manifest_sha256="e" * 64,
+                manifest_json={"synthetic": True},
+                created_by="synthetic-test",
+            )
+        )
+        admin.commit()
+        event = append_source_workflow_event(
+            admin,
+            tenant_id=tenant_id,
+            source_version_id=source_id,
+            event_type="rights_cleared",
+            state="rights_cleared",
+            rights_state="cleared",
+            actor_sub="synthetic-rights-reviewer",
+            correlation_id="m7-workflow-immutability-test",
+            evidence_reference="SYNTHETIC-ONLY",
+            approval_sha256="f" * 64,
+        )
+        event_id = event.id
+        admin.commit()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                update(EvidenceSourceWorkflowEvent)
+                .where(EvidenceSourceWorkflowEvent.id == event_id)
+                .values(state="rights_rejected")
+            )
+            admin.commit()
+        admin.rollback()
+        with pytest.raises(DBAPIError):
+            admin.execute(
+                delete(EvidenceSourceWorkflowEvent).where(
+                    EvidenceSourceWorkflowEvent.id == event_id
+                )
+            )
+            admin.commit()
+        admin.rollback()
+    finally:
+        admin.close()
+
+
+def test_decision_runs_are_invisible_across_tenants_for_application_role(
+    tenant_id, other_tenant_id
+):
+    """M12 item 15: the application role sees only its own tenant's decision runs."""
+    from uuid import uuid4
+
+    probe = tenant_scoped_session(tenant_id)
+    dialect = probe.get_bind().dialect.name
+    probe.close()
+    if dialect != "postgresql":
+        pytest.skip("PostgreSQL row-level security integration test")
+
+    from sqlalchemy import select
+
+    from app.ai_gateway.models import DecisionRun
+    from app.evidence.models import utc_now
+
+    run_id = str(uuid4())
+    admin = admin_session()
+    try:
+        admin.add(
+            DecisionRun(
+                id=run_id,
+                tenant_id=tenant_id,
+                case_id="SYNTH-CASE-RLS",
+                actor_sub="rls-test",
+                request_id="rls-test-request",
+                outcome="abstained",
+                patient_context_snapshot_sha256="b" * 64,
+                rule_results_status="blocked",
+                evidence_refs=[],
+                prompt_version="northstar-synthetic-draft-v1.1.0",
+                verifier_version="northstar-verifier-v1.1.0",
+                verification_status="not_run",
+                verification_reasons=[],
+                reason_codes=["rls_fixture"],
+                draft_sha256="c" * 64,
+                created_at=utc_now(),
+            )
+        )
+        admin.commit()
+    finally:
+        admin.close()
+
+    own = tenant_scoped_session(tenant_id)
+    other = tenant_scoped_session(other_tenant_id)
+    try:
+        assert own.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == [run_id]
+        assert other.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == []
+    finally:
+        own.close()
+        other.close()

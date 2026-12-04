@@ -2,13 +2,14 @@ name: NORTHSTAR API CI
 
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+    branches: [main, "feature/**"]
     paths:
       - "services/api/**"
       - ".github/workflows/api-ci.yml"
       - ".env.example"
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "services/api/**"
       - ".github/workflows/api-ci.yml"
@@ -47,6 +48,7 @@ jobs:
       PYTHONPATH: services/api
       APP_ENV: test
       DATABASE_URL: sqlite:///./northstar_ci.sqlite3
+      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
 
     steps:
       - uses: actions/checkout@v6
@@ -86,6 +88,7 @@ jobs:
       PYTHONPATH: services/api
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://northstar_app:northstar_app_test@127.0.0.1:5432/northstar
+      API_RATE_LIMIT_REQUESTS_PER_MINUTE: "10000"
       NORTHSTAR_TEST_ADMIN_DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/northstar
 
     steps:
@@ -114,12 +117,14 @@ jobs:
             NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
           GRANT CONNECT ON DATABASE northstar TO northstar_app;
           GRANT USAGE ON SCHEMA public TO northstar_app;
-          GRANT SELECT ON tenants, sites, user_memberships TO northstar_app;
+          GRANT SELECT ON tenants, sites, user_memberships, alembic_version TO northstar_app;
           GRANT SELECT, INSERT ON audit_events TO northstar_app;
           GRANT SELECT, INSERT, UPDATE, DELETE ON api_rate_limit_buckets TO northstar_app;
           GRANT SELECT, INSERT, UPDATE ON import_batches, patients, encounters, observations, medications, medication_statements, allergy_intolerances, conditions, patient_access_grants, data_quality_flags TO northstar_app;
           GRANT SELECT, INSERT ON source_records TO northstar_app;
           GRANT SELECT, INSERT, UPDATE ON source_freshness_policies TO northstar_app;
+          GRANT SELECT, INSERT ON rule_pack_versions, rule_pack_workflow_events TO northstar_app;
+          GRANT SELECT, INSERT ON evidence_source_versions, evidence_sections, evidence_document_blobs, evidence_source_workflow_events TO northstar_app;
           SQL
 
       - name: Run PostgreSQL RLS and API security tests as restricted role

@@ -3,6 +3,7 @@ def test_liveness_is_public(client):
     assert response.status_code == 200
     assert response.json() == {"status": "alive"}
     assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cross-origin-resource-policy"] == "same-origin"
     assert "x-request-id" in response.headers
 
 

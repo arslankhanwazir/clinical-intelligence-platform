@@ -56,3 +56,12 @@ The audit trigger blocks update/delete. The service serializes audit-chain appen
 set PYTHONPATH=services\api
 .venv\Scripts\python.exe -m pytest services\api\tests -q
 ```
+
+## Milestone 11 Operational Readiness Extensions
+
+- **Zero-PHI Logging:** Technical allowlist JSON formatter (`app.core.logging.ZeroPHIJsonFormatter`) suppressing all patient, clinical narrative, prompt, token, and raw SQL data.
+- **Prometheus Metrics:** Low-cardinality route template metrics on loopback `/metrics` (`app.core.metrics`), sanitized against dynamic patient/entity identifiers.
+- **Controlled FHIR R4 Adapter:** Read-only ingestion adapter (`app.integrations.fhir.FhirReadOnlyAdapter`) with strict base URL allowlisting, HTTPS enforcement, 15-second timeouts, 2 MB size limits, and zero EHR write-back.
+- **Audit Ledger Verification:** Cryptographic SHA-256 chain verifier CLI (`scripts/verify_audit_chain.py`) operating strictly within tenant RLS boundaries.
+- **Automated Restore Verifier:** Post-restore disaster recovery validation runner (`app.core.restore_verifier`) verifying schema, foreign keys, tenant boundaries, audit continuity, and evidence digests.
+- **Release & Rollback Runner:** Atomic deployment and rollback runner (`app.core.release_manager`) enforcing pre-migration backup checks and health verification before activating releases.

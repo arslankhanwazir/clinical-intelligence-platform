@@ -1,0 +1,45 @@
+[Unit]
+Description=NORTHSTAR Clinical Intelligence API Service
+Documentation=https://github.com/arslankhanwazir/clinical-intelligence-platform
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=northstar-api
+Group=northstar-api
+WorkingDirectory=/opt/northstar/current/services/api
+EnvironmentFile=/etc/northstar/api.env
+ExecStart=/opt/northstar/current/services/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+# Process sandboxing & least-privilege isolation
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryDenyWriteExecute=no
+
+# Explicit writable state & log directories
+ReadWritePaths=/var/lib/northstar/evidence /var/log/northstar/api
+StateDirectory=northstar/evidence
+LogsDirectory=northstar/api
+RuntimeDirectory=northstar
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+[Install]
+WantedBy=multi-user.target
