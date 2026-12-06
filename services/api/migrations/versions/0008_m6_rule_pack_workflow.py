@@ -132,10 +132,16 @@ def downgrade() -> None:
             "DROP TRIGGER IF EXISTS rule_pack_workflow_events_no_update_delete "
             "ON rule_pack_workflow_events"
         )
-        op.execute("DROP FUNCTION IF EXISTS northstar_prevent_rule_pack_workflow_event_mutation()")
+        op.execute(
+            "DROP FUNCTION IF EXISTS northstar_prevent_rule_pack_workflow_event_mutation()"
+        )
         op.execute("DROP POLICY IF EXISTS tenant_isolation ON rule_pack_workflow_events")
-        op.execute("ALTER TABLE rule_pack_workflow_events NO FORCE ROW LEVEL SECURITY")
-        op.execute("ALTER TABLE rule_pack_workflow_events DISABLE ROW LEVEL SECURITY")
+        op.execute(
+            "ALTER TABLE rule_pack_workflow_events NO FORCE ROW LEVEL SECURITY"
+        )
+        op.execute(
+            "ALTER TABLE rule_pack_workflow_events DISABLE ROW LEVEL SECURITY"
+        )
     elif bind.dialect.name == "sqlite":
         op.execute("DROP TRIGGER IF EXISTS rule_pack_workflow_events_no_update")
         op.execute("DROP TRIGGER IF EXISTS rule_pack_workflow_events_no_delete")

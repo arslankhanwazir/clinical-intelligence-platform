@@ -42,9 +42,7 @@ def upgrade() -> None:
         sa.Column("reviewed_at", sa.Date(), nullable=True),
         sa.Column("review_reference", sa.String(500), nullable=True),
         sa.Column("document_sha256", sa.String(64), nullable=True),
-        sa.Column(
-            "synthetic_fixture_only", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
+        sa.Column("synthetic_fixture_only", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("manifest_sha256", sa.String(64), nullable=False),
         sa.Column("manifest_json", sa.JSON(), nullable=False),
         sa.Column("created_by", sa.String(255), nullable=False),
@@ -54,7 +52,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.func.now(),
         ),
-        sa.UniqueConstraint("tenant_id", "id", name="uq_evidence_source_versions_tenant_id"),
+        sa.UniqueConstraint(
+            "tenant_id", "id", name="uq_evidence_source_versions_tenant_id"
+        ),
         sa.UniqueConstraint(
             "tenant_id",
             "source_id",
