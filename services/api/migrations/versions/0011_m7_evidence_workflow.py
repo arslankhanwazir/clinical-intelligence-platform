@@ -42,9 +42,7 @@ def upgrade() -> None:
             name="fk_evidence_source_workflow_tenant_source_version",
         ),
         sa.UniqueConstraint(
-            "tenant_id",
-            "source_version_id",
-            "sequence_no",
+            "tenant_id", "source_version_id", "sequence_no",
             name="uq_evidence_source_workflow_sequence",
         ),
         sa.CheckConstraint(
@@ -113,9 +111,15 @@ def downgrade() -> None:
             "DROP TRIGGER IF EXISTS evidence_source_workflow_events_no_update_delete "
             "ON evidence_source_workflow_events"
         )
-        op.execute("DROP POLICY IF EXISTS tenant_isolation ON evidence_source_workflow_events")
-        op.execute("ALTER TABLE evidence_source_workflow_events NO FORCE ROW LEVEL SECURITY")
-        op.execute("ALTER TABLE evidence_source_workflow_events DISABLE ROW LEVEL SECURITY")
+        op.execute(
+            "DROP POLICY IF EXISTS tenant_isolation ON evidence_source_workflow_events"
+        )
+        op.execute(
+            "ALTER TABLE evidence_source_workflow_events NO FORCE ROW LEVEL SECURITY"
+        )
+        op.execute(
+            "ALTER TABLE evidence_source_workflow_events DISABLE ROW LEVEL SECURITY"
+        )
         op.execute("DROP INDEX IF EXISTS ix_evidence_sections_text_search")
     elif bind.dialect.name == "sqlite":
         op.execute("DROP TRIGGER IF EXISTS evidence_source_workflow_events_no_update")

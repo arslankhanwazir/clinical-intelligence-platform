@@ -33,9 +33,7 @@ def upgrade() -> None:
         sa.Column("manifest_sha256", sa.String(64), nullable=False),
         sa.Column("manifest_json", sa.JSON(), nullable=False),
         sa.Column("created_by", sa.String(255), nullable=False),
-        sa.Column(
-            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint("tenant_id", "id", name="uq_rule_pack_versions_tenant_id"),
         sa.UniqueConstraint(
             "tenant_id",
@@ -104,9 +102,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     bind = op.get_bind()
     if bind.dialect.name == "postgresql":
-        op.execute(
-            "DROP TRIGGER IF EXISTS rule_pack_versions_no_update_delete ON rule_pack_versions"
-        )
+        op.execute("DROP TRIGGER IF EXISTS rule_pack_versions_no_update_delete ON rule_pack_versions")
         op.execute("DROP FUNCTION IF EXISTS northstar_prevent_rule_pack_version_mutation()")
         op.execute("DROP POLICY IF EXISTS tenant_isolation ON rule_pack_versions")
         op.execute("ALTER TABLE rule_pack_versions NO FORCE ROW LEVEL SECURITY")
