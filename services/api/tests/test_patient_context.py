@@ -983,7 +983,7 @@ def test_failed_import_is_audited_without_payload_content(client, tenant_id):
 
     app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
     invalid = _envelope()
-    invalid["resources"] = [invalid["resources"][0]]
+    invalid["schema_version"] = "9.9"  # unsupported schema makes the whole import fail
     response = client.post(
         "/api/v1/patient-context/imports/json",
         headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "failed-import-audit"},
@@ -1741,3 +1741,72 @@ def test_same_external_patient_id_in_different_sources_is_not_auto_merged(client
         assert len({patient.id for patient in patients}) == 2
     finally:
         db.close()
+
+
+def test_observation_for_unimported_patient_is_quarantined_and_flagged(client, tenant_id):
+    """M12 item 2: an unmatched patient reference is flagged and kept out of the patient context."""
+    from sqlalchemy import select
+
+    from app.patient_context.models import DataQualityFlag, Observation
+
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    envelope = _envelope()
+    envelope["resources"] = [
+        {
+            "resource_type": "Observation",
+            "source_record_id": "obs-unmatched",
+            "payload": {
+                "resourceType": "Observation",
+                "id": "obs-unmatched",
+                "subject": {"reference": "Patient/p-not-imported"},
+                "code": {"coding": [{"system": "urn:test", "code": "bp"}]},
+                "valueQuantity": {"value": 130, "unit": "mmHg"},
+                "effectiveDateTime": "2026-01-02",
+            },
+        }
+    ]
+    response = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "batch-unmatched-001"},
+        json=envelope,
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["accepted_count"] == 0
+    assert result["rejected_count"] == 1
+
+    db = admin_session()
+    try:
+        stored = db.scalars(
+            select(Observation).where(
+                Observation.tenant_id == tenant_id, Observation.source_record_id == "obs-unmatched"
+            )
+        ).all()
+        assert stored == []
+        flags = db.scalars(
+            select(DataQualityFlag).where(
+                DataQualityFlag.tenant_id == tenant_id,
+                DataQualityFlag.flag_code == "unmatched_patient",
+            )
+        ).all()
+        assert len(flags) == 1
+        assert flags[0].patient_id is None
+        assert "p-not-imported" in flags[0].reason
+    finally:
+        db.close()
+        app.dependency_overrides.pop(get_current_principal, None)

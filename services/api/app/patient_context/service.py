@@ -372,6 +372,29 @@ def _patient_source_id(item: ImportResource) -> str:
     )
 
 
+def _find_patient_id(
+    db: Session, tenant_id: str, source_system: str, source_id: str, site_id: str | None
+) -> str | None:
+    """Like _extract_patient_id, but returns None when the patient is not imported (quarantine path).
+
+    A patient that exists in a different site scope still fails closed (HTTP 422).
+    """
+    row = db.scalar(
+        select(Patient).where(
+            Patient.tenant_id == tenant_id,
+            Patient.source_system == source_system,
+            Patient.source_patient_id == source_id,
+        )
+    )
+    if row is None:
+        return None
+    if row.site_id != site_id:
+        raise HTTPException(
+            status_code=422, detail="Referenced Patient belongs to a different site scope"
+        )
+    return row.id
+
+
 def _extract_patient_id(
     db: Session, tenant_id: str, source_system: str, source_id: str, site_id: str | None
 ) -> str:
@@ -711,6 +734,7 @@ def import_envelope(
     )
     source_ids: dict[str, str] = {}
     accepted = 0
+    quarantined = 0
     duplicates = 0
     for item in ordered:
         raw = {key: value for key, value in item.payload.items() if key != "_unmapped_columns"}
@@ -865,9 +889,31 @@ def import_envelope(
                     setattr(existing_medication, key, value)
         else:
             patient_source_id = _patient_source_id(item)
-            patient_id = _extract_patient_id(
+            matched_patient_id = _find_patient_id(
                 db, tenant_id, envelope.source_system, patient_source_id, site_id
             )
+            if matched_patient_id is None:
+                # M12 item 2: keep the raw record for audit, do not project it, flag it explicitly.
+                db.add(
+                    DataQualityFlag(
+                        id=str(uuid4()),
+                        tenant_id=tenant_id,
+                        patient_id=None,
+                        source_record_id=source_record_id,
+                        resource_type=item.resource_type,
+                        flag_code="unmatched_patient",
+                        field_path=None,
+                        reason=(
+                            f"Referenced Patient {patient_source_id} is not imported for this source; "
+                            "the resource is quarantined and was not added to the patient context"
+                        ),
+                        source_refs=[source_id],
+                        policy_version=envelope.transform_version,
+                    )
+                )
+                quarantined += 1
+                continue
+            patient_id = matched_patient_id
             quality_patient_id = patient_id
             encounter_id = None
             encounter_reference = raw.get("encounter") or raw.get("context")
@@ -1125,6 +1171,7 @@ def import_envelope(
         resource_id=batch_id,
         outcome="success",
         correlation_id=correlation_id,
+        metadata={"quarantined_count": quarantined},
     )
     db.commit()
     return {
@@ -1132,7 +1179,7 @@ def import_envelope(
         "status": "completed",
         "accepted_count": accepted,
         "duplicate_count": duplicates,
-        "rejected_count": 0,
+        "rejected_count": quarantined,
         "replayed": False,
     }
 
