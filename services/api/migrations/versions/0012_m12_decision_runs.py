@@ -39,7 +39,9 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("tenant_id", "id", name="uq_decision_runs_tenant_id"),
     )
-    op.create_index("ix_decision_runs_tenant_created", "decision_runs", ["tenant_id", "created_at"])
+    op.create_index(
+        "ix_decision_runs_tenant_created", "decision_runs", ["tenant_id", "created_at"]
+    )
 
     bind = op.get_bind()
     if bind.dialect.name == "postgresql":

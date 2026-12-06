@@ -3,7 +3,6 @@
 Revision ID: 0001_secure_foundation
 Revises:
 """
-
 from alembic import op
 import sqlalchemy as sa
 
@@ -19,48 +18,27 @@ def upgrade() -> None:
         sa.Column("id", sa.String(length=36), primary_key=True),
         sa.Column("name", sa.String(length=200), nullable=False),
         sa.Column("status", sa.String(length=30), nullable=False, server_default="active"),
-        sa.Column(
-            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_table(
         "sites",
         sa.Column("id", sa.String(length=36), primary_key=True),
-        sa.Column(
-            "tenant_id",
-            sa.String(length=36),
-            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
-            nullable=False,
-        ),
+        sa.Column("tenant_id", sa.String(length=36), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("name", sa.String(length=200), nullable=False),
         sa.Column("status", sa.String(length=30), nullable=False, server_default="active"),
-        sa.Column(
-            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index("ix_sites_tenant_id", "sites", ["tenant_id"])
 
     op.create_table(
         "user_memberships",
         sa.Column("id", sa.String(length=36), primary_key=True),
-        sa.Column(
-            "tenant_id",
-            sa.String(length=36),
-            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
-            nullable=False,
-        ),
-        sa.Column(
-            "site_id",
-            sa.String(length=36),
-            sa.ForeignKey("sites.id", ondelete="CASCADE"),
-            nullable=True,
-        ),
+        sa.Column("tenant_id", sa.String(length=36), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("site_id", sa.String(length=36), sa.ForeignKey("sites.id", ondelete="CASCADE"), nullable=True),
         sa.Column("subject", sa.String(length=255), nullable=False),
         sa.Column("role", sa.String(length=60), nullable=False),
         sa.Column("status", sa.String(length=30), nullable=False, server_default="active"),
-        sa.Column(
-            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index("ix_memberships_tenant_subject", "user_memberships", ["tenant_id", "subject"])
     op.create_index("ix_memberships_site_id", "user_memberships", ["site_id"])
@@ -68,12 +46,7 @@ def upgrade() -> None:
     op.create_table(
         "audit_events",
         sa.Column("id", sa.String(length=36), primary_key=True),
-        sa.Column(
-            "tenant_id",
-            sa.String(length=36),
-            sa.ForeignKey("tenants.id", ondelete="RESTRICT"),
-            nullable=False,
-        ),
+        sa.Column("tenant_id", sa.String(length=36), sa.ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False),
         sa.Column("actor_sub", sa.String(length=255), nullable=False),
         sa.Column("action", sa.String(length=120), nullable=False),
         sa.Column("resource_type", sa.String(length=80), nullable=False),
@@ -86,9 +59,7 @@ def upgrade() -> None:
         sa.Column("metadata_json", sa.JSON(), nullable=False),
     )
     op.create_index("ix_audit_tenant_time", "audit_events", ["tenant_id", "occurred_at"])
-    op.create_index(
-        "ix_audit_actor_time", "audit_events", ["tenant_id", "actor_sub", "occurred_at"]
-    )
+    op.create_index("ix_audit_actor_time", "audit_events", ["tenant_id", "actor_sub", "occurred_at"])
 
     bind = op.get_bind()
     if bind.dialect.name == "sqlite":
