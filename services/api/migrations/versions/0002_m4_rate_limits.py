@@ -3,6 +3,7 @@
 Revision ID: 0002_m4_rate_limits
 Revises: 0001_secure_foundation
 """
+
 from alembic import op
 import sqlalchemy as sa
 
