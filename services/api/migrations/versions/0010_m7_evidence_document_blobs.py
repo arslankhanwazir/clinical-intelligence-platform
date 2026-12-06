@@ -93,15 +93,9 @@ def downgrade() -> None:
             "DROP TRIGGER IF EXISTS evidence_document_blobs_no_update_delete "
             "ON evidence_document_blobs"
         )
-        op.execute(
-            "DROP POLICY IF EXISTS tenant_isolation ON evidence_document_blobs"
-        )
-        op.execute(
-            "ALTER TABLE evidence_document_blobs NO FORCE ROW LEVEL SECURITY"
-        )
-        op.execute(
-            "ALTER TABLE evidence_document_blobs DISABLE ROW LEVEL SECURITY"
-        )
+        op.execute("DROP POLICY IF EXISTS tenant_isolation ON evidence_document_blobs")
+        op.execute("ALTER TABLE evidence_document_blobs NO FORCE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE evidence_document_blobs DISABLE ROW LEVEL SECURITY")
     elif bind.dialect.name == "sqlite":
         op.execute("DROP TRIGGER IF EXISTS evidence_document_blobs_no_update")
         op.execute("DROP TRIGGER IF EXISTS evidence_document_blobs_no_delete")
