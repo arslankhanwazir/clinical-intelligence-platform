@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { EncounterWorkspace } from "@/components/encounter-workspace";
+import { EncounterSession } from "@/components/encounter-session";
 import { demoEncounters } from "@/lib/demo-data";
 
 export default async function EncounterDetailPage({
@@ -9,5 +9,5 @@ export default async function EncounterDetailPage({
 }) {
   const { encounterId } = await params;
   if (!demoEncounters.some((item) => item.id === encounterId)) notFound();
-  return <EncounterWorkspace encounterId={encounterId} />;
+  return <EncounterSession encounterId={encounterId} />;
 }

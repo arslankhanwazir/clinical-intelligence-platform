@@ -64,7 +64,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
       setLoadingDraft(true);
       setDraftError(null);
       try {
-        const response = await createAiDraft(undefined, { case_id: "SYNTH-CASE-001" });
+        const response = await createAiDraft(auth, { case_id: "SYNTH-CASE-001" });
         if (mounted) {
           setAiDraft(response);
           if (response.summary) setCustomDraftText(response.summary);
@@ -79,7 +79,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
     return () => {
       mounted = false;
     };
-  }, [encounterId]);
+  }, [encounterId, auth]);
 
   // Live review is possible only with a signed-in session and a stored draft run (decision_run_id).
   const liveRunId = auth && aiDraft?.decision_run_id ? aiDraft.decision_run_id : null;

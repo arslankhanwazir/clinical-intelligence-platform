@@ -1,5 +1,6 @@
 "use client";
 
+import { SessionControl } from "@/components/session-control";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
@@ -157,6 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <span className="hidden rounded-md border border-[#d8e6ff] bg-[#f0f5ff] px-2 py-1 text-[9px] font-extrabold tracking-wider text-[#315fc6] sm:inline-flex">SYNTHETIC DEMO</span>
+            <SessionControl />
             <button className="button button-quiet !px-2" aria-label="Notifications are disabled in demo"><Bell size={17} /><span className="hide-small text-[11px]">Notifications</span></button>
             <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
               <div className="avatar !h-8 !w-8 !rounded-full">DC</div>
