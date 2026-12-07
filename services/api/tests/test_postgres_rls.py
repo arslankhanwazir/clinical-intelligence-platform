@@ -695,6 +695,7 @@ def test_evidence_tables_have_forced_row_level_security():
             "evidence_document_blobs",
             "evidence_source_workflow_events",
             "decision_runs",
+            "ai_draft_reviews",
         ):
             enabled, forced = db.execute(
                 text(
@@ -976,6 +977,79 @@ def test_decision_runs_are_invisible_across_tenants_for_application_role(
     try:
         assert own.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == [run_id]
         assert other.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == []
+    finally:
+        own.close()
+        other.close()
+
+
+def test_ai_draft_reviews_are_invisible_across_tenants_for_application_role(
+    tenant_id, other_tenant_id
+):
+    """M12 item 20: a clinician review is visible only to the tenant that recorded it."""
+    from uuid import uuid4
+
+    from sqlalchemy import select
+
+    from app.ai_gateway.models import DecisionRun
+    from app.ai_gateway.review import DraftReview
+    from app.evidence.models import utc_now
+
+    probe = tenant_scoped_session(tenant_id)
+    dialect = probe.get_bind().dialect.name
+    probe.close()
+    if dialect != "postgresql":
+        pytest.skip("PostgreSQL row-level security integration test")
+
+    run_id = str(uuid4())
+    review_id = str(uuid4())
+    admin = admin_session()
+    try:
+        admin.add(
+            DecisionRun(
+                id=run_id,
+                tenant_id=tenant_id,
+                case_id="SYNTH-CASE-RLS-REVIEW",
+                actor_sub="rls-test",
+                request_id="rls-review-request",
+                outcome="draft",
+                patient_context_snapshot_sha256="d" * 64,
+                rule_results_status="pass",
+                evidence_refs=[],
+                prompt_version="northstar-synthetic-draft-v1.1.0",
+                verifier_version="northstar-verifier-v1.1.0",
+                verification_status="passed",
+                verification_reasons=[],
+                reason_codes=[],
+                draft_sha256="e" * 64,
+                created_at=utc_now(),
+            )
+        )
+        admin.flush()
+        admin.add(
+            DraftReview(
+                id=review_id,
+                tenant_id=tenant_id,
+                run_id=run_id,
+                reviewer_sub="rls-test",
+                request_id="rls-review-request",
+                decision="accepted",
+                rationale="RLS fixture",
+                reviewed_draft_sha256="e" * 64,
+                edited_text_sha256=None,
+                created_at=utc_now(),
+            )
+        )
+        admin.commit()
+    finally:
+        admin.close()
+
+    own = tenant_scoped_session(tenant_id)
+    other = tenant_scoped_session(other_tenant_id)
+    try:
+        assert own.scalars(select(DraftReview.id).where(DraftReview.id == review_id)).all() == [
+            review_id
+        ]
+        assert other.scalars(select(DraftReview.id).where(DraftReview.id == review_id)).all() == []
     finally:
         own.close()
         other.close()
