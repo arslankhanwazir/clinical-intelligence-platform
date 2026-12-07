@@ -23,13 +23,22 @@ import {
   ObservationRecord
 } from "@/lib/demo-data";
 import { formatDate, initials } from "@/lib/utils";
+import { submitDraftReview, type AuthContext, type DraftReviewRecord } from "@/lib/api-client";
 
-export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
+async function sha256Hex(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function EncounterWorkspace({ encounterId, auth }: { encounterId: string; auth?: AuthContext }) {
   // Resolve the selected encounter and corresponding patient
   const encounter = demoEncounters.find((item) => item.id === encounterId) ?? demoEncounters[0];
   const patient = demoPatients.find((p) => p.id === encounter.patientId) ?? demoPatients[0];
 
-  const [reviewState, setReviewState] = useState<"Pending" | "Accepted in demo" | "Rejected in demo" | "Edited in demo">("Pending");
+  const [reviewState, setReviewState] = useState<"Pending" | "Accepted in demo" | "Rejected in demo" | "Edited in demo" | "Recorded: accepted" | "Recorded: rejected" | "Recorded: edited">("Pending");
+  const [reviewRecord, setReviewRecord] = useState<DraftReviewRecord | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewerNote, setReviewerNote] = useState("");
   const [activeModalCitation, setActiveModalCitation] = useState<EvidenceCitation | null>(null);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
@@ -72,7 +81,39 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
     };
   }, [encounterId]);
 
+  // Live review is possible only with a signed-in session and a stored draft run (decision_run_id).
+  const liveRunId = auth && aiDraft?.decision_run_id ? aiDraft.decision_run_id : null;
+
+  const recordLive = async (decision: "accepted" | "rejected" | "edited", editedText?: string) => {
+    if (!auth || !liveRunId) return;
+    const note = reviewerNote.trim();
+    if (note.length < 3) {
+      setReviewError("Enter a review note of at least 3 characters before recording the decision.");
+      return;
+    }
+    setReviewError(null);
+    try {
+      const record = await submitDraftReview(auth, liveRunId, {
+        decision,
+        rationale: note,
+        edited_text_sha256: decision === "edited" && editedText !== undefined ? await sha256Hex(editedText) : null
+      });
+      setReviewRecord(record);
+      setReviewState(decision === "accepted" ? "Recorded: accepted" : decision === "rejected" ? "Recorded: rejected" : "Recorded: edited");
+      setAuditLog((prev) => [
+        { time: new Date().toLocaleTimeString(), actor: record.reviewer_sub, action: `Clinician ${decision} the draft`, outcome: `Recorded on audit ledger (review ${record.id.slice(0, 8)})` },
+        ...prev
+      ]);
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
+    }
+  };
+
   const handleReviewAction = (action: "Accept" | "Reject" | "Edit") => {
+    if (liveRunId && action !== "Edit") {
+      void recordLive(action === "Accept" ? "accepted" : "rejected");
+      return;
+    }
     const time = new Date().toLocaleTimeString();
     if (action === "Accept") {
       setReviewState("Accepted in demo");
@@ -92,6 +133,11 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
   };
 
   const handleSaveEdit = () => {
+    if (liveRunId) {
+      setIsEditingDraft(false);
+      void recordLive("edited", customDraftText);
+      return;
+    }
     setIsEditingDraft(false);
     setReviewState("Edited in demo");
     const time = new Date().toLocaleTimeString();
@@ -457,6 +503,8 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                     tone={
                       reviewState === "Pending"
                         ? "warning"
+                        : reviewState.startsWith("Recorded")
+                        ? "success"
                         : reviewState === "Accepted in demo"
                         ? "success"
                         : reviewState === "Edited in demo"
@@ -487,14 +535,23 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                     type="button"
                     onClick={() => handleReviewAction("Accept")}
                   >
-                    <CheckCircle2 size={14} /> Accept & Attest (Demo)
+                    <CheckCircle2 size={14} /> {liveRunId ? "Accept & Attest" : "Accept & Attest (Demo)"}
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
-                <strong>Simulated demo interaction:</strong> Review actions update local browser demonstration state only. No backend attestation, cryptographic signature, or audit event is persisted. Automated chart sign-off and EHR write-back are strictly prohibited.
-              </div>
+              {reviewError ? (
+                <div role="alert" className="rounded-lg bg-red-50 p-2.5 text-[11px] text-red-800">{reviewError}</div>
+              ) : null}
+              {liveRunId ? (
+                <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
+                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}. Automated chart sign-off and EHR write-back are strictly prohibited.
+                </div>
+              ) : (
+                <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
+                  <strong>Simulated demo interaction:</strong> Review actions update local browser demonstration state only. No backend attestation, cryptographic signature, or audit event is persisted. Automated chart sign-off and EHR write-back are strictly prohibited.
+                </div>
+              )}
             </div>
           </div>
         </section>
