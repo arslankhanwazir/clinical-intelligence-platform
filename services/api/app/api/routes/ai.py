@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import text
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select, text
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -27,6 +30,8 @@ from app.core.authorization import require_roles
 from app.core.config import Settings, get_settings
 from app.core.identity import Principal
 from app.core.tenant import TenantContext, get_tenant_context
+from app.ai_gateway.decision_run import record_decision_run
+from app.ai_gateway.review import DraftReview, ReviewError, record_draft_review
 from app.db.audit import append_audit_event
 from app.db.dependencies import get_tenant_db_session
 
@@ -50,7 +55,8 @@ def _record_draft_audit(
     verification_status: str = "not_run",
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
-) -> None:
+    response: SyntheticDraftResponse,
+) -> SyntheticDraftResponse:
     # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
     # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
     if db.get_bind().dialect.name == "postgresql":
@@ -58,6 +64,14 @@ def _record_draft_audit(
             text("SELECT set_config('app.tenant_id', :tenant_id, true)"),
             {"tenant_id": tenant.tenant_id},
         )
+    # M12 item 15: one linked decision-run row, written in this transaction before its audit event.
+    run = record_decision_run(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        request_id=request.state.request_id,
+        response=response,
+    )
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
@@ -78,9 +92,15 @@ def _record_draft_audit(
             "elapsed_ms": elapsed_ms,
             "verification_status": verification_status,
             "reason_codes": list(reason_codes),
+            "decision_run_id": run.id,
+            "patient_context_snapshot_sha256": response.patient_context_snapshot_sha256,
+            "rule_pack_sha256": response.m6_rule_evaluation.pack_sha256,
+            "draft_sha256": run.draft_sha256,
+            "verifier_version": run.verifier_version,
         },
     )
     db.commit()
+    return response.model_copy(update={"decision_run_id": run.id})
 
 
 @router.get("/status")
@@ -157,7 +177,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -168,6 +188,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -197,7 +218,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -208,6 +229,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -219,7 +241,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -230,6 +252,7 @@ async def create_synthetic_ai_draft(
             verification_status="not_run",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -250,7 +273,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -260,6 +283,7 @@ async def create_synthetic_ai_draft(
             evidence_count=len(citations),
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
     except (ModelProviderError, ValueError):
@@ -270,7 +294,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -280,6 +304,7 @@ async def create_synthetic_ai_draft(
             evidence_count=len(citations),
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -296,7 +321,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -308,6 +333,7 @@ async def create_synthetic_ai_draft(
             verification_status="rejected",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -324,7 +350,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -336,6 +362,7 @@ async def create_synthetic_ai_draft(
             verification_status="rejected",
             reason_codes=response.reason_codes,
             settings=settings,
+            response=response,
         )
         return response
 
@@ -348,7 +375,7 @@ async def create_synthetic_ai_draft(
         rule_evaluation=trace,
         patient_context_snapshot_sha256=snapshot_hash,
     )
-    _record_draft_audit(
+    response = _record_draft_audit(
         db=db,
         request=request,
         tenant=tenant,
@@ -360,5 +387,109 @@ async def create_synthetic_ai_draft(
         verification_status="passed",
         reason_codes=response.reason_codes,
         settings=settings,
+        response=response,
     )
     return response
+
+
+class DraftReviewRequest(BaseModel):
+    """A clinician's decision on one generated draft. Free text is limited and stored only as a hash."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+    decision: Literal["accepted", "rejected", "edited"]
+    rationale: str = Field(min_length=3, max_length=2000)
+    edited_text_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class DraftReviewRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    run_id: str
+    decision: Literal["accepted", "rejected", "edited"]
+    rationale: str
+    reviewed_draft_sha256: str
+    edited_text_sha256: str | None
+    reviewer_sub: str
+    created_at: str
+
+
+def _review_record(review: DraftReview) -> DraftReviewRecord:
+    return DraftReviewRecord(
+        id=review.id,
+        run_id=review.run_id,
+        decision=review.decision,  # type: ignore[arg-type]
+        rationale=review.rationale,
+        reviewed_draft_sha256=review.reviewed_draft_sha256,
+        edited_text_sha256=review.edited_text_sha256,
+        reviewer_sub=review.reviewer_sub,
+        created_at=review.created_at.isoformat(),
+    )
+
+
+@router.post(
+    "/drafts/{run_id}/reviews",
+    response_model=DraftReviewRecord,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_draft_review(
+    run_id: str,
+    body: DraftReviewRequest,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+) -> DraftReviewRecord:
+    """Record a clinician's accept, reject or edit decision on one draft run (M12 item 20)."""
+    try:
+        review = record_draft_review(
+            db,
+            tenant_id=tenant.tenant_id,
+            reviewer_sub=principal.subject,
+            request_id=request.state.request_id,
+            run_id=run_id,
+            decision=body.decision,
+            rationale=body.rationale,
+            edited_text_sha256=body.edited_text_sha256,
+        )
+    except ReviewError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="ai.draft.reviewed",
+        resource_type="ai_draft_review",
+        resource_id=run_id,
+        outcome=review.decision,
+        correlation_id=request.state.request_id,
+        metadata={
+            "review_id": review.id,
+            "decision": review.decision,
+            "reviewed_draft_sha256": review.reviewed_draft_sha256,
+            "edited_text_sha256": review.edited_text_sha256,
+        },
+    )
+    db.commit()
+    return _review_record(review)
+
+
+@router.get("/drafts/{run_id}/review", response_model=DraftReviewRecord)
+def get_draft_review(
+    run_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+) -> DraftReviewRecord:
+    review = db.scalars(
+        select(DraftReview).where(
+            DraftReview.tenant_id == tenant.tenant_id, DraftReview.run_id == run_id
+        )
+    ).one_or_none()
+    if review is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No clinician review recorded"
+        )
+    return _review_record(review)
