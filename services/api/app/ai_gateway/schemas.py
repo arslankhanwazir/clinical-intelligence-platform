@@ -188,6 +188,7 @@ class SyntheticDraftResponse(SyntheticContract):
     case_id: str
     jurisdiction: Literal["ZZ"]
     summary: str | None = None
+    decision_run_id: str | None = None
     claims: tuple[VerifiedClaim, ...] = ()
     missing_fields: tuple[SyntheticMissingField, ...] = ()
     clinician_questions: tuple[DraftQuestion, ...] = ()

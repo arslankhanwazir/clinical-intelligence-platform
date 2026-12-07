@@ -90,6 +90,7 @@ def test_abstained_draft_writes_one_linked_decision_run(client, tenant_id):
     payload = response.json()
     assert payload["status"] == "abstained"
     run = assert_decision_run_matches_response(tenant_id, payload)
+    assert payload["decision_run_id"] == run.id
     assert run.reason_codes == ["active_synthetic_rule_pack_not_found"]
     assert run.model is None
     assert run.evidence_refs == []

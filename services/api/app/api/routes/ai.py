@@ -56,7 +56,7 @@ def _record_draft_audit(
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
     response: SyntheticDraftResponse,
-) -> None:
+) -> SyntheticDraftResponse:
     # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
     # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
     if db.get_bind().dialect.name == "postgresql":
@@ -100,6 +100,7 @@ def _record_draft_audit(
         },
     )
     db.commit()
+    return response.model_copy(update={"decision_run_id": run.id})
 
 
 @router.get("/status")
@@ -176,7 +177,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -217,7 +218,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -240,7 +241,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -272,7 +273,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -293,7 +294,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -320,7 +321,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -349,7 +350,7 @@ async def create_synthetic_ai_draft(
             rule_evaluation=trace,
             patient_context_snapshot_sha256=snapshot_hash,
         )
-        _record_draft_audit(
+        response = _record_draft_audit(
             db=db,
             request=request,
             tenant=tenant,
@@ -374,7 +375,7 @@ async def create_synthetic_ai_draft(
         rule_evaluation=trace,
         patient_context_snapshot_sha256=snapshot_hash,
     )
-    _record_draft_audit(
+    response = _record_draft_audit(
         db=db,
         request=request,
         tenant=tenant,

@@ -15,7 +15,8 @@ from app.evidence.models import utc_now
 
 def canonical_draft_sha256(response: SyntheticDraftResponse) -> str:
     """SHA-256 over the canonical JSON of the full response the clinician would see."""
-    payload = response.model_dump(mode="json")
+    # The run identifier names the stored record; it is not part of the draft content.
+    payload = response.model_dump(mode="json", exclude={"decision_run_id"})
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
