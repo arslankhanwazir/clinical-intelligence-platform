@@ -694,6 +694,7 @@ def test_evidence_tables_have_forced_row_level_security():
             "evidence_sections",
             "evidence_document_blobs",
             "evidence_source_workflow_events",
+            "decision_runs",
         ):
             enabled, forced = db.execute(
                 text(
@@ -924,3 +925,57 @@ def test_evidence_source_workflow_events_reject_update_and_delete(tenant_id):
         admin.rollback()
     finally:
         admin.close()
+
+
+def test_decision_runs_are_invisible_across_tenants_for_application_role(
+    tenant_id, other_tenant_id
+):
+    """M12 item 15: the application role sees only its own tenant's decision runs."""
+    from uuid import uuid4
+
+    probe = tenant_scoped_session(tenant_id)
+    dialect = probe.get_bind().dialect.name
+    probe.close()
+    if dialect != "postgresql":
+        pytest.skip("PostgreSQL row-level security integration test")
+
+    from sqlalchemy import select
+
+    from app.ai_gateway.models import DecisionRun
+    from app.evidence.models import utc_now
+
+    run_id = str(uuid4())
+    admin = admin_session()
+    try:
+        admin.add(
+            DecisionRun(
+                id=run_id,
+                tenant_id=tenant_id,
+                case_id="SYNTH-CASE-RLS",
+                actor_sub="rls-test",
+                request_id="rls-test-request",
+                outcome="abstained",
+                patient_context_snapshot_sha256="b" * 64,
+                rule_results_status="blocked",
+                evidence_refs=[],
+                prompt_version="northstar-synthetic-draft-v1.1.0",
+                verifier_version="northstar-verifier-v1.1.0",
+                verification_status="not_run",
+                verification_reasons=[],
+                reason_codes=["rls_fixture"],
+                draft_sha256="c" * 64,
+                created_at=utc_now(),
+            )
+        )
+        admin.commit()
+    finally:
+        admin.close()
+
+    own = tenant_scoped_session(tenant_id)
+    other = tenant_scoped_session(other_tenant_id)
+    try:
+        assert own.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == [run_id]
+        assert other.scalars(select(DecisionRun.id).where(DecisionRun.id == run_id)).all() == []
+    finally:
+        own.close()
+        other.close()
