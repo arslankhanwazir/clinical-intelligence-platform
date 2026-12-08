@@ -21,3 +21,30 @@
 ## Risk-rating instruction
 
 A qualified clinical safety reviewer must define the severity/likelihood scales, harm severity, risk acceptability criteria, residual-risk decisions and required mitigations with reference to the actual intended use and operating environment. Engineering must not invent scores or mark residual risk acceptable.
+
+## Engineering refresh (8 Dec 2026)
+
+Engineering added the controls below. **This is not a risk rating.** No severity, likelihood, residual risk or acceptability has been assigned. Each row lists a control and the evidence in the repository; the clinical safety reviewer decides whether the control is adequate.
+
+| ID | Control added or confirmed in engineering | Evidence in repository | Still required (reviewer) |
+|---|---|---|---|
+| H-001 | Observations for a patient not imported in the same source are quarantined and flagged, not merged into the record. Cross-site references still fail closed. | Quarantine tests in `tests/test_patient_context.py`; PR #25 | Ambiguous-match handling and clinic identity workflow |
+| H-002 | Data-quality flags: missing, implausible, conflict, stale, unmapped. | `patient_context/service.py`; `tests/test_patient_context.py` | Clinician-defined data requirements |
+| H-006 | Structured output, exact-quote citation checks, contradiction and unsupported-number checks, abstention. | `ai_gateway/verifier.py`; `tests/test_ai_gateway.py` | Clinician evaluation of unsupported-claim cases |
+| H-007 | Draft is labelled as a draft; the review note states that the clinician decides. | Encounter workspace; `tests/m9-encounter-workspace.spec.ts` | Human-factors review |
+| H-009 | Each review and finalisation is recorded with actor, time and draft hash; the finalise gate refuses drafts with no clinician acceptance. | `ai_draft_reviews`, `ai_draft_finalisations`; `tests/test_draft_review.py`, `tests/test_draft_finalisation.py`; PRs #25, #29 | Confirm wording "review record only" with clinic |
+| H-010 | Privileged clinical roles require an approved MFA level on every protected route. | `db/dependencies.py`; `core/identity.py`; `tests/test_authorization.py` | Live identity-provider validation at a site (not done) |
+| H-011 | Log fields are allow-listed; synthetic data only in development. | `core/logging.py`; logging tests | Data-flow and privacy review |
+| H-012 | Fail closed: no draft without a verified model result; model digest is recorded as empty when it cannot be read, never guessed. | `services/api/app/api/routes/ai.py`; `tests/test_model_digest.py` | Clinic-approved downtime procedure (draft in `docs/operations/07-downtime-fallback.md`) |
+| H-013 | Each run records rule-pack hash, prompt version, verifier version and model digest (when readable). Run records are append-only. | `ai_gateway/decision_run.py`; `tests/test_decision_run.py`; PRs #24, #32 | Change-control evidence and rule approval records |
+
+### New hazards identified in this refresh (proposed; not yet rated)
+
+| ID | Hazardous situation | Potential harm | Control status |
+|---|---|---|---|
+| H-014 | A draft is finalised without clinician acceptance, or after rejection. | Unreviewed content treated as final. | Gate in place and tested; no web path bypasses it. |
+| H-015 | Model identity is ambiguous: only the configured name is known, or the digest is unavailable. | Output attributed to the wrong model version. | Digest recorded when readable; otherwise empty. Reviewer decides whether an empty digest blocks use. |
+| H-016 | A pilot template (DRAFT) is treated as an approved procedure. | Unapproved process used with patients. | Every document carries DRAFT and [TO FILL] fields. |
+| H-017 | A simulated action (demo verification, rollback or retry) is mistaken for a real one. | False assurance about audit integrity or system state. | Browser pop-ups replaced with in-page notices stating "demonstration"; demo labels retained. |
+
+Ratings for H-001 to H-017 remain with the clinical safety reviewer.
