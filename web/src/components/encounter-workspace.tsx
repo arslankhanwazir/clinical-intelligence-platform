@@ -23,7 +23,7 @@ import {
   ObservationRecord
 } from "@/lib/demo-data";
 import { formatDate, initials } from "@/lib/utils";
-import { submitDraftReview, type AuthContext, type DraftReviewRecord } from "@/lib/api-client";
+import { submitDraftFinalisation, submitDraftReview, type AuthContext, type DraftFinalisationRecord, type DraftReviewRecord } from "@/lib/api-client";
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -39,6 +39,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
   const [reviewState, setReviewState] = useState<"Pending" | "Accepted in demo" | "Rejected in demo" | "Edited in demo" | "Recorded: accepted" | "Recorded: rejected" | "Recorded: edited">("Pending");
   const [reviewRecord, setReviewRecord] = useState<DraftReviewRecord | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [finalisation, setFinalisation] = useState<DraftFinalisationRecord | null>(null);
   const [reviewerNote, setReviewerNote] = useState("");
   const [activeModalCitation, setActiveModalCitation] = useState<EvidenceCitation | null>(null);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
@@ -104,6 +105,14 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
         { time: new Date().toLocaleTimeString(), actor: record.reviewer_sub, action: `Clinician ${decision} the draft`, outcome: `Recorded on audit ledger (review ${record.id.slice(0, 8)})` },
         ...prev
       ]);
+      if (decision !== "rejected") {
+        const done = await submitDraftFinalisation(auth, liveRunId);
+        setFinalisation(done);
+        setAuditLog((prev) => [
+          { time: new Date().toLocaleTimeString(), actor: done.finaliser_sub, action: "Draft finalised", outcome: `Finalisation record ${done.id.slice(0, 8)} (no EHR write-back)` },
+          ...prev
+        ]);
+      }
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
     }
@@ -545,7 +554,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
               ) : null}
               {liveRunId ? (
                 <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
-                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}. Automated chart sign-off and EHR write-back are strictly prohibited.
+                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}.{finalisation ? ` Finalised as record ${finalisation.id.slice(0, 8)}.` : ""} Automated chart sign-off and EHR write-back are strictly prohibited.
                 </div>
               ) : (
                 <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">

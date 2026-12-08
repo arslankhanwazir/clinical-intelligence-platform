@@ -22,6 +22,7 @@ function linkage(events: AuditEventItem[]) {
 }
 
 export function AuditExplorer() {
+  const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [events, setEvents] = useState<AuditEventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +75,7 @@ export function AuditExplorer() {
     setVerifiedChain(true);
     setTimeout(() => {
       setSweeping(false);
-      alert("Demonstration verification: Client-side SHA-256 hash chaining simulation verified on 6 synthetic fixture events. Server-side ledger tamper-evidence requires live audit database connectivity.");
+      setNotice("Demonstration verification: Client-side SHA-256 hash chaining simulation verified on 6 synthetic fixture events. Server-side ledger tamper-evidence requires live audit database connectivity.");
     }, reduceMotion ? 0 : 1100);
   };
 
@@ -84,6 +85,11 @@ export function AuditExplorer() {
 
   return (
     <div className={`au-root${chainPaused ? " is-paused" : ""}`}>
+      {notice ? (
+        <div role="status" className="glass-panel mt-3 p-3 text-xs leading-relaxed">
+          <strong>Demonstration notice:</strong> {notice}
+        </div>
+      ) : null}
       <PageHeading
         eyebrow="Governance · tamper-evident audit ledger"
         title="Audit & Security Explorer"
