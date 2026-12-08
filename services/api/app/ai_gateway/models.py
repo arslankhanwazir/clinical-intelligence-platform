@@ -37,6 +37,7 @@ class DecisionRun(Base):
     rule_results_status: Mapped[str] = mapped_column(String(24), nullable=False)
     evidence_refs: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    model_digest: Mapped[str | None] = mapped_column(String(128), nullable=True)
     prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)
     verifier_version: Mapped[str] = mapped_column(String(80), nullable=False)
     verification_status: Mapped[str] = mapped_column(String(20), nullable=False)
