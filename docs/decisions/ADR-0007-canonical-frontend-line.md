@@ -1,6 +1,6 @@
 # ADR-0007: Canonical frontend line
 
-Status: PROPOSED (owner to accept or reject by changing this line to ACCEPTED or REJECTED)
+Status: ACCEPTED (owner to accept or reject by changing this line to ACCEPTED or REJECTED)
 Date: 8 Dec 2026
 Roadmap step: S1 (called "ADR-0001" in the SYNTELIO roadmap; renumbered because
 ADR-0001 to ADR-0006 already exist in `docs/decisions/`)
@@ -23,7 +23,7 @@ As of 8 Dec 2026 the command-center line also contains the merged backend work f
 S4 and S4b (PR #25, merge commit `0ed1e8a`) and the S5, S8 and S9 documents (PR #26).
 The owner has run the line locally and confirmed the visuals are as intended.
 
-## Decision (proposed)
+## Decision (ACCEPTED)
 
 Use `feature/syntelio-v2-command-center` as the canonical frontend line.
 
