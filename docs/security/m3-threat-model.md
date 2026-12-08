@@ -65,3 +65,24 @@
 ## Outstanding review
 
 A qualified security reviewer should challenge this model before any pilot. Revisit it after actual clinic workflow, integrations, deployment provider, regulatory obligations and data inventory are known.
+
+## Engineering refresh (8 Dec 2026)
+
+This section records threats and controls added after the initial M3 design. It does not change the M3 ratings above, and it assigns no likelihood or residual risk. Each row names the evidence in the repository and the verification still required.
+
+| ID | Threat | Control added or confirmed | Evidence in repository | Verification still required |
+|---|---|---|---|---|
+| T-R1 | Draft finalised without clinician review (API caller or UI). | Server-side gate: finalisation refused unless an accepted or edited review exists; one finalisation per draft. | `ai_gateway/finalisation.py`; `tests/test_draft_finalisation.py`; PR #29 | Penetration test of the finalise endpoint |
+| T-R2 | Caller acts with a weak authentication level. | Privileged clinical routes require an approved MFA level (server-side, every route). | `db/dependencies.py`; `tests/test_authorization.py` | Live identity-provider MFA validation at a site |
+| T-R3 | Tampering with decision or review records. | Append-only tables (database-enforced for update and delete); audit ledger hash chain; verifier command. | `tests/test_decision_run.py`; `tests/test_draft_review.py`; `scripts/verify_audit_chain.py` | Independent verification of the chain on the target host |
+| T-R4 | Review or run visible to another tenant. | Tenant row-level security on run and review tables, tested as the restricted role. | `tests/test_postgres_rls.py` (cross-tenant checks; PR #25, #29) | Exact-head PostgreSQL results on the pilot host |
+| T-R5 | Forged or wrong model digest recorded. | Digest read from the local runtime for the exact model tag; empty when unreadable, never guessed. | `ai_gateway/providers.py` (`model_digest`); `tests/test_model_digest.py`; PR #32 | Live check against the owner's runtime (not yet done) |
+| T-R6 | Quarantined data slips into the patient context. | Unmatched records are kept as source only and flagged; not projected. | `tests/test_patient_context.py` (quarantine test) | Ambiguous-identity test cases from the clinic |
+| T-R7 | Simulated actions mistaken for live operations. | Browser dialogs replaced with in-page "demonstration" notices; demo labels kept. | `tests/m9-e2-inline-notices.spec.ts` (PR #31) | Manual screen-reader review (owner) |
+| T-R8 | Secret or patient data leaks through artefacts. | Secret scanning and software bill of materials in CI; no patient data in the repository. | Gitleaks, Semgrep, Trivy and SBOM jobs in CI | Owner review of scan artefacts before any real data |
+
+**Open threats, not yet mitigated:**
+- Step-up through a live identity provider has not been tested at a site.
+- The fingerprint of stored patient context is not yet linked to drafts (see the S4b evidence file), so a draft cannot prove which stored data it used.
+- The S5 model failures (POS-CTRL-001, ADV-INSUFF-001) are open, so model reliability is not yet demonstrated.
+- No independent penetration test has been performed.
