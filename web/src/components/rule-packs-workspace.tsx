@@ -42,6 +42,7 @@ class CandidateRuleKernel:
         )`;
 
 export function RulePacksWorkspace() {
+  const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [rulePacks, setRulePacks] = useState<RulePackItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,6 +84,11 @@ export function RulePacksWorkspace() {
 
   return (
     <div className={`rp-live${livePaused ? " is-paused" : ""}`}>
+      {notice ? (
+        <div role="status" className="glass-panel mt-3 p-3 text-xs leading-relaxed">
+          <strong>Demonstration notice:</strong> {notice}
+        </div>
+      ) : null}
       <PageHeading
         eyebrow="M6 · deterministic clinical rules"
         title="Rule Packs"
@@ -316,7 +322,7 @@ export function RulePacksWorkspace() {
                   type="button"
                   className="button button-primary"
                   onClick={() => {
-                    alert("Rollback simulated in demo. Backend authorization required for live version state mutation.");
+                    setNotice("Rollback simulated in demo. Backend authorization required for live version state mutation.");
                     setShowRollbackModal(false);
                   }}
                 >

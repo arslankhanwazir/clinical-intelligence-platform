@@ -22,6 +22,7 @@ interface BenchmarkCase {
 const STAGES = ["Catalogued", "Model inference", "Verifier gate", "Clinician adjudication"] as const;
 
 export function EvaluationConsole() {
+  const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [runningBenchmark, setRunningBenchmark] = useState(false);
   const [selectedCase, setSelectedCase] = useState<BenchmarkCase | null>(null);
@@ -79,7 +80,7 @@ export function EvaluationConsole() {
     setRunningBenchmark(true);
     setTimeout(() => {
       setRunningBenchmark(false);
-      alert("Simulation notice: 5 registered synthetic candidate cases are catalogued for M10 benchmarking. Live model inference and verifier execution require local model activation and clinical adjudication.");
+      setNotice("Simulation notice: 5 registered synthetic candidate cases are catalogued for M10 benchmarking. Live model inference and verifier execution require local model activation and clinical adjudication.");
     }, 1000);
   };
 
@@ -101,6 +102,11 @@ export function EvaluationConsole() {
 
   return (
     <div className="ec-root">
+      {notice ? (
+        <div role="status" className="glass-panel mt-3 p-3 text-xs leading-relaxed">
+          <strong>Demonstration notice:</strong> {notice}
+        </div>
+      ) : null}
       <PageHeading
         eyebrow="M8/M10 · model quality & verifier benchmarks"
         title="Evaluation Console"

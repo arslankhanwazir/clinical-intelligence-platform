@@ -33,6 +33,7 @@ const ACCOUNTS = [
 ];
 
 export function IntegrationsCenter() {
+  const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState<Tab>("endpoints");
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -49,7 +50,7 @@ export function IntegrationsCenter() {
     setRetryingId(id);
     setTimeout(() => {
       setRetryingId(null);
-      alert(`Retry simulation completed for ${id}. Error status preserved in demonstration mode.`);
+      setNotice(`Retry simulation completed for ${id}. Error status preserved in demonstration mode.`);
     }, 800);
   };
 
@@ -70,6 +71,11 @@ export function IntegrationsCenter() {
 
   return (
     <div className="int-root">
+      {notice ? (
+        <div role="status" className="glass-panel mt-3 p-3 text-xs leading-relaxed">
+          <strong>Demonstration notice:</strong> {notice}
+        </div>
+      ) : null}
       <PageHeading
         eyebrow="Interoperability · FHIR R4 & adapters"
         title="Integrations Center"

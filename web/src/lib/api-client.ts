@@ -637,6 +637,22 @@ export interface DraftReviewRecord {
   created_at: string;
 }
 
+export interface DraftFinalisationRecord {
+  id: string;
+  run_id: string;
+  review_id: string;
+  finalised_draft_sha256: string;
+  finaliser_sub: string;
+  created_at: string;
+}
+
+/** Finalises a draft that a clinician accepted or edited. Refused (409) without that review. No EHR write-back. */
+export function submitDraftFinalisation(auth: AuthContext, runId: string): Promise<DraftFinalisationRecord> {
+  return apiRequest<DraftFinalisationRecord>(`/api/v1/ai/drafts/${encodeURIComponent(runId)}/finalise`, auth, {
+    method: "POST"
+  });
+}
+
 /** Records a clinician's decision on a stored draft run. Requires a live API and a signed-in clinician. */
 export function submitDraftReview(auth: AuthContext, runId: string, body: DraftReviewBody): Promise<DraftReviewRecord> {
   return apiRequest<DraftReviewRecord>(`/api/v1/ai/drafts/${encodeURIComponent(runId)}/reviews`, auth, {
