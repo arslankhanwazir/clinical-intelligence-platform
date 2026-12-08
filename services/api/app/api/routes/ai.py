@@ -32,6 +32,7 @@ from app.core.identity import Principal
 from app.core.tenant import TenantContext, get_tenant_context
 from app.ai_gateway.decision_run import record_decision_run
 from app.ai_gateway.review import DraftReview, ReviewError, record_draft_review
+from app.ai_gateway.finalisation import DraftFinalisation, finalise_draft
 from app.db.audit import append_audit_event
 from app.db.dependencies import get_tenant_db_session
 
@@ -493,3 +494,95 @@ def get_draft_review(
             status_code=status.HTTP_404_NOT_FOUND, detail="No clinician review recorded"
         )
     return _review_record(review)
+
+
+class DraftFinalisationRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    run_id: str
+    review_id: str
+    finalised_draft_sha256: str
+    finaliser_sub: str
+    created_at: str
+
+
+def _finalisation_record(row: DraftFinalisation) -> DraftFinalisationRecord:
+    return DraftFinalisationRecord(
+        id=row.id,
+        run_id=row.run_id,
+        review_id=row.review_id,
+        finalised_draft_sha256=row.finalised_draft_sha256,
+        finaliser_sub=row.finaliser_sub,
+        created_at=row.created_at.isoformat(),
+    )
+
+
+@router.post(
+    "/drafts/{run_id}/finalise",
+    response_model=DraftFinalisationRecord,
+    status_code=status.HTTP_201_CREATED,
+)
+def finalise_ai_draft(
+    run_id: str,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+) -> DraftFinalisationRecord:
+    """Finalise a draft only after a clinician accepted or edited it. No chart or EHR write-back."""
+    from sqlalchemy.exc import IntegrityError
+
+    try:
+        row = finalise_draft(
+            db,
+            tenant_id=tenant.tenant_id,
+            finaliser_sub=principal.subject,
+            request_id=request.state.request_id,
+            run_id=run_id,
+        )
+    except ReviewError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="ai.draft.finalised",
+        resource_type="ai_draft_finalisation",
+        resource_id=run_id,
+        outcome="finalised",
+        correlation_id=request.state.request_id,
+        metadata={
+            "finalisation_id": row.id,
+            "review_id": row.review_id,
+            "finalised_draft_sha256": row.finalised_draft_sha256,
+        },
+    )
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="draft_already_finalised"
+        ) from exc
+    return _finalisation_record(row)
+
+
+@router.get("/drafts/{run_id}/finalisation", response_model=DraftFinalisationRecord)
+def get_draft_finalisation(
+    run_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+) -> DraftFinalisationRecord:
+    row = db.scalars(
+        select(DraftFinalisation).where(
+            DraftFinalisation.tenant_id == tenant.tenant_id, DraftFinalisation.run_id == run_id
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No finalisation recorded"
+        )
+    return _finalisation_record(row)

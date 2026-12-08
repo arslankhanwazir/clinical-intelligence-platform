@@ -220,6 +220,7 @@ jobs:
           GRANT SELECT, INSERT ON evidence_source_versions, evidence_sections, evidence_document_blobs, evidence_source_workflow_events TO northstar_app;
           GRANT SELECT, INSERT ON decision_runs, audit_events TO northstar_app;
           GRANT SELECT, INSERT ON ai_draft_reviews TO northstar_app;
+          GRANT SELECT, INSERT ON ai_draft_finalisations TO northstar_app;
           SQL
 
       - name: Run PostgreSQL tenant and RLS security tests as restricted role
