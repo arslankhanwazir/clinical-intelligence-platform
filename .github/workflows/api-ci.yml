@@ -125,6 +125,7 @@ jobs:
           GRANT SELECT, INSERT, UPDATE ON source_freshness_policies TO northstar_app;
           GRANT SELECT, INSERT ON rule_pack_versions, rule_pack_workflow_events TO northstar_app;
           GRANT SELECT, INSERT ON evidence_source_versions, evidence_sections, evidence_document_blobs, evidence_source_workflow_events TO northstar_app;
+          GRANT SELECT, INSERT ON decision_runs, ai_draft_reviews, ai_draft_finalisations TO northstar_app;
           SQL
 
       - name: Run PostgreSQL RLS and API security tests as restricted role

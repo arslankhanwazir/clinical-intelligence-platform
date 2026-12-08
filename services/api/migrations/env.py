@@ -12,6 +12,7 @@ from app.clinical_rules import models as clinical_rule_models  # noqa: F401 - re
 from app.evidence import models as evidence_models  # noqa: F401 - register M7 metadata
 from app.ai_gateway import models as ai_gateway_models  # noqa: F401 - register M12 decision runs
 from app.ai_gateway import review as ai_review_models  # noqa: F401 - register M12 draft reviews
+from app.ai_gateway import finalisation as ai_finalisation_models  # noqa: F401 - register M12 draft finalisations
 
 config = context.config
 if config.config_file_name is not None:
