@@ -46,6 +46,7 @@ def record_decision_run(
     actor_sub: str,
     request_id: str,
     response: SyntheticDraftResponse,
+    model_digest: str | None = None,
 ) -> DecisionRun:
     """Add the run row to the current transaction. The caller commits with its audit event."""
     trace = response.m6_rule_evaluation
@@ -64,6 +65,7 @@ def record_decision_run(
         rule_results_status=response.rule_results_status,
         evidence_refs=_evidence_refs(response),
         model=response.model,
+        model_digest=model_digest,
         prompt_version=response.prompt_version,
         verifier_version=VERIFIER_VERSION,
         verification_status=response.verification.status,

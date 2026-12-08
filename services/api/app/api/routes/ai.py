@@ -57,6 +57,7 @@ def _record_draft_audit(
     reason_codes: tuple[str, ...] = (),
     settings: Settings,
     response: SyntheticDraftResponse,
+    model_digest: str | None = None,
 ) -> SyntheticDraftResponse:
     # M7 evidence search commits its read/audit transaction. Re-establish the verified tenant
     # scope before this new transaction writes the M8 audit record under PostgreSQL RLS.
@@ -72,6 +73,7 @@ def _record_draft_audit(
         actor_sub=principal.subject,
         request_id=request.state.request_id,
         response=response,
+        model_digest=model_digest,
     )
     append_audit_event(
         db,
@@ -266,6 +268,8 @@ async def create_synthetic_ai_draft(
             user_payload=user_payload,
             output_schema=output_schema,
         )
+        digest_reader = getattr(provider, "model_digest", None)
+        model_digest = await digest_reader(completion.model) if digest_reader else None
     except ModelUnavailableError:
         response = build_abstention_response(
             synthetic_case,
@@ -389,6 +393,7 @@ async def create_synthetic_ai_draft(
         reason_codes=response.reason_codes,
         settings=settings,
         response=response,
+        model_digest=model_digest,
     )
     return response
 
