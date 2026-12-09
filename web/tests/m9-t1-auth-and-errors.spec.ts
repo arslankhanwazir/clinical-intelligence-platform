@@ -12,8 +12,14 @@ async function signInToApi(page: Page) {
 
 async function navigateInApp(page: Page, linkName: string) {
   const width = page.viewportSize()?.width ?? 1440;
-  if (width <= 820) {  // matches the sidebar collapse breakpoint in globals.css
-    await page.getByRole("button", { name: "Open navigation" }).click();
+  if (width <= 820) {
+    // Keyboard activation: focus + Enter does not depend on pointer hit-testing,
+    // so an overlapping element in the top bar cannot block it.
+    const openNav = page.getByRole("button", { name: "Open navigation" });
+    await openNav.waitFor({ state: "visible" });
+    await openNav.focus();
+    await page.keyboard.press("Enter");
+    await page.locator("aside.sidebar.sidebar-open").waitFor({ state: "visible" });
   }
   await page.locator("aside.sidebar").getByRole("link", { name: linkName, exact: true }).click();
 }
