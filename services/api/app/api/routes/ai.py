@@ -339,6 +339,7 @@ async def create_synthetic_ai_draft(
             reason_codes=response.reason_codes,
             settings=settings,
             response=response,
+            model_digest=model_digest,
         )
         return response
 
@@ -368,6 +369,7 @@ async def create_synthetic_ai_draft(
             reason_codes=response.reason_codes,
             settings=settings,
             response=response,
+            model_digest=model_digest,
         )
         return response
 

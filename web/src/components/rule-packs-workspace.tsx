@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ChevronRight, FileCode, GitCommit, Pause, Play, ShieldAlert, ShieldCheck, Undo2, X, Activity
@@ -8,7 +8,8 @@ import {
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
 import { AnimatedNumber } from "@/components/animated-number";
-import { fetchRulePacks, RulePackItem } from "@/lib/api-client";
+import { DataSourceKind, fetchRulePacks, RulePackItem } from "@/lib/api-client";
+import { useSessionAuth } from "@/lib/session-context";
 import { formatDate } from "@/lib/utils";
 
 const LIFECYCLE = ["draft", "submitted", "approved", "activated"] as const;
@@ -42,34 +43,39 @@ class CandidateRuleKernel:
         )`;
 
 export function RulePacksWorkspace() {
+  const { auth } = useSessionAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [rulePacks, setRulePacks] = useState<RulePackItem[]>([]);
+  const [sourceKind, setSourceKind] = useState<DataSourceKind>("synthetic");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPack, setSelectedPack] = useState<RulePackItem | null>(null);
   const [showSpecModal, setShowSpecModal] = useState(false);
   const [showRollbackModal, setShowRollbackModal] = useState(false);
   const [livePaused, setLivePaused] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await fetchRulePacks();
-        if (mounted) {
-          setRulePacks(data);
-          if (data[0]) setSelectedPack(data[0]);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
+  const loadRulePacks = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchRulePacks(auth ?? undefined);
+      setRulePacks(result.data);
+      setSourceKind(result.source);
+      setSelectedPack(result.data[0] ?? null);
+    } catch (err) {
+      setRulePacks([]);
+      setSelectedPack(null);
+      setSourceKind("live");
+      setError(err instanceof Error ? err.message : "Failed to load rule packs");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  }, [auth]);
+
+  useEffect(() => {
+    void loadRulePacks();
+  }, [loadRulePacks]);
 
   const activatedCount = rulePacks.filter((p) => p.workflow_state === "activated").length;
   const submittedCount = rulePacks.filter((p) => p.workflow_state === "submitted").length;
@@ -121,8 +127,20 @@ export function RulePacksWorkspace() {
             <strong>Clinical Rule Execution Blocked:</strong> Clinical rule execution is strictly blocked pending qualified clinician review and formal clinical approval. No clinical rule pack is approved or activated for live patient care.
           </span>
         </div>
-        <StatusPill tone="danger">Execution Blocked</StatusPill>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill tone={sourceKind === "live" ? "success" : "neutral"}>
+            {sourceKind === "live" ? "Live API" : "Synthetic fixture"}
+          </StatusPill>
+          <StatusPill tone="danger">Execution Blocked</StatusPill>
+        </div>
       </div>
+
+      {error ? (
+        <div role="alert" className="glass-panel mt-3 flex items-center justify-between gap-3 border border-rose-300 bg-rose-50/90 p-3 text-xs text-rose-900">
+          <span><strong>Live API request failed:</strong> {error}</span>
+          <button type="button" className="button button-secondary !py-1 !text-xs" onClick={() => void loadRulePacks()}>Retry</button>
+        </div>
+      ) : null}
 
       {/* Counters */}
       <section className="rp-stats" aria-label="Rule pack summary">
@@ -148,6 +166,8 @@ export function RulePacksWorkspace() {
           <ul className="rp-list">
             {loading ? (
               <li className="rp-empty">Loading rule packs...</li>
+            ) : error ? (
+              <li className="rp-empty">Unable to load live rule packs.</li>
             ) : (
               rulePacks.map((pack, index) => {
                 const isSelected = selectedPack?.id === pack.id;

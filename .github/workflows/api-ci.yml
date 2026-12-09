@@ -4,10 +4,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     branches: [main, "feature/**"]
-    paths:
-      - "services/api/**"
-      - ".github/workflows/api-ci.yml"
-      - ".env.example"
   push:
     branches: [main, "feature/**"]
     paths:

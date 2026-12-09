@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Eye, EyeOff, Fingerprint, Pause, Play, Search, ShieldCheck, X
@@ -9,47 +9,44 @@ import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
 import { AnimatedNumber } from "@/components/animated-number";
 import { TiltCard } from "@/components/tilt-card";
-import { AuditEventItem, fetchAuditEvents } from "@/lib/api-client";
-
-// Linkage check on the displayed events: each event's previous_hash must equal the event_hash of the
-// event before it, and the first event must start from the genesis value. This compares stored hash
-// strings only; it does not recompute SHA-256 over event contents.
-function linkage(events: AuditEventItem[]) {
-  return events.map((e, i) => {
-    if (i === 0) return /^0+$/.test(e.previous_hash);
-    return e.previous_hash === events[i - 1].event_hash;
-  });
-}
+import { AuditEventItem, DataSourceKind, fetchAuditEvents } from "@/lib/api-client";
+import { checkNewestFirstAuditWindow } from "@/lib/audit-chain";
+import { useSessionAuth } from "@/lib/session-context";
 
 export function AuditExplorer() {
+  const { auth } = useSessionAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [events, setEvents] = useState<AuditEventItem[]>([]);
+  const [sourceKind, setSourceKind] = useState<DataSourceKind>("synthetic");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAction, setSelectedAction] = useState("all");
   const [maskPhi, setMaskPhi] = useState(true);
-  const [verifiedChain, setVerifiedChain] = useState<boolean>(true);
   const [sweeping, setSweeping] = useState(false);
   const [chainPaused, setChainPaused] = useState(false);
   const chainRef = useRef<HTMLOListElement>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await fetchAuditEvents();
-        if (mounted) setEvents(data);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchAuditEvents(auth ?? undefined);
+      setEvents(result.data);
+      setSourceKind(result.source);
+    } catch (err) {
+      setEvents([]);
+      setSourceKind("live");
+      setError(err instanceof Error ? err.message : "Failed to load audit events");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  }, [auth]);
+
+  useEffect(() => {
+    void loadEvents();
+  }, [loadEvents]);
 
   const filteredEvents = useMemo(() => {
     return events.filter((e) => {
@@ -66,16 +63,17 @@ export function AuditExplorer() {
     });
   }, [events, searchQuery, selectedAction]);
 
-  const links = useMemo(() => linkage(events), [events]);
-  const linksOk = links.filter(Boolean).length;
-  const chainEvents = events.slice(0, 10);
+  const chainEvents = useMemo(() => events.slice(0, 10), [events]);
+  const windowLinkage = useMemo(() => checkNewestFirstAuditWindow(events), [events]);
+  const stripLinkage = useMemo(() => checkNewestFirstAuditWindow(chainEvents), [chainEvents]);
 
   const verifyLedgerIntegrity = () => {
     setSweeping(true);
-    setVerifiedChain(true);
     setTimeout(() => {
       setSweeping(false);
-      setNotice("Demonstration verification: Client-side SHA-256 hash chaining simulation verified on 6 synthetic fixture events. Server-side ledger tamper-evidence requires live audit database connectivity.");
+      setNotice(
+        `Demonstration verification: Stored-hash linkage checked across ${windowLinkage.linksOk} of ${windowLinkage.linksTotal} adjacent links in the displayed newest-first window (window only; compares stored hash strings and does not recompute SHA-256). Server-side ledger tamper-evidence requires live audit database connectivity.`
+      );
     }, reduceMotion ? 0 : 1100);
   };
 
@@ -110,10 +108,25 @@ export function AuditExplorer() {
       <div className="au-disclaimer glass-panel">
         <div className="au-disclaimer-text">
           <Fingerprint size={16} className="au-accent-ico shrink-0" />
-          <span><strong>Synthetic Audit Fixtures:</strong> All audit entries displayed below are synthetic demonstration fixtures. The hash-chain verification tool runs an in-memory client-side check on these test events; it is not a claim of server-side database immutability.</span>
+          <span>
+            {sourceKind === "live" ? (
+              <><strong>Live Audit Ledger Window:</strong> Displaying audit events returned by the configured API session. Client-side checks inspect stored hashes in the returned window only.</>
+            ) : (
+              <><strong>Synthetic Audit Fixtures:</strong> All audit entries displayed below are synthetic demonstration fixtures. The hash-chain verification tool runs an in-memory client-side check on these test events; it is not a claim of server-side database immutability.</>
+            )}
+          </span>
         </div>
-        <StatusPill tone="neutral">Synthetic audit log</StatusPill>
+        <StatusPill tone={sourceKind === "live" ? "success" : "neutral"}>
+          {sourceKind === "live" ? "Live API" : "Synthetic fixture"}
+        </StatusPill>
       </div>
+
+      {error ? (
+        <div role="alert" className="glass-panel mt-3 flex items-center justify-between gap-3 border border-rose-300 bg-rose-50/90 p-3 text-xs text-rose-900">
+          <span><strong>Live API request failed:</strong> {error}</span>
+          <button type="button" className="button button-secondary !py-1 !text-xs" onClick={() => void loadEvents()}>Retry</button>
+        </div>
+      ) : null}
 
       {/* Summary cards with 3D tilt */}
       <section className="au-metrics" aria-label="Ledger summary">
@@ -127,8 +140,8 @@ export function AuditExplorer() {
         <TiltCard className="au-metric glass-panel" index={1} max={5}>
           <div className="au-metric-body">
             <span className="data-label">Hash Chain Integrity Check</span>
-            <span className="au-metric-text">{verifiedChain ? "Simulated (Demo)" : "Unverified"}</span>
-            <span className="au-metric-note">Client-side SHA-256 test on fixtures</span>
+            <span className="au-metric-text">{windowLinkage.allLinksValid ? "Simulated (Demo)" : "Broken link detected"}</span>
+            <span className="au-metric-note">Stored-hash window comparison only</span>
           </div>
         </TiltCard>
         <TiltCard className="au-metric glass-panel" index={2} max={5}>
@@ -140,14 +153,15 @@ export function AuditExplorer() {
         </TiltCard>
       </section>
 
-      {/* Hash chain strip: each block is one event; connectors are checked against previous_hash */}
+      {/* Hash chain strip: newest-first display order matching the table below */}
       <section className="au-chain glass-panel" aria-labelledby="au-chain-title">
         <div className="au-chain-head">
           <div>
-            <h2 id="au-chain-title" className="au-title">Event sequence</h2>
+            <h2 id="au-chain-title" className="au-title">Event sequence (newest first · window only)</h2>
             <p className="au-sub">
-              Linkage check on displayed events: <strong>{linksOk} of {events.length}</strong> previous-hash links match the event before them.
-              This compares stored hash strings; it does not recompute SHA-256.
+              Linkage check on displayed events (window only; genesis check skipped on limited query):{" "}
+              <strong>{windowLinkage.linksOk} of {windowLinkage.linksTotal}</strong> adjacent previous-hash links match.
+              This compares stored hash strings only; it does not recompute SHA-256.
             </p>
           </div>
           <button type="button" className="au-pause" aria-pressed={chainPaused} onClick={togglePause}>
@@ -157,7 +171,7 @@ export function AuditExplorer() {
         <div className="au-chain-scroll">
           <ol ref={chainRef} className={`au-chain-list${sweeping ? " is-sweeping" : ""}`} aria-label="Audit event sequence">
             {chainEvents.map((e, i) => {
-              const ok = links[i];
+              const ok = stripLinkage.blockOk[i] ?? true;
               return (
                 <li key={e.id} className="au-block-wrap" style={{ animationDelay: `${0.05 + i * 0.07}s` }}>
                   <div className={`au-block ${ok ? "is-ok" : "is-bad"}`}>
@@ -166,7 +180,7 @@ export function AuditExplorer() {
                     <span className="au-block-action">{e.action}</span>
                   </div>
                   {i < chainEvents.length - 1 ? (
-                    <span className={`au-link ${links[i + 1] ? "is-ok" : "is-bad"}`} style={{ ["--i" as string]: i }} aria-hidden="true">
+                    <span className={`au-link ${stripLinkage.adjacentLinksOk[i] ? "is-ok" : "is-bad"}`} style={{ ["--i" as string]: i }} aria-hidden="true">
                       <span className="au-link-pulse" />
                     </span>
                   ) : null}
@@ -209,6 +223,8 @@ export function AuditExplorer() {
             <tbody>
               {loading ? (
                 <tr><td colSpan={7} className="au-empty">Loading audit events...</td></tr>
+              ) : error ? (
+                <tr><td colSpan={7} className="au-empty">Unable to load live audit events.</td></tr>
               ) : filteredEvents.length > 0 ? (
                 filteredEvents.map((evt, i) => (
                   <tr key={evt.id} style={{ animationDelay: `${0.04 + i * 0.05}s` }}>

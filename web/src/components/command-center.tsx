@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   Activity, ArrowRight, CalendarClock, ChevronRight, Clock3, Database, Eye, FileSearch,
@@ -9,8 +9,9 @@ import {
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
-import { fetchHealthStatus, getAiGatewayStatus, HealthCheckResult } from "@/lib/api-client";
+import { DataSourceKind, fetchHealthStatus, getAiGatewayStatus, HealthCheckResult } from "@/lib/api-client";
 import { demoEncounters, demoEvidence, demoPatients } from "@/lib/demo-data";
+import { useSessionAuth } from "@/lib/session-context";
 
 // Synthetic, illustrative weekly trend (labelled as such on screen). Not measured data.
 const TREND_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -86,28 +87,44 @@ export function CommandCenter() {
   }, 0);
   const sourceUpdatesCount = demoEvidence.length;
 
+  const { auth } = useSessionAuth();
   const [health, setHealth] = useState<HealthCheckResult | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [modelStatus, setModelStatus] = useState<string>("Checking...");
+  const [aiSource, setAiSource] = useState<DataSourceKind>("synthetic");
+  const [aiError, setAiError] = useState<string | null>(null);
 
-  const refreshHealth = async () => {
+  const refreshHealth = useCallback(async () => {
     setCheckingHealth(true);
+    setAiError(null);
     try {
       const h = await fetchHealthStatus();
       setHealth(h);
-      const aiStatus = await getAiGatewayStatus();
-      setModelStatus(aiStatus.available ? "Ready (Ollama)" : "Demo adapter (local model offline)");
     } catch {
       setHealth({ live: false, ready: false, database: "offline", checked_at: new Date().toISOString(), is_live_service: false });
-      setModelStatus("Unavailable");
+    }
+    try {
+      const aiResult = await getAiGatewayStatus(auth ?? undefined);
+      setAiSource(aiResult.source);
+      setModelStatus(
+        aiResult.data.available
+          ? `Ready (${aiResult.data.configured_model ?? "Ollama"})`
+          : aiResult.source === "live"
+            ? "Offline (local model unavailable)"
+            : "Demo adapter (local model offline)"
+      );
+    } catch (err) {
+      setAiSource("live");
+      setAiError(err instanceof Error ? err.message : "Failed to load AI gateway status");
+      setModelStatus("Error loading AI gateway status");
     } finally {
       setCheckingHealth(false);
     }
-  };
+  }, [auth]);
 
   useEffect(() => {
     refreshHealth();
-  }, []);
+  }, [refreshHealth]);
 
   const tiles = [
     { label: "Awaiting review", note: "Ready or missing information", value: awaitingReviewCount, href: "/review-queue", icon: Clock3, tone: "from-[#7CD6FF] to-[#3B6BFF]" },
@@ -118,7 +135,13 @@ export function CommandCenter() {
   const checks = [
     { label: "API service liveness", detail: health?.is_live_service ? "GET /health/live returned 200 OK" : "API base URL not configured; local synthetic mode", status: health?.live ? "Operational" : "Offline", tone: (health?.live ? "success" : "neutral") as "success" | "neutral", ok: !!health?.live },
     { label: "Database readiness", detail: health?.is_live_service ? `GET /health/ready: ${health.database}` : "Synthetic relational model from verified fixtures", status: health?.ready ? "Reachable" : "Synthetic only", tone: (health?.ready ? "success" : "info") as "success" | "info", ok: !!health?.ready },
-    { label: "AI gateway & model", detail: `Provider: Ollama · ${modelStatus}`, status: modelStatus.includes("Ready") ? "Active" : "Bounded demo", tone: (modelStatus.includes("Ready") ? "success" : "warning") as "success" | "warning", ok: modelStatus.includes("Ready") },
+    {
+      label: "AI gateway & model",
+      detail: aiError ? `Live API error: ${aiError}` : `Provider: Ollama · ${modelStatus}`,
+      status: aiError ? "Unavailable" : modelStatus.includes("Ready") ? "Active" : aiSource === "synthetic" ? "Synthetic fixture" : "Offline",
+      tone: (aiError ? "danger" : modelStatus.includes("Ready") ? "success" : "warning") as "danger" | "success" | "warning",
+      ok: !aiError && modelStatus.includes("Ready")
+    },
     { label: "Tamper-evident audit ledger", detail: "Append-only SHA-256 hash-chain verification", status: "Active", tone: "success" as const, ok: true }
   ];
   const passing = checks.filter((c) => c.ok).length;
@@ -265,8 +288,19 @@ export function CommandCenter() {
             <h2 id="platform-health-heading" className="sx-h2">Platform &amp; Service Health</h2>
             <p className="sx-sub">Backed by runtime probe</p>
           </div>
-          <StatusPill tone={health?.live ? "success" : "neutral"}>{health?.is_live_service ? "Live backend" : "Synthetic sandbox"}</StatusPill>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone={aiSource === "live" ? "success" : "neutral"}>
+              {aiSource === "live" ? "Live API" : "Synthetic fixture"}
+            </StatusPill>
+            <StatusPill tone={health?.live ? "success" : "neutral"}>{health?.is_live_service ? "Live backend" : "Synthetic sandbox"}</StatusPill>
+          </div>
         </div>
+        {aiError ? (
+          <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50/90 p-3 text-xs text-rose-900">
+            <span><strong>Live API request failed:</strong> {aiError}</span>
+            <button type="button" className="button button-secondary !py-1 !text-xs" onClick={refreshHealth}>Retry</button>
+          </div>
+        ) : null}
         <div className="sx-health">
           <div className="sx-ring" aria-label={`${passing} of ${checks.length} checks passing`}>
             <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
