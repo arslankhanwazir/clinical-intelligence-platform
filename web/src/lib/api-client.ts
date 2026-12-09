@@ -542,7 +542,7 @@ export function getSyntheticAuditEventsList(): AuditEventItem[] {
       resource_id: "SYNTH-E-104",
       outcome: "success",
       correlation_id: "req_synth_104_001",
-      previous_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+      previous_hash: "4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b",
       event_hash: "8f7e2a4b1c3d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
       is_synthetic_fixture: true
     },
@@ -555,7 +555,7 @@ export function getSyntheticAuditEventsList(): AuditEventItem[] {
       resource_id: "SYNTH-CASE-001",
       outcome: "passed",
       correlation_id: "req_synth_104_001",
-      previous_hash: "8f7e2a4b1c3d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f",
+      previous_hash: "3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c",
       event_hash: "4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b",
       is_synthetic_fixture: true
     },
@@ -568,7 +568,7 @@ export function getSyntheticAuditEventsList(): AuditEventItem[] {
       resource_id: "SYNTH-P-1042",
       outcome: "success",
       correlation_id: "req_synth_102_009",
-      previous_hash: "4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b",
+      previous_hash: "2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b",
       event_hash: "3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c",
       is_synthetic_fixture: true
     },
@@ -581,7 +581,7 @@ export function getSyntheticAuditEventsList(): AuditEventItem[] {
       resource_id: "sess_demo_cli_01",
       outcome: "success",
       correlation_id: "auth_trace_8819",
-      previous_hash: "3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c",
+      previous_hash: "0000000000000000000000000000000000000000000000000000000000000000",
       event_hash: "2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b",
       is_synthetic_fixture: true
     }
