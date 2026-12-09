@@ -68,7 +68,12 @@ export function AdministrationWorkspace() {
         eyebrow="Governance · tenant configuration & security"
         title="Administration"
         description="Tenant hierarchy, role-based access control grants, MFA enforcement policy, active sessions, and emergency break-glass override protocol."
-        action={<StatusPill tone="neutral">Non-operational governance specification</StatusPill>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="neutral">Synthetic fixture</StatusPill>
+            <StatusPill tone="neutral">Non-operational governance specification</StatusPill>
+          </div>
+        }
       />
 
       {/* Tabs with a sliding underline */}

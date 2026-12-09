@@ -134,7 +134,10 @@ export function EvaluationConsole() {
             <span><b>Prompt Schema:</b> <code>m8-synthesis-v1.0</code></span>
             <span><b>Rule Pack:</b> <code>RP-HTN-001 (Candidate spec)</code></span>
           </div>
-          <StatusPill tone="neutral">Synthetic Catalog Only</StatusPill>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="neutral">Synthetic fixture</StatusPill>
+            <StatusPill tone="neutral">Synthetic Catalog Only</StatusPill>
+          </div>
         </div>
 
         <section className="ec-radar glass-panel" aria-label="Catalogue radar: five cases catalogued, none executed">
