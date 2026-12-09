@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Eye, EyeOff, Fingerprint, Pause, Play, Search, ShieldCheck, X
@@ -9,13 +9,17 @@ import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
 import { AnimatedNumber } from "@/components/animated-number";
 import { TiltCard } from "@/components/tilt-card";
-import { AuditEventItem, fetchAuditEvents } from "@/lib/api-client";
+import { AuditEventItem, DataSourceKind, fetchAuditEvents } from "@/lib/api-client";
 import { checkNewestFirstAuditWindow } from "@/lib/audit-chain";
+import { useSessionAuth } from "@/lib/session-context";
 
 export function AuditExplorer() {
+  const { auth } = useSessionAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const [events, setEvents] = useState<AuditEventItem[]>([]);
+  const [sourceKind, setSourceKind] = useState<DataSourceKind>("synthetic");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAction, setSelectedAction] = useState("all");
@@ -24,22 +28,25 @@ export function AuditExplorer() {
   const [chainPaused, setChainPaused] = useState(false);
   const chainRef = useRef<HTMLOListElement>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const data = await fetchAuditEvents();
-        if (mounted) setEvents(data);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchAuditEvents(auth ?? undefined);
+      setEvents(result.data);
+      setSourceKind(result.source);
+    } catch (err) {
+      setEvents([]);
+      setSourceKind("live");
+      setError(err instanceof Error ? err.message : "Failed to load audit events");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  }, [auth]);
+
+  useEffect(() => {
+    void loadEvents();
+  }, [loadEvents]);
 
   const filteredEvents = useMemo(() => {
     return events.filter((e) => {
@@ -101,10 +108,25 @@ export function AuditExplorer() {
       <div className="au-disclaimer glass-panel">
         <div className="au-disclaimer-text">
           <Fingerprint size={16} className="au-accent-ico shrink-0" />
-          <span><strong>Synthetic Audit Fixtures:</strong> All audit entries displayed below are synthetic demonstration fixtures. The hash-chain verification tool runs an in-memory client-side check on these test events; it is not a claim of server-side database immutability.</span>
+          <span>
+            {sourceKind === "live" ? (
+              <><strong>Live Audit Ledger Window:</strong> Displaying audit events returned by the configured API session. Client-side checks inspect stored hashes in the returned window only.</>
+            ) : (
+              <><strong>Synthetic Audit Fixtures:</strong> All audit entries displayed below are synthetic demonstration fixtures. The hash-chain verification tool runs an in-memory client-side check on these test events; it is not a claim of server-side database immutability.</>
+            )}
+          </span>
         </div>
-        <StatusPill tone="neutral">Synthetic audit log</StatusPill>
+        <StatusPill tone={sourceKind === "live" ? "success" : "neutral"}>
+          {sourceKind === "live" ? "Live API" : "Synthetic fixture"}
+        </StatusPill>
       </div>
+
+      {error ? (
+        <div role="alert" className="glass-panel mt-3 flex items-center justify-between gap-3 border border-rose-300 bg-rose-50/90 p-3 text-xs text-rose-900">
+          <span><strong>Live API request failed:</strong> {error}</span>
+          <button type="button" className="button button-secondary !py-1 !text-xs" onClick={() => void loadEvents()}>Retry</button>
+        </div>
+      ) : null}
 
       {/* Summary cards with 3D tilt */}
       <section className="au-metrics" aria-label="Ledger summary">
@@ -201,6 +223,8 @@ export function AuditExplorer() {
             <tbody>
               {loading ? (
                 <tr><td colSpan={7} className="au-empty">Loading audit events...</td></tr>
+              ) : error ? (
+                <tr><td colSpan={7} className="au-empty">Unable to load live audit events.</td></tr>
               ) : filteredEvents.length > 0 ? (
                 filteredEvents.map((evt, i) => (
                   <tr key={evt.id} style={{ animationDelay: `${0.04 + i * 0.05}s` }}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyRound, LogOut } from "lucide-react";
 import { isApiConfigured } from "@/lib/api-client";
 import { useSessionAuth } from "@/lib/session-context";
@@ -8,11 +8,16 @@ import { useSessionAuth } from "@/lib/session-context";
 // Shown only when a live API is configured. Enter a clinician access token and tenant ID for this browser session.
 export function SessionControl() {
   const { auth, signIn, signOut } = useSessionAuth();
+  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState("");
   const [tenant, setTenant] = useState("");
 
-  if (!isApiConfigured()) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || !isApiConfigured()) return null;
 
   if (auth) {
     return (

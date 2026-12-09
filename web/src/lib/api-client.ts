@@ -19,8 +19,47 @@ export class ApiClientError extends Error {
   }
 }
 
+export type DataSourceKind = "live" | "synthetic";
+
+export interface SourcedResult<T> {
+  data: T;
+  source: DataSourceKind;
+}
+
+function isAllowedRuntimeApiUrl(candidate: string): boolean {
+  try {
+    const url = new URL(candidate);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      return false;
+    }
+    if (typeof window !== "undefined" && url.origin === window.location.origin) {
+      return true;
+    }
+    return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function resolveConfiguredApiUrl(): string | undefined {
+  const envConfigured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (envConfigured) {
+    return envConfigured;
+  }
+  if (typeof window !== "undefined") {
+    const runtimeConfigured = (window as Window & { __NORTHSTAR_API_BASE_URL__?: unknown }).__NORTHSTAR_API_BASE_URL__;
+    if (typeof runtimeConfigured === "string") {
+      const trimmed = runtimeConfigured.trim();
+      if (trimmed && isAllowedRuntimeApiUrl(trimmed)) {
+        return trimmed;
+      }
+    }
+  }
+  return undefined;
+}
+
 export function apiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  const configured = resolveConfiguredApiUrl();
   if (!configured) throw new ApiClientError("API base URL is not configured", 0, "api_not_configured");
   const url = new URL(configured);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
@@ -30,7 +69,7 @@ export function apiBaseUrl(): string {
 }
 
 export function isApiConfigured(): boolean {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  const configured = resolveConfiguredApiUrl();
   if (!configured) return false;
   try {
     const url = new URL(configured);
@@ -592,15 +631,12 @@ export function getSyntheticAuditEventsList(): AuditEventItem[] {
 // Client Methods with Live-or-Synthetic Fallback
 // ---------------------------------------------------------------------------
 
-export async function getAiGatewayStatus(auth?: AuthContext): Promise<AiGatewayStatus> {
+export async function getAiGatewayStatus(auth?: AuthContext): Promise<SourcedResult<AiGatewayStatus>> {
   if (!isApiConfigured() || !auth) {
-    return getSyntheticAiStatus();
+    return { data: getSyntheticAiStatus(), source: "synthetic" };
   }
-  try {
-    return await apiRequest<AiGatewayStatus>("/api/v1/ai/status", auth);
-  } catch {
-    return getSyntheticAiStatus();
-  }
+  const data = await apiRequest<AiGatewayStatus>("/api/v1/ai/status", auth);
+  return { data, source: "live" };
 }
 
 export async function createAiDraft(
@@ -610,14 +646,10 @@ export async function createAiDraft(
   if (!isApiConfigured() || !auth) {
     return getCanonicalM8SyntheticDraft();
   }
-  try {
-    return await apiRequest<SyntheticDraftResponse>("/api/v1/ai/drafts", auth, {
-      method: "POST",
-      body: JSON.stringify(request)
-    });
-  } catch {
-    return getCanonicalM8SyntheticDraft();
-  }
+  return apiRequest<SyntheticDraftResponse>("/api/v1/ai/drafts", auth, {
+    method: "POST",
+    body: JSON.stringify(request)
+  });
 }
 
 export interface DraftReviewBody {
@@ -661,40 +693,28 @@ export function submitDraftReview(auth: AuthContext, runId: string, body: DraftR
   });
 }
 
-export async function fetchEvidenceSources(auth?: AuthContext): Promise<EvidenceSourceItem[]> {
+export async function fetchEvidenceSources(auth?: AuthContext): Promise<SourcedResult<EvidenceSourceItem[]>> {
   if (!isApiConfigured() || !auth) {
-    return getSyntheticEvidenceSourcesList();
+    return { data: getSyntheticEvidenceSourcesList(), source: "synthetic" };
   }
-  try {
-    const res = await apiRequest<{ items: EvidenceSourceItem[] }>("/api/v1/evidence/sources", auth);
-    return res.items ?? [];
-  } catch {
-    return getSyntheticEvidenceSourcesList();
-  }
+  const res = await apiRequest<{ items: EvidenceSourceItem[] }>("/api/v1/evidence/sources", auth);
+  return { data: res.items ?? [], source: "live" };
 }
 
-export async function fetchRulePacks(auth?: AuthContext): Promise<RulePackItem[]> {
+export async function fetchRulePacks(auth?: AuthContext): Promise<SourcedResult<RulePackItem[]>> {
   if (!isApiConfigured() || !auth) {
-    return getSyntheticRulePacksList();
+    return { data: getSyntheticRulePacksList(), source: "synthetic" };
   }
-  try {
-    const res = await apiRequest<{ items: RulePackItem[] }>("/api/v1/clinical-rules/rule-packs", auth);
-    return res.items ?? [];
-  } catch {
-    return getSyntheticRulePacksList();
-  }
+  const res = await apiRequest<{ items: RulePackItem[] }>("/api/v1/clinical-rules/rule-packs", auth);
+  return { data: res.items ?? [], source: "live" };
 }
 
-export async function fetchAuditEvents(auth?: AuthContext): Promise<AuditEventItem[]> {
+export async function fetchAuditEvents(auth?: AuthContext): Promise<SourcedResult<AuditEventItem[]>> {
   if (!isApiConfigured() || !auth) {
-    return getSyntheticAuditEventsList();
+    return { data: getSyntheticAuditEventsList(), source: "synthetic" };
   }
-  try {
-    const res = await apiRequest<{ items: AuditEventItem[] }>("/api/v1/audit/events", auth);
-    return res.items ?? [];
-  } catch {
-    return getSyntheticAuditEventsList();
-  }
+  const res = await apiRequest<{ items: AuditEventItem[] }>("/api/v1/audit/events", auth);
+  return { data: res.items ?? [], source: "live" };
 }
 
 export async function fetchHealthStatus(): Promise<HealthCheckResult> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   BookOpen, ChevronRight, FileCheck2, Filter, Fingerprint, GitCompare,
@@ -9,13 +9,17 @@ import {
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
 import { TiltCard } from "@/components/tilt-card";
-import { EvidenceSourceItem, fetchEvidenceSources } from "@/lib/api-client";
+import { DataSourceKind, EvidenceSourceItem, fetchEvidenceSources } from "@/lib/api-client";
+import { useSessionAuth } from "@/lib/session-context";
 
 const stateTone = (s: string) => (s === "approved" ? "success" : s === "expired" ? "danger" : "warning");
 
 export function EvidenceLibrary() {
+  const { auth } = useSessionAuth();
   const reduceMotion = useReducedMotion();
   const [sources, setSources] = useState<EvidenceSourceItem[]>([]);
+  const [sourceKind, setSourceKind] = useState<DataSourceKind>("synthetic");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [jurisdictionFilter, setJurisdictionFilter] = useState("all");
@@ -23,22 +27,27 @@ export function EvidenceLibrary() {
   const [selectedSource, setSelectedSource] = useState<EvidenceSourceItem | null>(null);
   const [showVersionDiff, setShowVersionDiff] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    async function loadSources() {
-      setLoading(true);
-      try {
-        const data = await fetchEvidenceSources();
-        if (mounted) setSources(data);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+  const loadSources = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchEvidenceSources(auth ?? undefined);
+      setSources(result.data);
+      setSourceKind(result.source);
+      setSelectedSource(null);
+    } catch (err) {
+      setSources([]);
+      setSelectedSource(null);
+      setSourceKind("live");
+      setError(err instanceof Error ? err.message : "Failed to load evidence sources");
+    } finally {
+      setLoading(false);
     }
-    loadSources();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  }, [auth]);
+
+  useEffect(() => {
+    void loadSources();
+  }, [loadSources]);
 
   const filteredSources = useMemo(() => {
     return sources.filter((s) => {
@@ -83,10 +92,16 @@ export function EvidenceLibrary() {
         <div className="el2-disclaimer-text">
           <Info size={16} className="el2-accent-ico shrink-0" />
           <span>
-            <strong>Demonstration Sources Only:</strong> Every record indexed below is a synthetic demonstration fixture for testing search, citation resolution, and page/section locator UI. None are genuine clinician-approved medical guidelines. Document and manifest SHA-256 hashes verify technical file integrity only; they do not prove clinical authenticity or source approval.
+            {sourceKind === "live" ? (
+              <><strong>Live API Evidence Registry:</strong> Displaying records returned by the configured API session. Review states and publication boundaries still apply.</>
+            ) : (
+              <><strong>Demonstration Sources Only:</strong> Every record indexed below is a synthetic demonstration fixture for testing search, citation resolution, and page/section locator UI. None are genuine clinician-approved medical guidelines. Document and manifest SHA-256 hashes verify technical file integrity only; they do not prove clinical authenticity or source approval.</>
+            )}
           </span>
         </div>
-        <StatusPill tone="neutral">Demonstration sources</StatusPill>
+        <StatusPill tone={sourceKind === "live" ? "success" : "neutral"}>
+          {sourceKind === "live" ? "Live API" : "Synthetic fixture"}
+        </StatusPill>
       </div>
 
       <section className="el2-metrics" aria-label="Registry summary">
@@ -136,7 +151,12 @@ export function EvidenceLibrary() {
         </div>
       </section>
 
-      {loading ? (
+      {error ? (
+        <div role="alert" className="el2-state glass-panel flex items-center justify-between gap-3 border border-rose-300 bg-rose-50/90 text-rose-900">
+          <span><strong>Live API request failed:</strong> {error}</span>
+          <button type="button" className="button button-secondary !py-1 !text-xs" onClick={() => void loadSources()}>Retry</button>
+        </div>
+      ) : loading ? (
         <div className="el2-state glass-panel">Loading evidence sources registry...</div>
       ) : filteredSources.length > 0 ? (
         <ul className="el2-grid" aria-label="Evidence sources register">
