@@ -23,7 +23,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.13 | Backend tests, migrations, lint, types in CI | DONE | Last CI run on PR #35: 16 of 16 checks passed |
 | 1.14 | Pilot documents, all marked DRAFT | DONE (drafts only) | PR #33; `docs/operations/` |
 | 1.15 | Threat model and hazard register refreshed, no ratings assigned | DONE (refresh only) | PR #34. Ratings BLOCKED-EXTERNAL. |
-| 1.16 | Local model passes the adversarial suite | NOT CLAIMED | 7 of 9 on llama3.2:1b. Accepted limitation, deferred. |
+| 1.16 | Local model passes the adversarial suite | NOT CLAIMED | 7 of 9 on llama3.2:1b. Accepted limitation, deferred; see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md). |
 | 1.17 | Independent security review and penetration test | BLOCKED-EXTERNAL | Not commissioned |
 
 ## 2. Release gates (from the milestone plan)
@@ -48,7 +48,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | O4 | Restore drill on a clean Linux host, with RTO and RPO recorded | OPEN |
 | O5 | Performance benchmark on target hardware | OPEN |
 | O6 | Re-run the adversarial suite on a larger local model | OPEN (needs better hardware) |
-| O7 | Accept the S5 limitation record | OPEN (owner decision) |
+| O7 | Accept the S5 limitation record | OPEN (owner decision) — see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md) |
 
 ## 4. External actions
 
