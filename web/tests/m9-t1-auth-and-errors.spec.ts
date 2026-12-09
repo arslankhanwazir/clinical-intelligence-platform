@@ -12,7 +12,7 @@ async function signInToApi(page: Page) {
 
 async function navigateInApp(page: Page, linkName: string) {
   const width = page.viewportSize()?.width ?? 1440;
-  if (width < 768) {
+  if (width <= 820) {  // matches the sidebar collapse breakpoint in globals.css
     await page.getByRole("button", { name: "Open navigation" }).click();
   }
   await page.locator("aside.sidebar").getByRole("link", { name: linkName, exact: true }).click();
