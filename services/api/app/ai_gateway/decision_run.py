@@ -15,7 +15,8 @@ from app.evidence.models import utc_now
 
 def canonical_draft_sha256(response: SyntheticDraftResponse) -> str:
     """SHA-256 over the canonical JSON of the full response the clinician would see."""
-    payload = response.model_dump(mode="json")
+    # The run identifier names the stored record; it is not part of the draft content.
+    payload = response.model_dump(mode="json", exclude={"decision_run_id"})
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -45,6 +46,7 @@ def record_decision_run(
     actor_sub: str,
     request_id: str,
     response: SyntheticDraftResponse,
+    model_digest: str | None = None,
 ) -> DecisionRun:
     """Add the run row to the current transaction. The caller commits with its audit event."""
     trace = response.m6_rule_evaluation
@@ -63,6 +65,7 @@ def record_decision_run(
         rule_results_status=response.rule_results_status,
         evidence_refs=_evidence_refs(response),
         model=response.model,
+        model_digest=model_digest,
         prompt_version=response.prompt_version,
         verifier_version=VERIFIER_VERSION,
         verification_status=response.verification.status,

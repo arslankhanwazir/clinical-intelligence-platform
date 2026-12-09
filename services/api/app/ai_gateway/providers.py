@@ -113,6 +113,25 @@ class OllamaChatProvider:
                     names.append(name)
         return tuple(sorted(set(names)))
 
+    async def model_digest(self, model: str) -> str | None:
+        """Return the digest Ollama reports for this exact model tag, or None if it cannot be read."""
+        try:
+            async with self._client() as client:
+                response = await client.get("/api/tags")
+                response.raise_for_status()
+                payload = response.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+        models = payload.get("models") if isinstance(payload, dict) else None
+        if not isinstance(models, list):
+            return None
+        for item in models:
+            if isinstance(item, dict) and item.get("name") == model:
+                digest = item.get("digest")
+                if isinstance(digest, str) and digest:
+                    return digest
+        return None
+
     async def generate(
         self,
         *,

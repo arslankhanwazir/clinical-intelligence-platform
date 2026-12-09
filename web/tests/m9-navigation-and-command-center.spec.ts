@@ -6,15 +6,16 @@ test.describe("M9 Command Center & Global Shell", () => {
     await page.goto("/");
 
     // Verify Title & Brand
-    await expect(page.getByText("NORTHSTAR", { exact: true })).toBeVisible();
-    await expect(page.getByText("Clinical intelligence", { exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: "SYNTELIO", exact: true })).toBeVisible();
+    await expect(page.getByText("Clinical Intelligence Platform", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Clinical Command Center" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Trace every fact. Understand every source." })).toBeVisible();
 
     // Verify 4 top operational metric cards
-    await expect(page.getByText("Today's encounters")).toBeVisible();
+    await expect(page.getByText("Ready or missing information")).toBeVisible();
     await expect(page.getByText("Awaiting review")).toBeVisible();
-    await expect(page.getByText("Open data flags")).toBeVisible();
-    await expect(page.getByText("Source updates")).toBeVisible();
+    await expect(page.getByText("Data quality flags")).toBeVisible();
+    await expect(page.getByText("Evidence updates")).toBeVisible();
 
     // Verify Active Work Queue
     await expect(page.getByText("Active Work Queue")).toBeVisible();

@@ -145,6 +145,7 @@ export interface DraftVerification {
 }
 
 export interface SyntheticDraftResponse {
+  decision_run_id?: string | null;
   status: "draft" | "abstained";
   case_id: string;
   jurisdiction: "ZZ";
@@ -617,6 +618,47 @@ export async function createAiDraft(
   } catch {
     return getCanonicalM8SyntheticDraft();
   }
+}
+
+export interface DraftReviewBody {
+  decision: "accepted" | "rejected" | "edited";
+  rationale: string;
+  edited_text_sha256?: string | null;
+}
+
+export interface DraftReviewRecord {
+  id: string;
+  run_id: string;
+  decision: "accepted" | "rejected" | "edited";
+  rationale: string;
+  reviewed_draft_sha256: string;
+  edited_text_sha256: string | null;
+  reviewer_sub: string;
+  created_at: string;
+}
+
+export interface DraftFinalisationRecord {
+  id: string;
+  run_id: string;
+  review_id: string;
+  finalised_draft_sha256: string;
+  finaliser_sub: string;
+  created_at: string;
+}
+
+/** Finalises a draft that a clinician accepted or edited. Refused (409) without that review. No EHR write-back. */
+export function submitDraftFinalisation(auth: AuthContext, runId: string): Promise<DraftFinalisationRecord> {
+  return apiRequest<DraftFinalisationRecord>(`/api/v1/ai/drafts/${encodeURIComponent(runId)}/finalise`, auth, {
+    method: "POST"
+  });
+}
+
+/** Records a clinician's decision on a stored draft run. Requires a live API and a signed-in clinician. */
+export function submitDraftReview(auth: AuthContext, runId: string, body: DraftReviewBody): Promise<DraftReviewRecord> {
+  return apiRequest<DraftReviewRecord>(`/api/v1/ai/drafts/${encodeURIComponent(runId)}/reviews`, auth, {
+    method: "POST",
+    body: JSON.stringify(body)
+  });
 }
 
 export async function fetchEvidenceSources(auth?: AuthContext): Promise<EvidenceSourceItem[]> {

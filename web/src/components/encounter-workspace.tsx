@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
+import { ProvenanceMap } from "@/components/provenance-map";
 import {
   createAiDraft,
   EvidenceCitation,
@@ -22,13 +23,23 @@ import {
   ObservationRecord
 } from "@/lib/demo-data";
 import { formatDate, initials } from "@/lib/utils";
+import { submitDraftFinalisation, submitDraftReview, type AuthContext, type DraftFinalisationRecord, type DraftReviewRecord } from "@/lib/api-client";
 
-export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
+async function sha256Hex(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function EncounterWorkspace({ encounterId, auth }: { encounterId: string; auth?: AuthContext }) {
   // Resolve the selected encounter and corresponding patient
   const encounter = demoEncounters.find((item) => item.id === encounterId) ?? demoEncounters[0];
   const patient = demoPatients.find((p) => p.id === encounter.patientId) ?? demoPatients[0];
 
-  const [reviewState, setReviewState] = useState<"Pending" | "Accepted in demo" | "Rejected in demo" | "Edited in demo">("Pending");
+  const [reviewState, setReviewState] = useState<"Pending" | "Accepted in demo" | "Rejected in demo" | "Edited in demo" | "Recorded: accepted" | "Recorded: rejected" | "Recorded: edited">("Pending");
+  const [reviewRecord, setReviewRecord] = useState<DraftReviewRecord | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [finalisation, setFinalisation] = useState<DraftFinalisationRecord | null>(null);
   const [reviewerNote, setReviewerNote] = useState("");
   const [activeModalCitation, setActiveModalCitation] = useState<EvidenceCitation | null>(null);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
@@ -54,7 +65,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
       setLoadingDraft(true);
       setDraftError(null);
       try {
-        const response = await createAiDraft(undefined, { case_id: "SYNTH-CASE-001" });
+        const response = await createAiDraft(auth, { case_id: "SYNTH-CASE-001" });
         if (mounted) {
           setAiDraft(response);
           if (response.summary) setCustomDraftText(response.summary);
@@ -69,9 +80,49 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
     return () => {
       mounted = false;
     };
-  }, [encounterId]);
+  }, [encounterId, auth]);
+
+  // Live review is possible only with a signed-in session and a stored draft run (decision_run_id).
+  const liveRunId = auth && aiDraft?.decision_run_id ? aiDraft.decision_run_id : null;
+
+  const recordLive = async (decision: "accepted" | "rejected" | "edited", editedText?: string) => {
+    if (!auth || !liveRunId) return;
+    const note = reviewerNote.trim();
+    if (note.length < 3) {
+      setReviewError("Enter a review note of at least 3 characters before recording the decision.");
+      return;
+    }
+    setReviewError(null);
+    try {
+      const record = await submitDraftReview(auth, liveRunId, {
+        decision,
+        rationale: note,
+        edited_text_sha256: decision === "edited" && editedText !== undefined ? await sha256Hex(editedText) : null
+      });
+      setReviewRecord(record);
+      setReviewState(decision === "accepted" ? "Recorded: accepted" : decision === "rejected" ? "Recorded: rejected" : "Recorded: edited");
+      setAuditLog((prev) => [
+        { time: new Date().toLocaleTimeString(), actor: record.reviewer_sub, action: `Clinician ${decision} the draft`, outcome: `Recorded on audit ledger (review ${record.id.slice(0, 8)})` },
+        ...prev
+      ]);
+      if (decision !== "rejected") {
+        const done = await submitDraftFinalisation(auth, liveRunId);
+        setFinalisation(done);
+        setAuditLog((prev) => [
+          { time: new Date().toLocaleTimeString(), actor: done.finaliser_sub, action: "Draft finalised", outcome: `Finalisation record ${done.id.slice(0, 8)} (no EHR write-back)` },
+          ...prev
+        ]);
+      }
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
+    }
+  };
 
   const handleReviewAction = (action: "Accept" | "Reject" | "Edit") => {
+    if (liveRunId && action !== "Edit") {
+      void recordLive(action === "Accept" ? "accepted" : "rejected");
+      return;
+    }
     const time = new Date().toLocaleTimeString();
     if (action === "Accept") {
       setReviewState("Accepted in demo");
@@ -91,6 +142,11 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
   };
 
   const handleSaveEdit = () => {
+    if (liveRunId) {
+      setIsEditingDraft(false);
+      void recordLive("edited", customDraftText);
+      return;
+    }
     setIsEditingDraft(false);
     setReviewState("Edited in demo");
     const time = new Date().toLocaleTimeString();
@@ -114,7 +170,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
       />
 
       {/* Operational context bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-boundary bg-white p-3 shadow-xs">
+      <div className="sx-ctxbar mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill tone="info">Synthetic demo encounter</StatusPill>
           <StatusPill tone="warning">No EHR write-back</StatusPill>
@@ -134,7 +190,7 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
       </div>
 
       {/* Three-column layout from Blueprint Document 03 */}
-      <div className="grid grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(280px,.9fr)_minmax(420px,1.4fr)_minmax(320px,1.1fr)]">
+      <div className="sx-cols grid grid-cols-1 items-start gap-5 min-[1360px]:grid-cols-[minmax(260px,.85fr)_minmax(380px,1.4fr)_minmax(300px,1.1fr)]">
         
         {/* COLUMN 1: PATIENT RECORD & CONTEXT */}
         <section className="space-y-4" aria-label="Patient record column">
@@ -258,6 +314,8 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
               </div>
             </div>
           </div>
+
+          <ProvenanceMap draft={aiDraft} />
 
           {/* AI-Generated Draft Preview (M8 Canonical Contract) */}
           <div className="panel" aria-labelledby="ai-draft-heading">
@@ -454,6 +512,8 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                     tone={
                       reviewState === "Pending"
                         ? "warning"
+                        : reviewState.startsWith("Recorded")
+                        ? "success"
                         : reviewState === "Accepted in demo"
                         ? "success"
                         : reviewState === "Edited in demo"
@@ -484,14 +544,23 @@ export function EncounterWorkspace({ encounterId }: { encounterId: string }) {
                     type="button"
                     onClick={() => handleReviewAction("Accept")}
                   >
-                    <CheckCircle2 size={14} /> Accept & Attest (Demo)
+                    <CheckCircle2 size={14} /> {liveRunId ? "Accept & Attest" : "Accept & Attest (Demo)"}
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
-                <strong>Simulated demo interaction:</strong> Review actions update local browser demonstration state only. No backend attestation, cryptographic signature, or audit event is persisted. Automated chart sign-off and EHR write-back are strictly prohibited.
-              </div>
+              {reviewError ? (
+                <div role="alert" className="rounded-lg bg-red-50 p-2.5 text-[11px] text-red-800">{reviewError}</div>
+              ) : null}
+              {liveRunId ? (
+                <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
+                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}.{finalisation ? ` Finalised as record ${finalisation.id.slice(0, 8)}.` : ""} Automated chart sign-off and EHR write-back are strictly prohibited.
+                </div>
+              ) : (
+                <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
+                  <strong>Simulated demo interaction:</strong> Review actions update local browser demonstration state only. No backend attestation, cryptographic signature, or audit event is persisted. Automated chart sign-off and EHR write-back are strictly prohibited.
+                </div>
+              )}
             </div>
           </div>
         </section>
