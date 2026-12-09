@@ -23,7 +23,7 @@ import {
   ObservationRecord
 } from "@/lib/demo-data";
 import { formatDate, initials } from "@/lib/utils";
-import { submitDraftFinalisation, submitDraftReview, type AuthContext, type DraftFinalisationRecord, type DraftReviewRecord } from "@/lib/api-client";
+import { submitDraftFinalisation, submitDraftReview, ApiClientError, type AuthContext, type DraftFinalisationRecord, type DraftReviewRecord } from "@/lib/api-client";
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -120,7 +120,11 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
         ]);
       }
     } catch (err) {
-      setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
+      if (err instanceof ApiClientError && err.status === 403 && err.message === "step_up_required") {
+        setReviewError("Stronger authentication is required to finalise.");
+      } else {
+        setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
+      }
     }
   };
 
