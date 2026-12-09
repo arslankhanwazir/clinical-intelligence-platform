@@ -11,9 +11,9 @@ async function signInToApi(page: Page) {
 }
 
 async function navigateInApp(page: Page, linkName: string) {
-  const openNav = page.getByRole("button", { name: "Open navigation" });
-  if (await openNav.isVisible()) {
-    await openNav.click();
+  const width = page.viewportSize()?.width ?? 1440;
+  if (width < 768) {
+    await page.getByRole("button", { name: "Open navigation" }).click();
   }
   await page.locator("aside.sidebar").getByRole("link", { name: linkName, exact: true }).click();
 }
