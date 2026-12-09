@@ -87,3 +87,41 @@ def test_ollama_endpoint_rejects_non_loopback_or_unsafe_urls(url):
 def test_ollama_endpoint_accepts_loopback_only():
     settings = Settings(_env_file=None, ollama_base_url="http://localhost:11434/")
     assert settings.ollama_base_url == "http://localhost:11434"
+
+
+def test_production_requires_explicit_finalise_step_up_acr_allowlist():
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            database_url="postgresql+psycopg://northstar:secret@localhost/northstar",
+            evidence_storage_dir="/var/lib/northstar/evidence",
+            oidc_issuer="https://id.example.test/realms/northstar",
+            oidc_jwks_url="https://id.example.test/realms/northstar/protocol/openid-connect/certs",
+            oidc_audience="northstar-api",
+            oidc_privileged_acr_values=["2"],
+        )
+
+
+def test_production_rejects_placeholder_finalise_step_up_acr_allowlist():
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            database_url="postgresql+psycopg://northstar:secret@localhost/northstar",
+            evidence_storage_dir="/var/lib/northstar/evidence",
+            oidc_issuer="https://id.example.test/realms/northstar",
+            oidc_jwks_url="https://id.example.test/realms/northstar/protocol/openid-connect/certs",
+            oidc_audience="northstar-api",
+            oidc_privileged_acr_values=["2"],
+            oidc_finalise_step_up_acr_values=["REPLACE_WITH_VERIFIED_STEP_UP_ACR"],
+        )
+
+
+def test_non_production_step_up_acr_defaults_to_privileged_acr_values():
+    settings = Settings(
+        _env_file=None,
+        app_env="test",
+        oidc_privileged_acr_values="mfa-a, mfa-b",
+    )
+    assert settings.oidc_finalise_step_up_acr_values == ["mfa-a", "mfa-b"]

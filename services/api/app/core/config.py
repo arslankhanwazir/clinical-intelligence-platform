@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     oidc_audience: str | None = None
     oidc_client_id: str = "northstar-api"
     oidc_privileged_acr_values: list[str] = Field(default_factory=lambda: ["2"])
+    oidc_finalise_step_up_acr_values: list[str] = Field(default_factory=lambda: ["2"])
     oidc_jwks_timeout_seconds: int = Field(default=5, ge=1, le=20)
     jwt_leeway_seconds: int = Field(default=30, ge=0, le=120)
 
@@ -116,7 +117,9 @@ class Settings(BaseSettings):
             raise ValueError("Ollama model must be a simple local model tag")
         return value
 
-    @field_validator("oidc_privileged_acr_values", mode="before")
+    @field_validator(
+        "oidc_privileged_acr_values", "oidc_finalise_step_up_acr_values", mode="before"
+    )
     @classmethod
     def parse_acr_values(cls, value):
         if isinstance(value, str):
@@ -132,6 +135,9 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "AI draft gateway requires an explicitly configured local Ollama model"
                 )
+        if self.app_env != "production":
+            if "oidc_finalise_step_up_acr_values" not in self.model_fields_set:
+                self.oidc_finalise_step_up_acr_values = list(self.oidc_privileged_acr_values)
         if self.app_env == "production":
             if "evidence_storage_dir" not in self.model_fields_set:
                 raise ValueError(
@@ -153,6 +159,17 @@ class Settings(BaseSettings):
             ):
                 raise ValueError(
                     "Production requires the actual ACR value(s) verified with the identity provider"
+                )
+            if "oidc_finalise_step_up_acr_values" not in self.model_fields_set:
+                raise ValueError(
+                    "Production requires an explicitly verified finalise step-up ACR allow-list"
+                )
+            if not self.oidc_finalise_step_up_acr_values or any(
+                value.upper().startswith("REPLACE_")
+                for value in self.oidc_finalise_step_up_acr_values
+            ):
+                raise ValueError(
+                    "Production requires the actual finalise step-up ACR value(s) verified with the identity provider"
                 )
         return self
 

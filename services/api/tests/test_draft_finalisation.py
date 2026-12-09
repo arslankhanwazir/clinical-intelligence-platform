@@ -6,8 +6,12 @@ import pytest
 from sqlalchemy import select, text
 
 from app.ai_gateway.finalisation import DraftFinalisation
+from app.ai_gateway.review import DraftReview
+from app.core.config import get_settings
+from app.core.security import get_current_principal
 from app.db.models import AuditEvent
-from conftest import admin_session, tenant_scoped_session
+from app.main import app
+from conftest import admin_session, principal_for, tenant_scoped_session
 from test_draft_review import HASH_A, HASH_B, _as, _clear, _insert_draft_run, _post_review
 
 
@@ -164,3 +168,51 @@ def test_finalisations_cannot_be_changed_or_deleted(client, tenant_id):
     finally:
         db.rollback()
         db.close()
+
+
+def test_finalise_requires_step_up_acr_and_preserves_recorded_review(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    base_settings = get_settings()
+    step_up_settings = base_settings.model_copy(
+        update={
+            "oidc_privileged_acr_values": ["2", "3"],
+            "oidc_finalise_step_up_acr_values": ["3"],
+        }
+    )
+    app.dependency_overrides[get_settings] = lambda: step_up_settings
+    try:
+        app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id, acr="2")
+        review = _post_review(
+            client, tenant_id, run_id, {"decision": "accepted", "rationale": "Matches the source."}
+        )
+        assert review.status_code == 201, review.text
+
+        low_acr = _finalise(client, tenant_id, run_id)
+        assert low_acr.status_code == 403
+        assert low_acr.json()["detail"] == "step_up_required"
+
+        app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id, acr=None)
+        missing_acr = _finalise(client, tenant_id, run_id)
+        assert missing_acr.status_code == 403
+
+        db = tenant_scoped_session(tenant_id)
+        try:
+            assert (
+                db.scalars(select(DraftReview).where(DraftReview.run_id == run_id)).one_or_none()
+                is not None
+            )
+            assert (
+                db.scalars(
+                    select(DraftFinalisation).where(DraftFinalisation.run_id == run_id)
+                ).one_or_none()
+                is None
+            )
+        finally:
+            db.close()
+
+        app.dependency_overrides[get_current_principal] = lambda: principal_for(tenant_id, acr="3")
+        high_acr = _finalise(client, tenant_id, run_id)
+        assert high_acr.status_code == 201, high_acr.text
+    finally:
+        app.dependency_overrides.pop(get_current_principal, None)
+        app.dependency_overrides.pop(get_settings, None)

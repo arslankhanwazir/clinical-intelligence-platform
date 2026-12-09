@@ -535,10 +535,32 @@ def finalise_ai_draft(
     request: Request,
     tenant: TenantContext = Depends(get_tenant_context),
     principal: Principal = Depends(require_roles("clinician")),
+    settings: Settings = Depends(get_settings),
     db: Session = Depends(get_tenant_db_session),
 ) -> DraftFinalisationRecord:
     """Finalise a draft only after a clinician accepted or edited it. No chart or EHR write-back."""
     from sqlalchemy.exc import IntegrityError
+
+    if (
+        not settings.oidc_finalise_step_up_acr_values
+        or principal.acr not in settings.oidc_finalise_step_up_acr_values
+    ):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="ai.draft.finalisation_denied",
+            resource_type="ai_draft_finalisation",
+            resource_id=run_id,
+            outcome="denied",
+            correlation_id=request.state.request_id,
+            metadata={"reason": "step_up_required"},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="step_up_required",
+        )
 
     try:
         row = finalise_draft(
