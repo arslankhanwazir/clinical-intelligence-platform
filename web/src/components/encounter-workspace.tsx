@@ -91,6 +91,29 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
   // Live review is possible only with a signed-in session and a stored draft run (decision_run_id).
   const liveRunId = auth && aiDraft?.decision_run_id ? aiDraft.decision_run_id : null;
 
+  const handleFinaliseError = (err: unknown, fallback: string) => {
+    if (err instanceof ApiClientError && err.status === 403 && err.message === "step_up_required") {
+      setReviewError("Stronger authentication is required to finalise.");
+    } else {
+      setReviewError(err instanceof Error ? err.message : fallback);
+    }
+  };
+
+  const attestLive = async () => {
+    if (!auth || !liveRunId) return;
+    setReviewError(null);
+    try {
+      const done = await submitDraftFinalisation(auth, liveRunId);
+      setFinalisation(done);
+      setAuditLog((prev) => [
+        { time: new Date().toLocaleTimeString(), actor: done.finaliser_sub, action: "Draft finalised", outcome: `Finalisation record ${done.id.slice(0, 8)} (no EHR write-back)` },
+        ...prev
+      ]);
+    } catch (err) {
+      handleFinaliseError(err, "The draft could not be finalised.");
+    }
+  };
+
   const recordLive = async (decision: "accepted" | "rejected" | "edited", editedText?: string) => {
     if (!auth || !liveRunId) return;
     const note = reviewerNote.trim();
@@ -111,20 +134,12 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
         { time: new Date().toLocaleTimeString(), actor: record.reviewer_sub, action: `Clinician ${decision} the draft`, outcome: `Recorded on audit ledger (review ${record.id.slice(0, 8)})` },
         ...prev
       ]);
-      if (decision !== "rejected") {
-        const done = await submitDraftFinalisation(auth, liveRunId);
-        setFinalisation(done);
-        setAuditLog((prev) => [
-          { time: new Date().toLocaleTimeString(), actor: done.finaliser_sub, action: "Draft finalised", outcome: `Finalisation record ${done.id.slice(0, 8)} (no EHR write-back)` },
-          ...prev
-        ]);
+      // Only explicit Accept & Attest finalises immediately; Edit records the review until Attest & Finalise is clicked.
+      if (decision === "accepted") {
+        await attestLive();
       }
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 403 && err.message === "step_up_required") {
-        setReviewError("Stronger authentication is required to finalise.");
-      } else {
-        setReviewError(err instanceof Error ? err.message : "The review could not be recorded.");
-      }
+      handleFinaliseError(err, "The review could not be recorded.");
     }
   };
 
@@ -556,27 +571,41 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
                   </StatusPill>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    className="button button-secondary !py-2 !text-xs"
-                    type="button"
-                    onClick={() => handleReviewAction("Edit")}
-                  >
-                    Edit draft
-                  </button>
-                  <button
-                    className="button button-danger !py-2 !text-xs"
-                    type="button"
-                    onClick={() => handleReviewAction("Reject")}
-                  >
-                    Reject draft
-                  </button>
-                  <button
-                    className="button button-primary !py-2 !text-xs"
-                    type="button"
-                    onClick={() => handleReviewAction("Accept")}
-                  >
-                    <CheckCircle2 size={14} /> {liveRunId ? "Accept & Attest" : "Accept & Attest (Demo)"}
-                  </button>
+                  {liveRunId && reviewRecord ? (
+                    reviewRecord.decision !== "rejected" && !finalisation ? (
+                      <button
+                        className="button button-primary !py-2 !text-xs"
+                        type="button"
+                        onClick={() => void attestLive()}
+                      >
+                        <CheckCircle2 size={14} /> Attest &amp; Finalise
+                      </button>
+                    ) : null
+                  ) : (
+                    <>
+                      <button
+                        className="button button-secondary !py-2 !text-xs"
+                        type="button"
+                        onClick={() => handleReviewAction("Edit")}
+                      >
+                        Edit draft
+                      </button>
+                      <button
+                        className="button button-danger !py-2 !text-xs"
+                        type="button"
+                        onClick={() => handleReviewAction("Reject")}
+                      >
+                        Reject draft
+                      </button>
+                      <button
+                        className="button button-primary !py-2 !text-xs"
+                        type="button"
+                        onClick={() => handleReviewAction("Accept")}
+                      >
+                        <CheckCircle2 size={14} /> {liveRunId ? "Accept & Attest" : "Accept & Attest (Demo)"}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -585,7 +614,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
               ) : null}
               {liveRunId ? (
                 <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
-                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}.{finalisation ? ` Finalised as record ${finalisation.id.slice(0, 8)}.` : ""} Automated chart sign-off and EHR write-back are strictly prohibited.
+                  <strong>Recorded review:</strong> Decisions are stored on the tamper-evident audit ledger with the draft hash and your identity{reviewRecord ? ` (review ${reviewRecord.id.slice(0, 8)}, ${new Date(reviewRecord.created_at).toLocaleString()})` : ""}.{finalisation ? ` Finalised as record ${finalisation.id.slice(0, 8)}.` : reviewRecord?.decision === "edited" ? " Review saved without finalising; click Attest & Finalise to finalise." : ""} Automated chart sign-off and EHR write-back are strictly prohibited.
                 </div>
               ) : (
                 <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
