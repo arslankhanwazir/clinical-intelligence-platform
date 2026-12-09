@@ -57,6 +57,7 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
   const [aiDraft, setAiDraft] = useState<SyntheticDraftResponse | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftReloadCount, setDraftReloadCount] = useState(0);
 
   // Load canonical M8 draft on initial render
   useEffect(() => {
@@ -71,7 +72,10 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
           if (response.summary) setCustomDraftText(response.summary);
         }
       } catch (err) {
-        if (mounted) setDraftError(err instanceof Error ? err.message : "Failed to load draft");
+        if (mounted) {
+          setAiDraft(null);
+          setDraftError(err instanceof Error ? err.message : "Failed to load draft");
+        }
       } finally {
         if (mounted) setLoadingDraft(false);
       }
@@ -80,7 +84,9 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
     return () => {
       mounted = false;
     };
-  }, [encounterId, auth]);
+  }, [encounterId, auth, draftReloadCount]);
+
+  const isFixture = Boolean(aiDraft?.is_synthetic_fixture);
 
   // Live review is possible only with a signed-in session and a stored draft run (decision_run_id).
   const liveRunId = auth && aiDraft?.decision_run_id ? aiDraft.decision_run_id : null;
@@ -337,9 +343,18 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
                   Generating schema-constrained clinical draft from approved evidence...
                 </div>
               ) : draftError ? (
-                <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
-                  <div className="font-bold">Draft error</div>
-                  <div>{draftError}</div>
+                <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">
+                  <div>
+                    <div className="font-bold">Live API request failed</div>
+                    <div>{draftError}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="button button-secondary !py-1 !text-xs"
+                    onClick={() => setDraftReloadCount((c) => c + 1)}
+                  >
+                    Retry
+                  </button>
                 </div>
               ) : aiDraft ? (
                 <>
@@ -381,18 +396,30 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
                       <span className="rounded bg-white px-2 py-0.5 text-[10px] font-mono text-[#315fc6] border border-[#d2e2fa]">
                         Jurisdiction: {aiDraft.jurisdiction}
                       </span>
-                      <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] text-amber-900 border border-amber-200">
-                        Model: {aiDraft.model ?? "llama3.2:3b"} (Configured · Unavailable locally)
-                      </span>
+                      {isFixture ? (
+                        <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] text-amber-900 border border-amber-200">
+                          Model: {aiDraft.model ?? "llama3.2:3b"} (Configured · Unavailable locally)
+                        </span>
+                      ) : (
+                        <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-900 border border-emerald-200">
+                          Model: {aiDraft.model ?? "Unavailable"} ({aiDraft.provider} · Live API · {aiDraft.status})
+                        </span>
+                      )}
                       <span className="rounded bg-white px-2 py-0.5 text-[10px] text-muted border border-slate-200">
                         Prompt: {aiDraft.prompt_version}
                       </span>
+                    </div>
+
+                    <div role="status" className="mt-2.5 rounded-lg border border-[#c7dafc] bg-[#eef4ff] px-2.5 py-2 text-[10px] text-[#1e3a8a] leading-relaxed">
+                      <strong>Fixed case scope:</strong> {isFixture ? "Demonstration drafts use" : "Live API drafts evaluate"} the fixed server-owned synthetic case (<code>{aiDraft.case_id}</code>) regardless of the selected encounter route (<code>{encounterId}</code>).
                     </div>
                   </div>
 
                   {/* Grounded Claims with Fact & Evidence Support */}
                   <div>
-                    <h3 className="mb-2 text-xs font-extrabold text-ink">Grounded Demonstration Claims ({aiDraft.claims.length})</h3>
+                    <h3 className="mb-2 text-xs font-extrabold text-ink">
+                      {isFixture ? "Grounded Demonstration Claims" : "Grounded Draft Claims"} ({aiDraft.claims.length})
+                    </h3>
                     <div className="space-y-2.5">
                       {aiDraft.claims.map((claim, idx) => (
                         <div key={idx} className="rounded-lg border border-slate-100 bg-white p-3 shadow-xs">
@@ -580,7 +607,9 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
                 aiDraft.evidence.map((item) => (
                   <div key={item.citation_id} className="rounded-xl border border-slate-100 bg-white p-3 shadow-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <StatusPill tone="neutral">Demonstration Citation</StatusPill>
+                      <StatusPill tone={isFixture ? "neutral" : "info"}>
+                        {isFixture ? "Demonstration Citation" : "Live Evidence Citation"}
+                      </StatusPill>
                       <span className="font-mono text-[9px] text-muted">{item.citation.source_id}</span>
                     </div>
                     <div className="mt-2 text-xs font-extrabold text-ink">
@@ -631,31 +660,66 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
             <div className="panel-body space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted">Verification Status</span>
-                <StatusPill tone="neutral">
-                  {aiDraft?.is_synthetic_fixture ? "Simulated Fixture (Not live)" : (aiDraft?.verification?.status ?? "Not run")}
+                <StatusPill
+                  tone={
+                    isFixture
+                      ? "neutral"
+                      : aiDraft?.verification?.status === "passed"
+                        ? "success"
+                        : aiDraft?.verification?.status === "rejected"
+                          ? "danger"
+                          : "warning"
+                  }
+                >
+                  {isFixture ? "Simulated Fixture (Not live)" : (aiDraft?.verification?.status ?? "Not run")}
                 </StatusPill>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Live Verifier Execution</span>
-                <span className="font-mono text-[11px] text-muted">Not run (Demonstration mode)</span>
+                <span className="font-mono text-[11px] text-muted">
+                  {isFixture
+                    ? "Not run (Demonstration mode)"
+                    : aiDraft?.verification?.status === "passed"
+                      ? "Passed (Live verifier)"
+                      : aiDraft?.verification?.status === "rejected"
+                        ? "Rejected (Live verifier)"
+                        : "Not run"}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Reported Reason Codes</span>
                 <span className="font-mono text-[10px] text-muted">
-                  {aiDraft?.verification?.reason_codes?.join(", ") ?? "Not available"}
+                  {aiDraft?.verification?.reason_codes?.length
+                    ? aiDraft.verification.reason_codes.join(", ")
+                    : aiDraft?.reason_codes?.length
+                      ? aiDraft.reason_codes.join(", ")
+                      : "None"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Model Inference Status</span>
                 <span className="font-mono text-[10px] text-muted">
-                  Configured (Unavailable locally)
+                  {isFixture
+                    ? "Configured (Unavailable locally)"
+                    : aiDraft?.model
+                      ? `${aiDraft.provider}: ${aiDraft.model}`
+                      : aiDraft
+                        ? `${aiDraft.provider}: unavailable`
+                        : "Unavailable"}
                 </span>
               </div>
-              <div className="mt-2 rounded-lg bg-amber-50/70 border border-amber-200 p-2.5 text-[10px] text-amber-900 leading-relaxed">
-                <strong>Demonstration response:</strong> This draft is generated from a synthetic test fixture. No live local Ollama model was run, and no live claim verifier was executed.
-              </div>
+              {isFixture || !aiDraft ? (
+                <div className="mt-2 rounded-lg bg-amber-50/70 border border-amber-200 p-2.5 text-[10px] text-amber-900 leading-relaxed">
+                  <strong>Demonstration response:</strong> This draft is generated from a synthetic test fixture. No live local Ollama model was run, and no live claim verifier was executed.
+                </div>
+              ) : (
+                <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-[10px] text-emerald-900 leading-relaxed">
+                  <strong>Live API response:</strong> Draft status is <code>{aiDraft.status}</code> with verifier status <code>{aiDraft.verification.status}</code> on fixed server case <code>{aiDraft.case_id}</code>.
+                </div>
+              )}
               <div className="rounded-lg bg-slate-50 p-2 text-[10px] text-muted">
-                Checks in schema: {aiDraft?.verification?.checks?.join(", ") ?? "None"}
+                {isFixture ? "Checks in schema:" : "Checks run:"}{" "}
+                {aiDraft?.verification?.checks?.length ? aiDraft.verification.checks.join(", ") : "None"}
               </div>
             </div>
           </section>
