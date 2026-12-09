@@ -55,7 +55,12 @@ export function EncounterList() {
         eyebrow="Synthetic encounters · clinical schedule"
         title="Encounters"
         description="Clinical encounter workspaces used to demonstrate patient context, deterministic rule gating, evidence retrieval, and human review."
-        action={<StatusPill tone="info">{total} demo encounters</StatusPill>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="neutral">Synthetic fixture</StatusPill>
+            <StatusPill tone="info">{total} demo encounters</StatusPill>
+          </div>
+        }
       />
 
       {/* Summary cards */}

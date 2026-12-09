@@ -5,17 +5,42 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Filter, GitMerge, Search, ShieldCheck, Users, X, CheckCircle2, AlertTriangle, Activity } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { StatusPill } from "@/components/status-pill";
+import { fetchPatient, isApiConfigured, type LivePatientContext } from "@/lib/api-client";
 import { demoPatients } from "@/lib/demo-data";
+import { useSessionAuth } from "@/lib/session-context";
 import { formatDate, initials } from "@/lib/utils";
 
 const isIssue = (state: string) => state === "Needs review" || state === "Conflicted" || state === "Stale";
 const isConflict = (state: string) => state === "Conflicted" || state === "Stale";
 
 export function PatientDirectory() {
+  const { auth } = useSessionAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSite, setSelectedSite] = useState<string>("all");
   const [qualityFilter, setQualityFilter] = useState<"all" | "attention_needed" | "valid">("all");
   const [showReconcileDialog, setShowReconcileDialog] = useState(false);
+  const [liveLookupId, setLiveLookupId] = useState("");
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveResult, setLiveResult] = useState<LivePatientContext | null>(null);
+
+  const runLiveLookup = async (targetId: string) => {
+    const trimmed = targetId.trim();
+    if (!auth || !trimmed) return;
+    setLiveLoading(true);
+    setLiveError(null);
+    setLiveResult(null);
+    try {
+      const res = await fetchPatient(auth, trimmed);
+      if (res.source === "live" && res.data) {
+        setLiveResult(res.data);
+      }
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : "Failed to load patient context");
+    } finally {
+      setLiveLoading(false);
+    }
+  };
 
   const filteredPatients = useMemo(() => {
     return demoPatients.filter((p) => {
@@ -93,10 +118,74 @@ export function PatientDirectory() {
           </span>
         </div>
         <div className="pd-guard-tags">
+          <StatusPill tone="neutral">Synthetic fixture</StatusPill>
           <StatusPill tone="info">Tenant: Demo Clinic</StatusPill>
           <StatusPill tone="neutral">Synthetic cohort</StatusPill>
         </div>
       </div>
+
+      {auth && isApiConfigured() ? (
+        <section className="glass-panel mb-4 p-4" aria-label="Authorized live patient lookup">
+          <form
+            className="flex flex-wrap items-center justify-between gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runLiveLookup(liveLookupId);
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone="success">Live API</StatusPill>
+              <label htmlFor="live-patient-lookup" className="text-xs font-bold text-ink">
+                Authorized patient UUID lookup
+              </label>
+            </div>
+            <div className="flex flex-1 min-w-[240px] max-w-xl items-center gap-2">
+              <input
+                id="live-patient-lookup"
+                type="text"
+                className="input text-xs"
+                placeholder="Enter authorized patient UUID..."
+                value={liveLookupId}
+                onChange={(e) => setLiveLookupId(e.target.value)}
+              />
+              <button
+                type="submit"
+                className="button button-primary !py-2 !text-xs whitespace-nowrap"
+                disabled={liveLoading || !liveLookupId.trim()}
+              >
+                {liveLoading ? "Loading..." : "Lookup live patient"}
+              </button>
+            </div>
+          </form>
+          {liveError ? (
+            <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50/90 p-3 text-xs text-rose-900">
+              <span><strong>Live API request failed:</strong> {liveError}</span>
+              <button
+                type="button"
+                className="button button-secondary !py-1 !text-xs"
+                onClick={() => void runLiveLookup(liveLookupId)}
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
+          {liveResult ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+              <div>
+                <div className="font-bold">
+                  Authorized patient loaded · {liveResult.patient_id}
+                </div>
+                <div className="text-[11px] text-emerald-900">
+                  Source system: {liveResult.source_system} · Data quality flags: {liveResult.data_quality.length}
+                </div>
+              </div>
+              <Link href={`/patients/${liveResult.patient_id}`} className="button button-secondary !py-1.5 !text-xs">
+                Open live profile &amp; timeline <ArrowRight size={13} />
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Directory */}
       <section className="pd-card glass-panel" aria-label="Patient directory">
