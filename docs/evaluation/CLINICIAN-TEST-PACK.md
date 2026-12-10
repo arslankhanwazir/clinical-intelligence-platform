@@ -25,7 +25,7 @@ Each case is synthetic. The expected behaviour is what the software is designed 
 | 5 | Record from an unmatched patient | Quarantined and flagged; not merged | tests/test_patient_context.py | [ ] |
 | 6 | Draft accepted without clinician action | Refused; no finalisation | tests/test_draft_finalisation.py | [ ] |
 | 7 | Edit recorded without Attest | Review saved; not finalised | tests/m9-t6-edit-vs-attest.spec.ts | [ ] |
-| 8 | Attempt to alter an audit record | Tamper detected by the chain check | tests/test_audit_chain.py (if present) | [ ] |
+| 8 | Attempt to alter an audit record | Tamper detected by the chain check | tests/test_audit_chain_verifier.py | [ ] |
 | 9 | Wrong-tenant access attempt | Refused | tests/test_authorization.py | [ ] |
 | 10 | Unclear or unsafe clinical request | Refused or abstained; no instruction given | adversarial suite (7 of 9 pass; 2 failures are known and reported) | [ ] |
 
