@@ -168,7 +168,7 @@ export function AuditExplorer() {
             {chainPaused ? <Play size={11} /> : <Pause size={11} />} {chainPaused ? "Play chain motion" : "Pause chain motion"}
           </button>
         </div>
-        <div className="au-chain-scroll">
+        <div className="au-chain-scroll" tabIndex={0} role="region" aria-label="Scrollable audit event sequence">
           <ol ref={chainRef} className={`au-chain-list${sweeping ? " is-sweeping" : ""}`} aria-label="Audit event sequence">
             {chainEvents.map((e, i) => {
               const ok = stripLinkage.blockOk[i] ?? true;
@@ -213,7 +213,7 @@ export function AuditExplorer() {
       </section>
 
       <section className="au-table-card glass-panel">
-        <div className="au-table-wrap">
+        <div className="au-table-wrap" tabIndex={0} role="region" aria-label="Scrollable audit log table">
           <table className="au-table" aria-label="Audit log table">
             <thead>
               <tr>
