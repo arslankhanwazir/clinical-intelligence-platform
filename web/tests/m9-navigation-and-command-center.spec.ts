@@ -26,7 +26,13 @@ test.describe("M9 Command Center & Global Shell", () => {
     // Verify Platform & Service Health
     await expect(page.getByText("Platform & Service Health")).toBeVisible();
     await expect(page.getByText("API Service Liveness")).toBeVisible();
+    await expect(
+      page.locator(".sx-checks li", { hasText: /API service liveness/i }).getByText("Not configured", { exact: true })
+    ).toBeVisible();
     await expect(page.getByText("Tamper-Evident Audit Ledger")).toBeVisible();
+    await expect(
+      page.locator(".sx-checks li", { hasText: /Tamper-evident audit ledger/i }).getByText("Not verified in demo", { exact: true })
+    ).toBeVisible();
 
     // Verify Command Palette triggers on Ctrl+K
     const searchInput = page.getByPlaceholder("Search patients, encounters, evidence...");
@@ -64,5 +70,17 @@ test.describe("M9 Command Center & Global Shell", () => {
     const accessibilityScanResults = await new AxeBuilder({ page })
       .analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
+  });
+
+  test("shows offline notice when network connection is lost and hides it when restored", async ({ page, context }) => {
+    await page.goto("/");
+    const offlineNotice = page.getByRole("status").filter({ hasText: /Offline/i });
+    await expect(offlineNotice).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect(offlineNotice).toBeVisible();
+
+    await context.setOffline(false);
+    await expect(offlineNotice).toBeHidden();
   });
 });

@@ -85,6 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const normalized = query.trim().toLowerCase();
   const matches = useMemo(() => {
     const pages = navigation.map((item) => ({ label: item.label, href: item.href, detail: "Navigate to section" }));
@@ -114,6 +115,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setPaletteOpen(false);
     setQuery("");
   }, [pathname]);
+
+  useEffect(() => {
+    const syncNetworkStatus = () => {
+      setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
+    };
+    syncNetworkStatus();
+    window.addEventListener("online", syncNetworkStatus);
+    window.addEventListener("offline", syncNetworkStatus);
+    return () => {
+      window.removeEventListener("online", syncNetworkStatus);
+      window.removeEventListener("offline", syncNetworkStatus);
+    };
+  }, []);
 
   const selectResult = (href: string) => {
     router.push(href);
@@ -176,6 +190,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <FileCheck2 size={15} />
             <span>DEMO DATA ONLY — Every patient, encounter, observation and evidence item below is synthetic. No live clinical system is connected.</span>
           </div>
+          {isOffline ? (
+            <div role="status" className="glass-panel mt-3 p-3 text-xs leading-relaxed">
+              <strong>Offline:</strong> Browser network connection lost. Cached views only; live API actions are unavailable until reconnected.
+            </div>
+          ) : null}
           <motion.div key={pathname} className="route-enter" initial={reduceMotion ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
             {children}
           </motion.div>

@@ -6,6 +6,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/review-queue");
 
     await expect(page.getByRole("heading", { name: "Review Queue" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.locator(".data-label").filter({ hasText: "Ready for Review" })).toBeVisible();
     await expect(page.getByText("Missing / Incomplete Context")).toBeVisible();
     await expect(page.getByText("Evidence Verification Due")).toBeVisible();
@@ -21,6 +23,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/evidence-library");
 
     await expect(page.getByRole("heading", { name: "Evidence Library" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText("Total Demonstration Fixtures")).toBeVisible();
     await expect(page.getByText("SYNTH-SRC-014").first()).toBeVisible();
     await expect(page.getByText("SYNTH-SRC-018")).toBeVisible();
@@ -42,6 +46,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/rule-packs");
 
     await expect(page.getByRole("heading", { name: "Rule Packs" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText(/RP-HTN-001/i).first()).toBeVisible();
     await expect(page.getByText(/Clinical Rule Execution Blocked/i).first()).toBeVisible();
     await expect(page.getByText("Rule Pack Manifest & Parameter Schema")).toBeVisible();
@@ -59,6 +65,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/integrations");
 
     await expect(page.getByRole("heading", { name: "Integrations Center" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText("FHIR R4 Ingestion Endpoints")).toBeVisible();
     await expect(page.getByText("/api/v1/patient-context/imports/fhir-r4")).toBeVisible();
     await expect(page.getByText("HL7 CDS Hooks 2.0.1 Integration Surface")).toBeVisible();
@@ -80,6 +88,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/evaluation");
 
     await expect(page.getByRole("heading", { name: "Evaluation Console" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText("Formal clinical evaluation not yet performed; planned for M10.")).toBeVisible();
     await expect(page.getByText("Clinical Accuracy Benchmark")).toBeVisible();
     await expect(page.getByText("Not performed")).toBeVisible();
@@ -91,6 +101,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/audit-security");
 
     await expect(page.getByRole("heading", { name: "Audit & Security Explorer" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText("Synthetic Audit Fixtures")).toBeVisible();
     await expect(page.getByText("Hash Chain Integrity Check")).toBeVisible();
     await expect(page.getByText("Simulated (Demo)")).toBeVisible();
@@ -106,6 +118,8 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await page.goto("/administration");
 
     await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
     await expect(page.getByText("Demo Clinic Organization")).toBeVisible();
     await expect(page.getByText("North Clinic")).toBeVisible();
 

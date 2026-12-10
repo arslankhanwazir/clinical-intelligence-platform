@@ -13,8 +13,8 @@ Rule: a claim goes in a presentation only if its status below is PROVEN. Anythin
 | 7 | The stored patient context has a reproducible fingerprint | PROVEN (merged) | `main` (`PR #25`, `test_stored_context_fingerprint.py`) |
 | 8 | The AI draft is linked to the patient context fingerprint | NOT YET PROVEN | Blocked: needs a clinician to approve how stored data becomes rule inputs |
 | 9 | The AI model passes the adversarial safety suite | NOT YET PROVEN | `7 of 9` pass across baseline (`m12-ollama-adversarial-llama3.2-1b.json`) and 3 S7b runs (`S7b-target-pc-measurement-evidence.md`); `POS-CTRL-001` and `ADV-INSUFF-001` fail on `llama3.2:1b`. Larger-model run pending (`O4`) |
-| 10 | The backend unit and integration suite passes | PROVEN in local tests and CI | SQLite on `main` (`T5`): `301 passed, 20 skipped` (`20` PostgreSQL RLS/privilege tests in `test_postgres_rls.py`); CI runs those 20 tests against PostgreSQL 16 (`api-ci.yml`) |
-| 11 | The frontend has all 12 routes redesigned, auth-wired (core workspaces), and passing automated QA | PROVEN (merged on `main`) | `main` (`PR #35`, `PR #40`, `T5`/`T6` Option B); ADR-0007 ACCEPTED; `220` Playwright tests on `main` (`fix/t7-patient-reads` adds patient-context reads & fixture labels) |
+| 10 | The backend unit and integration suite passes | PROVEN in local tests and CI | SQLite on `origin/main`: `306 passed, 20 skipped` (`20` PostgreSQL RLS/privilege tests in `test_postgres_rls.py`); CI runs those 20 tests against PostgreSQL 16 (`api-ci.yml`) |
+| 11 | The frontend has all 12 routes redesigned, auth-wired (core workspaces), and passing automated QA | PROVEN (merged on `main`) | `origin/main` (`PR #35`, `PR #40`, `PR #41`, `PR #42`, `PR #49`); ADR-0007 ACCEPTED; `232` Playwright tests passing on `origin/main` |
 | 12 | CI gating runs required checks on all PRs (including docs-only PRs) | PROVEN (merged on `main`) | PR #40 (`.github/workflows/api-ci.yml`); `m10-security-qa.yml`, `m11-linux-validation.yml`, `gitleaks.yml` |
 | 13 | The Attest & Finalise flow records a review, enforces step-up ACR, and finalises | PROVEN in API tests & mocked-API Playwright tests; NOT YET PROVEN end-to-end with live Keycloak/Ollama | `test_draft_finalisation.py` (incl. `403 step_up_required`), `m9-t5-step-up-finalise.spec.ts`, `m9-t6-edit-vs-attest.spec.ts`; live end-to-end run with real Keycloak/Ollama pending |
 | 14 | Users sign in with an enterprise identity provider (OIDC PKCE) | NOT BUILT | Keycloak realm not deployed and PKCE login flow not built; web UI uses in-memory manual token entry only |
@@ -27,7 +27,7 @@ Rule: a claim goes in a presentation only if its status below is PROVEN. Anythin
 ## Wording rules for the presentation
 - Say "engineering demonstrator with synthetic data", never "clinically validated".
 - Say "designed to", "tested in synthetic scenarios", or "pending" for rows 8, 9, 13, 14, 15, 16 and 18.
-- Do not compare with competitors using numbers. Use the register in `docs/project/competitive-evidence.md`.
+- Do not compare with competitors using numbers. Use the register in `docs/competitive-research/README.md`.
 - Show failures with the successes (row 9).
 
 ## Sources

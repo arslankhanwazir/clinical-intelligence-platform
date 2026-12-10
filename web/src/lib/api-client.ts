@@ -299,6 +299,7 @@ export interface HealthCheckResult {
   database: string;
   checked_at: string;
   is_live_service: boolean;
+  status?: "not configured" | "operational" | "offline";
 }
 
 // ---------------------------------------------------------------------------
@@ -868,11 +869,12 @@ export async function fetchHealthStatus(): Promise<HealthCheckResult> {
   const timestamp = new Date().toISOString();
   if (!isApiConfigured()) {
     return {
-      live: true,
+      live: false,
       ready: false,
       database: "synthetic_fixtures_only",
       checked_at: timestamp,
-      is_live_service: false
+      is_live_service: false,
+      status: "not configured"
     };
   }
   try {
@@ -886,7 +888,8 @@ export async function fetchHealthStatus(): Promise<HealthCheckResult> {
       ready: readyOk,
       database: readyOk ? "reachable" : "unavailable",
       checked_at: timestamp,
-      is_live_service: true
+      is_live_service: true,
+      status: liveOk ? "operational" : "offline"
     };
   } catch {
     return {
@@ -894,7 +897,8 @@ export async function fetchHealthStatus(): Promise<HealthCheckResult> {
       ready: false,
       database: "offline",
       checked_at: timestamp,
-      is_live_service: false
+      is_live_service: false,
+      status: "offline"
     };
   }
 }

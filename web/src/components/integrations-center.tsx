@@ -175,7 +175,7 @@ export function IntegrationsCenter() {
               </div>
               <StatusPill tone="neutral">5 configured specifications</StatusPill>
             </div>
-            <div className="int-table-wrap">
+            <div className="int-table-wrap" tabIndex={0} role="region" aria-label="Scrollable FHIR R4 ingestion endpoints table">
               <table className="int-table">
                 <thead><tr><th>Resource</th><th>API Route</th><th>Supported Mappings</th><th>Rate Limit</th><th>Last Ingestion Sync</th><th>Status</th></tr></thead>
                 <tbody>
@@ -227,7 +227,7 @@ export function IntegrationsCenter() {
             </div>
             <StatusPill tone="danger">{rejectedRecords.length} records in quarantine</StatusPill>
           </div>
-          <div className="int-table-wrap">
+          <div className="int-table-wrap" tabIndex={0} role="region" aria-label="Scrollable rejected ingestion records table">
             <table className="int-table">
               <thead><tr><th>Rejection ID</th><th>Source Feed</th><th>Resource</th><th>Timestamp</th><th>Error &amp; Diagnostic Reason</th><th>Rejection Code</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
@@ -263,7 +263,7 @@ export function IntegrationsCenter() {
             </div>
             <StatusPill tone="info">No secrets displayed</StatusPill>
           </div>
-          <div className="int-table-wrap">
+          <div className="int-table-wrap" tabIndex={0} role="region" aria-label="Scrollable authorized integration accounts table">
             <table className="int-table">
               <thead><tr><th>Account Identity</th><th>System Client</th><th>Granted Scopes</th><th>Rate Quota</th><th>Expiry</th><th>Security State</th></tr></thead>
               <tbody>
