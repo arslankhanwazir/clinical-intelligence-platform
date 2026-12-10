@@ -1,0 +1,31 @@
+PROPRIETARY LICENCE
+
+Copyright (c) 2026 Arslan Khan. All rights reserved.
+Effective date: 10 December 2026
+
+1. OWNERSHIP
+The software, documentation, designs and all other materials in this repository ("the Software") are owned by Arslan Khan. No ownership is transferred by access to or viewing of the repository.
+
+2. NO LICENCE GRANTED
+No licence is granted to copy, modify, merge, publish, distribute, sublicense, sell, host, deploy or otherwise use the Software, in whole or in part, except as expressly agreed in a separate written agreement signed by the owner.
+
+3. PERMITTED VIEWING
+You may view the source code for evaluation purposes only, where access has been given by the owner. Viewing grants no other rights.
+
+4. NO CLINICAL OR REGULATORY APPROVAL
+The Software is a synthetic engineering demonstrator. It has not been validated for clinical use, is not approved, certified or registered by any regulator, and must not be used to diagnose, treat or make decisions about patient care. Clinical, legal, regulatory and ethical approvals are separate and are not implied by this licence.
+
+5. SYNTHETIC DATA ONLY
+The Software is intended for use with synthetic data. Do not supply real patient information or real clinical source material to the Software.
+
+6. THIRD-PARTY COMPONENTS
+Third-party components are used under their own licences, which are listed in the relevant dependency files and the software bill of materials produced by the continuous integration pipeline. Those licences apply to the components only.
+
+7. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+8. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE OWNER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+9. CONTACT
+Licence requests and written permissions: Arslan Khan, arslankhanwazir@gmail.com.
