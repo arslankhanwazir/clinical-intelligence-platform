@@ -81,7 +81,8 @@ export function IntegrationsCenter() {
         title="Integrations Center"
         description="FHIR R4 read adapters, import mapping validation, service accounts, and rejected record reconciliation. Secrets are strictly omitted."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="neutral">Synthetic fixture</StatusPill>
             <StatusPill tone="info">Read-only FHIR R4</StatusPill>
             <StatusPill tone="neutral">No EHR write-back</StatusPill>
           </div>

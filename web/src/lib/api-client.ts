@@ -1,3 +1,5 @@
+import { demoPatients } from "@/lib/demo-data";
+
 export interface AuthContext {
   accessToken: string;
   tenantId: string;
@@ -707,6 +709,151 @@ export async function fetchRulePacks(auth?: AuthContext): Promise<SourcedResult<
   }
   const res = await apiRequest<{ items: RulePackItem[] }>("/api/v1/clinical-rules/rule-packs", auth);
   return { data: res.items ?? [], source: "live" };
+}
+
+// ---------------------------------------------------------------------------
+// M5 Patient Context & Longitudinal Timeline Schemas
+// ---------------------------------------------------------------------------
+
+export interface PatientContextProvenance {
+  source_system: string | null;
+  source_record_id: string | null;
+  source_resource_type?: string | null;
+  source_record_id_external: string | null;
+  source_version_id: string | null;
+  source_last_updated_at: string | null;
+  source_recorded_at: string | null;
+  effective_time: string | null;
+  received_at: string | null;
+  payload_sha256: string | null;
+  transform_version: string | null;
+  import_batch_id: string | null;
+}
+
+export interface PatientDataQualityFlag {
+  code: string;
+  field_path: string;
+  reason: string;
+  detected_at: string;
+  policy_version: string;
+}
+
+export interface LivePatientContext {
+  patient_id: string;
+  source_system: string;
+  synthetic: boolean;
+  resource_data: Record<string, unknown>;
+  provenance: PatientContextProvenance;
+  data_quality: PatientDataQualityFlag[];
+}
+
+export interface PatientTimelineItem {
+  resource_type: string;
+  resource_id: string;
+  effective_time: string | null;
+  source_record_id: string;
+  provenance: (PatientContextProvenance & { resource_type?: string | null }) | null;
+  resource_data: Record<string, unknown>;
+}
+
+export interface LivePatientTimeline {
+  patient_id: string;
+  items: PatientTimelineItem[];
+}
+
+export async function fetchPatient(
+  auth: AuthContext | undefined,
+  id: string
+): Promise<SourcedResult<LivePatientContext | null>> {
+  if (!isApiConfigured() || !auth) {
+    const demo = demoPatients.find((p) => p.id === id);
+    if (!demo) {
+      return { data: null, source: "synthetic" };
+    }
+    return {
+      source: "synthetic",
+      data: {
+        patient_id: demo.id,
+        source_system: "synthetic-fixture",
+        synthetic: true,
+        resource_data: {
+          resourceType: "Patient",
+          id: demo.id,
+          name: [{ text: demo.name }],
+          gender: demo.sex.toLowerCase(),
+          managingOrganization: { display: demo.site }
+        },
+        provenance: {
+          source_system: "synthetic-fixture",
+          source_record_id: demo.id,
+          source_resource_type: "Patient",
+          source_record_id_external: demo.id,
+          source_version_id: "1",
+          source_last_updated_at: demo.lastEncounter,
+          source_recorded_at: demo.lastEncounter,
+          effective_time: demo.lastEncounter,
+          received_at: demo.lastEncounter,
+          payload_sha256: null,
+          transform_version: "demo-fixture",
+          import_batch_id: "demo-cohort"
+        },
+        data_quality: []
+      }
+    };
+  }
+  const data = await apiRequest<LivePatientContext>(
+    `/api/v1/patient-context/patients/${encodeURIComponent(id)}`,
+    auth
+  );
+  return { data, source: "live" };
+}
+
+export async function fetchPatientTimeline(
+  auth: AuthContext | undefined,
+  id: string
+): Promise<SourcedResult<LivePatientTimeline | null>> {
+  if (!isApiConfigured() || !auth) {
+    const demo = demoPatients.find((p) => p.id === id);
+    if (!demo) {
+      return { data: null, source: "synthetic" };
+    }
+    return {
+      source: "synthetic",
+      data: {
+        patient_id: demo.id,
+        items: demo.timeline.map((evt, index) => ({
+          resource_type: "Observation",
+          resource_id: `${demo.id}-tl-${index + 1}`,
+          effective_time: evt.date,
+          source_record_id: evt.source,
+          provenance: {
+            source_system: evt.source,
+            source_record_id: evt.source,
+            source_resource_type: "Observation",
+            source_record_id_external: evt.source,
+            source_version_id: "1",
+            source_last_updated_at: evt.date,
+            source_recorded_at: evt.date,
+            effective_time: evt.date,
+            received_at: evt.date,
+            payload_sha256: null,
+            transform_version: "demo-fixture",
+            import_batch_id: "demo-cohort"
+          },
+          resource_data: {
+            title: evt.title,
+            description: evt.description,
+            state: evt.state
+          }
+        }))
+      }
+    };
+  }
+  const data = await apiRequest<LivePatientTimeline>(
+    `/api/v1/patient-context/patients/${encodeURIComponent(id)}/timeline`,
+    auth
+  );
+  return { data, source: "live" };
 }
 
 export async function fetchAuditEvents(auth?: AuthContext): Promise<SourcedResult<AuditEventItem[]>> {

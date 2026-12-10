@@ -54,7 +54,12 @@ export function ReviewQueue() {
         eyebrow="Human oversight · clinical review gate"
         title="Review Queue"
         description="Encounters requiring clinician review, evidence verification, or missing observation follow-up. Filtered by clinician and reason."
-        action={<StatusPill tone="warning">Individual review mandatory</StatusPill>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="neutral">Synthetic fixture</StatusPill>
+            <StatusPill tone="warning">Individual review mandatory</StatusPill>
+          </div>
+        }
       />
 
       <section className="rq-kpis" aria-label="Review summary">
