@@ -1,6 +1,6 @@
 # ADR-0007: Canonical frontend line
 
-Status: ACCEPTED (owner to accept or reject by changing this line to ACCEPTED or REJECTED)
+Status: ACCEPTED
 Date: 8 Dec 2026
 Roadmap step: S1 (called "ADR-0001" in the SYNTELIO roadmap; renumbered because
 ADR-0001 to ADR-0006 already exist in `docs/decisions/`)
