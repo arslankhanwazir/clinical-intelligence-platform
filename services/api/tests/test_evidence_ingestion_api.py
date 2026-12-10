@@ -565,3 +565,75 @@ def test_authorised_admin_can_download_rights_cleared_staged_pdf_for_review(
     assert response.status_code == 200, response.text
     assert response.content == pdf_bytes
     assert response.headers["content-type"] == "application/pdf"
+
+
+def test_independent_second_reviewer_can_approve_after_different_submitter(
+    client, tenant_id, tmp_path, monkeypatch
+):
+    source_key = "synthetic.m7.e5-second-reviewer"
+    author_sub = f"author-{source_key}"
+    rights_sub = "e5-rights-reviewer"
+    submitter_sub = "e5-submitter"
+    second_reviewer_sub = "e5-second-reviewer"
+
+    source_id = _create_source(client, tenant_id, source_key)
+    _rights_clear(client, tenant_id, source_id, rights_sub)
+
+    settings = SimpleNamespace(
+        evidence_storage_dir=tmp_path,
+        evidence_max_upload_bytes=2_000_000,
+        evidence_max_pages=20,
+        evidence_max_chunk_chars=1200,
+    )
+    monkeypatch.setattr("app.api.routes.evidence.get_settings", lambda: settings)
+    pdf_bytes = _make_pdf("NORTHSTAR E5 second reviewer separation test")
+
+    _set_actor(tenant_id, submitter_sub, "clinical_safety_reviewer")
+    uploaded = client.post(
+        f"/api/v1/evidence/sources/{source_id}/document",
+        headers={"X-Tenant-ID": tenant_id, "Content-Type": "application/pdf"},
+        content=pdf_bytes,
+    )
+    assert uploaded.status_code == 201, uploaded.text
+
+    submitted = client.post(
+        f"/api/v1/evidence/sources/{source_id}/submit-review",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert submitted.status_code == 201, submitted.text
+
+    for blocked_subject in (author_sub, rights_sub, submitter_sub):
+        _set_actor(tenant_id, blocked_subject, "clinical_safety_reviewer")
+        denied = client.post(
+            f"/api/v1/evidence/sources/{source_id}/review",
+            headers={"X-Tenant-ID": tenant_id},
+            json={
+                "decision": "approved",
+                "evidence_reference": "E5-DENIED-SELF-APPROVAL",
+                "approval_sha256": "a" * 64,
+            },
+        )
+        assert denied.status_code == 403
+
+    _set_actor(tenant_id, second_reviewer_sub, "clinical_safety_reviewer")
+    approved = client.post(
+        f"/api/v1/evidence/sources/{source_id}/review",
+        headers={"X-Tenant-ID": tenant_id},
+        json={
+            "decision": "approved",
+            "evidence_reference": "E5-SECOND-REVIEWER-APPROVED",
+            "approval_sha256": "b" * 64,
+        },
+    )
+    assert approved.status_code == 201, approved.text
+    assert approved.json()["state"] == "approved"
+    assert approved.json()["actor_sub"] == second_reviewer_sub
+
+    _set_actor(tenant_id, "e5-search-clinician", "clinician")
+    search = client.get(
+        "/api/v1/evidence/search",
+        headers={"X-Tenant-ID": tenant_id},
+        params={"q": "second reviewer separation", "jurisdiction": "ZZ"},
+    )
+    assert search.status_code == 200, search.text
+    assert search.json()["status"] == "available"
