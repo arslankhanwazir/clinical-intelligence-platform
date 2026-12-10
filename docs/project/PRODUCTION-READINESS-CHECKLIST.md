@@ -8,11 +8,11 @@ This checklist does not authorise clinical use. Production with patients needs e
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| 1.1 | Frontend, 12 routes, visuals approved by owner | DONE | `main` at `ae35acf`; ADR-0007 ACCEPTED; all 12 routes green |
+| 1.1 | Frontend, 12 routes, visuals approved by owner | DONE | `main`; ADR-0007 ACCEPTED; all 12 routes green |
 | 1.2 | Decision record per AI run, append-only, tenant-scoped | DONE | PR #24, #25; `tests/test_decision_run.py`; `tests/test_postgres_rls.py` |
 | 1.3 | Clinician review recorded per draft, one per run | DONE | PR #25; `tests/test_draft_review.py` |
 | 1.4 | Finalise refused without clinician acceptance; Web `Attest & Finalise` separated from `Edit draft` (`E1`, `T6` Option B) | DONE | PR #29; `tests/test_draft_finalisation.py`; `m9-t6-edit-vs-attest.spec.ts` |
-| 1.5 | Privileged clinical routes & finalise step-up ACR enforcement (`E3` / `T5` Option B) | DONE (code and tests). Live IdP OPEN. | `core/authorization.py`, `core/config.py` (`oidc_privileged_acr_values`, `oidc_finalise_step_up_acr_values`), `routes/ai.py` (`403 step_up_required`), `tests/test_draft_finalisation.py`, `m9-t5-step-up-finalise.spec.ts`. Keycloak `acr` config and PKCE flow pending. |
+| 1.5 | Privileged clinical routes and finalise step-up ACR enforcement (`E3` / `T5` Option B) | DONE (code and tests). Live IdP OPEN. | `core/authorization.py`, `core/config.py` (`oidc_privileged_acr_values`, `oidc_finalise_step_up_acr_values`), `routes/ai.py` (`403 step_up_required`), `tests/test_draft_finalisation.py`, `m9-t5-step-up-finalise.spec.ts`. Keycloak `acr` config and PKCE flow pending. |
 | 1.6 | Unmatched patient data quarantined and flagged | DONE | PR #25; `tests/test_patient_context.py` |
 | 1.7 | Stored-context fingerprint | DONE (stored half only) | PR #25 |
 | 1.8 | Fingerprint linked to AI drafts | BLOCKED-EXTERNAL | Needs a clinician to approve input mapping (gate X1) |
@@ -23,9 +23,9 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.13 | Backend tests, migrations, lint, types, Web QA in CI (`T12` removes paths filter on PRs) | DONE | PR #40 (`.github/workflows/api-ci.yml`); `m10-security-qa.yml` |
 | 1.14 | Pilot documents, all marked DRAFT (`E6`) | DONE (drafts only) | PR #33; `docs/operations/` |
 | 1.15 | Threat model and hazard register refreshed, no ratings assigned (`E7`) | DONE (refresh only) | PR #34. Ratings BLOCKED-EXTERNAL. |
-| 1.16 | Local model passes the adversarial suite (`S5`) | NOT CLAIMED | `7 of 9` on `llama3.2:1b` (`POS-CTRL-001` & `ADV-INSUFF-001` fail across baseline and S7b runs; `0 of 9` v1.2 experiment not merged). Accepted limitation, deferred. |
+| 1.16 | Local model passes the adversarial suite (`S5`) | NOT CLAIMED | `7 of 9` on `llama3.2:1b`. `POS-CTRL-001` and `ADV-INSUFF-001` fail across baseline and S7b runs. The `0 of 9` v1.2 experiment is not merged. Accepted limitation, deferred; see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md). |
 | 1.17 | Independent security review and penetration test | BLOCKED-EXTERNAL | Not commissioned |
-| 1.18 | Core UI auth wiring (`T1`), newest-first audit window linkage (`T2`), Encounter live truthfulness & `SYNTH-CASE-001` disclosure (`T4`) | DONE (`D1`–`D8` handled; `D9` T7 branch pending merge) | PR #40 (`m9-t1-auth-and-errors.spec.ts`, `m9-t2-audit-chain.spec.ts`, `m9-t4-encounter-truthfulness.spec.ts`); T7 (`fix/t7-patient-reads`) handles patient/timeline reads & fixture badges |
+| 1.18 | Core UI auth wiring (`T1`), newest-first audit window linkage (`T2`), Encounter live truthfulness and `SYNTH-CASE-001` disclosure (`T4`), patient and timeline reads with fixture labels (`T7`) | DONE | PR #40 (`m9-t1-auth-and-errors.spec.ts`, `m9-t2-audit-chain.spec.ts`, `m9-t4-encounter-truthfulness.spec.ts`); PR #42 (`m9-t7-patient-reads-and-labels.spec.ts`) |
 
 ## 2. Release gates (from the milestone plan)
 
@@ -49,7 +49,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | O4 | Restore drill on a clean Linux host, with RTO and RPO recorded | OPEN |
 | O5 | Performance benchmark on target hardware | OPEN |
 | O6 | Re-run the adversarial suite on a larger local model | OPEN (needs better hardware) |
-| O7 | Accept the S5 limitation record | OPEN (owner decision) |
+| O7 | Accept the S5 limitation record | OPEN (owner decision); see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md) |
 
 ## 4. External actions
 
