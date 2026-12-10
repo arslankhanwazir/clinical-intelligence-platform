@@ -13,7 +13,7 @@ Synthetic demonstration and, later, a supervised pilot only. Applies to the enco
 2. Read the patient context, data-quality flags and deterministic rule results. Do not rely on the draft alone.
 3. Read the draft and its linked evidence. Open each citation.
 4. Choose one: **Accept**, **Reject**, or **Edit**. A review note of at least 3 characters is required.
-5. For Accept or Edit, the system finalises the draft and shows a finalisation record.
+5. **Accept** finalises immediately and shows a finalisation record; **Edit** records the review only, and **Attest & Finalise** finalises after an Edit.
 6. Rejected drafts are not finalised.
 
 ## Limits (must be stated to every user)
