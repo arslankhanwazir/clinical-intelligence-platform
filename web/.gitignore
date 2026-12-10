@@ -10,3 +10,4 @@ screenshots/
 .env
 .env.local
 .env.*.local
+next-env.d.ts
