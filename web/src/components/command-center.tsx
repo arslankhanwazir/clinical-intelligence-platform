@@ -101,7 +101,7 @@ export function CommandCenter() {
       const h = await fetchHealthStatus();
       setHealth(h);
     } catch {
-      setHealth({ live: false, ready: false, database: "offline", checked_at: new Date().toISOString(), is_live_service: false });
+      setHealth({ live: false, ready: false, database: "offline", checked_at: new Date().toISOString(), is_live_service: false, status: "offline" });
     }
     try {
       const aiResult = await getAiGatewayStatus(auth ?? undefined);
@@ -133,7 +133,7 @@ export function CommandCenter() {
   ];
 
   const checks = [
-    { label: "API service liveness", detail: health?.is_live_service ? "GET /health/live returned 200 OK" : "API base URL not configured; local synthetic mode", status: health?.live ? "Operational" : "Offline", tone: (health?.live ? "success" : "neutral") as "success" | "neutral", ok: !!health?.live },
+    { label: "API service liveness", detail: health?.is_live_service ? "GET /health/live returned 200 OK" : "API base URL not configured; local synthetic mode", status: health?.status === "not configured" ? "Not configured" : health?.live ? "Operational" : "Offline", tone: (health?.live ? "success" : "neutral") as "success" | "neutral", ok: !!health?.live },
     { label: "Database readiness", detail: health?.is_live_service ? `GET /health/ready: ${health.database}` : "Synthetic relational model from verified fixtures", status: health?.ready ? "Reachable" : "Synthetic only", tone: (health?.ready ? "success" : "info") as "success" | "info", ok: !!health?.ready },
     {
       label: "AI gateway & model",
@@ -142,7 +142,7 @@ export function CommandCenter() {
       tone: (aiError ? "danger" : modelStatus.includes("Ready") ? "success" : "warning") as "danger" | "success" | "warning",
       ok: !aiError && modelStatus.includes("Ready")
     },
-    { label: "Tamper-evident audit ledger", detail: "Append-only SHA-256 hash-chain verification", status: "Active", tone: "success" as const, ok: true }
+    { label: "Tamper-evident audit ledger", detail: "Append-only SHA-256 hash-chain verification", status: "Not verified in demo", tone: "neutral" as const, ok: false }
   ];
   const passing = checks.filter((c) => c.ok).length;
   const ringOffset = 2 * Math.PI * 52 * (1 - passing / checks.length);
