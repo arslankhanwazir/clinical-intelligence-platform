@@ -71,4 +71,16 @@ test.describe("M9 Command Center & Global Shell", () => {
       .analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });
+
+  test("shows offline notice when network connection is lost and hides it when restored", async ({ page, context }) => {
+    await page.goto("/");
+    const offlineNotice = page.getByRole("status").filter({ hasText: /Offline/i });
+    await expect(offlineNotice).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect(offlineNotice).toBeVisible();
+
+    await context.setOffline(false);
+    await expect(offlineNotice).toBeHidden();
+  });
 });
