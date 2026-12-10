@@ -225,7 +225,19 @@ if [[ "${SKIP_PGBACKREST_RESTORE}" != "true" ]]; then
     fi
 
     log "Starting isolated temporary PostgreSQL instance on port ${PORT}..."
-    printf -v PG_CTL_START_CMD '%q -D %q -o %q -w start' "${PG_CTL_BIN}" "${CANONICAL_TARGET}" "-p ${PORT} -c listen_addresses=127.0.0.1"
+    # Debian/Ubuntu keep postgresql.conf outside PGDATA. Point the isolated instance at those files when
+    # the restored data directory has none. Archiving is forced off so the drill can never write WAL into
+    # the production pgBackRest repository.
+    DEBIAN_CONF_DIR=""
+    for candidate in /etc/postgresql/*/main; do
+        if [[ -f "${candidate}/postgresql.conf" ]]; then DEBIAN_CONF_DIR="${candidate}"; fi
+    done
+    EXTRA_PG_OPTS=""
+    if [[ ! -f "${CANONICAL_TARGET}/postgresql.conf" && -n "${DEBIAN_CONF_DIR}" ]]; then
+        log "Configuration lives outside PGDATA (Debian/Ubuntu layout); using ${DEBIAN_CONF_DIR}."
+        EXTRA_PG_OPTS="-c config_file=${DEBIAN_CONF_DIR}/postgresql.conf -c hba_file=${DEBIAN_CONF_DIR}/pg_hba.conf -c ident_file=${DEBIAN_CONF_DIR}/pg_ident.conf"
+    fi
+    printf -v PG_CTL_START_CMD '%q -D %q -o %q -w start' "${PG_CTL_BIN}" "${CANONICAL_TARGET}" "-p ${PORT} -c data_directory=${CANONICAL_TARGET} -c listen_addresses=127.0.0.1 -c archive_mode=off -c archive_command=/bin/false ${EXTRA_PG_OPTS}"
     PG_CTL_START_WRAPPER="set -euo pipefail; set -a; source /etc/northstar/backup.env; set +a; exec ${PG_CTL_START_CMD}"
     su -s /bin/bash postgres -c "${PG_CTL_START_WRAPPER}"
     ISOLATED_PG_RUNNING=true
