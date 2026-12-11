@@ -1,150 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Database,
-  FileCheck2,
-  FileSearch,
-  HeartPulse,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  Users,
-  Workflow
+  Activity, ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, ChevronRight,
+  Clock3, Database, FileCheck2, FileSearch, HeartPulse, LayoutDashboard,
+  RefreshCw, ShieldAlert, ShieldCheck, Users, Workflow, CalendarClock, ClipboardCheck
 } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import {
-  fetchHealthStatus,
-  getAiGatewayStatus,
-  type AiGatewayStatus,
-  type DataSourceKind,
-  type HealthCheckResult
+  fetchHealthStatus, getAiGatewayStatus,
+  type AiGatewayStatus, type DataSourceKind, type HealthCheckResult
 } from "@/lib/api-client";
 import { demoAuditRows, demoEncounters, demoEvidence, demoPatients } from "@/lib/demo-data";
 import { useSessionAuth } from "@/lib/session-context";
 import styles from "./command-center-v2.module.css";
-
-const WEEKLY_TREND = [
-  { day: "Mon", encounters: 40, reviews: 24 },
-  { day: "Tue", encounters: 60, reviews: 46 },
-  { day: "Wed", encounters: 76, reviews: 33 },
-  { day: "Thu", encounters: 52, reviews: 58 },
-  { day: "Fri", encounters: 72, reviews: 50 },
-  { day: "Sat", encounters: 86, reviews: 66 },
-  { day: "Sun", encounters: 92, reviews: 70 }
-] as const;
-
-function toSmoothPath(points: Array<[number, number]>): string {
-  if (points.length < 2) return "";
-  let path = "M " + points[0][0] + " " + points[0][1];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const previous = points[index - 1] ?? points[index];
-    const current = points[index];
-    const next = points[index + 1];
-    const after = points[index + 2] ?? next;
-    const firstControl: [number, number] = [
-      current[0] + (next[0] - previous[0]) / 6,
-      current[1] + (next[1] - previous[1]) / 6
-    ];
-    const secondControl: [number, number] = [
-      next[0] - (after[0] - current[0]) / 6,
-      next[1] - (after[1] - current[1]) / 6
-    ];
-    path +=
-      " C " +
-      firstControl[0].toFixed(1) + " " +
-      firstControl[1].toFixed(1) + ", " +
-      secondControl[0].toFixed(1) + " " +
-      secondControl[1].toFixed(1) + ", " +
-      next[0].toFixed(1) + " " +
-      next[1].toFixed(1);
-  }
-  return path;
-}
-
-function ActivityChart({ reduceMotion }: { reduceMotion: boolean }) {
-  const width = 480;
-  const height = 224;
-  const left = 36;
-  const right = 14;
-  const top = 14;
-  const bottom = 30;
-  const x = (index: number) => left + ((width - left - right) * index) / (WEEKLY_TREND.length - 1);
-  const y = (value: number) => top + ((height - top - bottom) * (100 - value)) / 100;
-  const encounterPoints = WEEKLY_TREND.map((item, index): [number, number] => [x(index), y(item.encounters)]);
-  const reviewPoints = WEEKLY_TREND.map((item, index): [number, number] => [x(index), y(item.reviews)]);
-  const encounterPath = toSmoothPath(encounterPoints);
-  const reviewPath = toSmoothPath(reviewPoints);
-  const areaPath =
-    encounterPath +
-    " L " + x(WEEKLY_TREND.length - 1) + " " + (height - bottom) +
-    " L " + x(0) + " " + (height - bottom) + " Z";
-
-  return (
-    <div className={styles.chartWrap}>
-      <svg
-        className={styles.chart}
-        viewBox={"0 0 " + width + " " + height}
-        role="img"
-        aria-label="Synthetic illustrative activity trend for encounters and reviews over seven days"
-      >
-        <defs>
-          <linearGradient id="ccv2-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4778F5" stopOpacity=".22" />
-            <stop offset="100%" stopColor="#4778F5" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="ccv2-encounters" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#3478F6" />
-            <stop offset="100%" stopColor="#21B6C7" />
-          </linearGradient>
-        </defs>
-        {[0, 25, 50, 75, 100].map((value) => (
-          <g key={value}>
-            <line
-              x1={left}
-              x2={width - right}
-              y1={y(value)}
-              y2={y(value)}
-              className={styles.chartGrid}
-            />
-            <text x={left - 10} y={y(value) + 4} textAnchor="end" className={styles.chartAxis}>
-              {value}
-            </text>
-          </g>
-        ))}
-        <path d={areaPath} fill="url(#ccv2-area)" className={styles.chartArea} />
-        <path
-          d={encounterPath}
-          className={reduceMotion ? styles.chartLineStatic : styles.chartLine}
-          stroke="url(#ccv2-encounters)"
-        />
-        <path
-          d={reviewPath}
-          className={reduceMotion ? styles.chartLineStatic : styles.chartLineSecondary}
-        />
-        {encounterPoints.map(([cx, cy], index) => (
-          <circle key={"enc-" + index} cx={cx} cy={cy} r="4" className={styles.chartPointPrimary} />
-        ))}
-        {reviewPoints.map(([cx, cy], index) => (
-          <circle key={"rev-" + index} cx={cx} cy={cy} r="3.5" className={styles.chartPointSecondary} />
-        ))}
-        {WEEKLY_TREND.map((item, index) => (
-          <text key={item.day} x={x(index)} y={height - 6} textAnchor="middle" className={styles.chartDay}>
-            {item.day}
-          </text>
-        ))}
-      </svg>
-    </div>
-  );
-}
 
 type ServiceTone = "healthy" | "warning" | "demo" | "offline" | "unknown";
 
@@ -164,6 +35,13 @@ function ServiceDot({ tone }: { tone: ServiceTone }) {
   );
 }
 
+function formatCheckTime(value?: string) {
+  if (!value) return "Waiting for first check";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Check time unavailable";
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 export function CommandCenterV2() {
   const reduceMotion = useReducedMotion() ?? false;
   const { auth } = useSessionAuth();
@@ -176,24 +54,17 @@ export function CommandCenterV2() {
   const refreshChecks = useCallback(async () => {
     setRefreshing(true);
     setProbeError(null);
-    const results = await Promise.allSettled([
+    const [healthResult, aiResult] = await Promise.allSettled([
       fetchHealthStatus(),
       getAiGatewayStatus(auth ?? undefined)
     ]);
-
-    const healthResult = results[0];
-    const aiResult = results[1];
 
     if (healthResult.status === "fulfilled") {
       setHealth(healthResult.value);
     } else {
       setHealth({
-        live: false,
-        ready: false,
-        database: "unavailable",
-        checked_at: new Date().toISOString(),
-        is_live_service: true,
-        status: "offline"
+        live: false, ready: false, database: "unavailable",
+        checked_at: new Date().toISOString(), is_live_service: true, status: "offline"
       });
       setProbeError("The API health check could not be completed.");
     }
@@ -204,9 +75,10 @@ export function CommandCenterV2() {
     } else {
       setAiStatus(null);
       setAiSource("live");
-      setProbeError("The AI gateway status could not be loaded.");
+      setProbeError((previous) =>
+        previous ? previous + " The AI gateway status could not be loaded." : "The AI gateway status could not be loaded."
+      );
     }
-
     setRefreshing(false);
   }, [auth]);
 
@@ -214,97 +86,55 @@ export function CommandCenterV2() {
     void refreshChecks();
   }, [refreshChecks]);
 
-  const awaitingReview = demoEncounters.filter(
-    (encounter) =>
-      encounter.state === "Draft ready for review" ||
-      encounter.state === "Missing information"
-  ).length;
+  const workflow = useMemo(() => {
+    const draftReady = demoEncounters.filter((item) => item.state === "Draft ready for review").length;
+    const missing = demoEncounters.filter((item) => item.state === "Missing information").length;
+    const evidenceDue = demoEncounters.filter((item) => item.state === "Evidence check due").length;
+    const inProgress = demoEncounters.filter((item) => item.state === "In progress").length;
+    const complete = demoEncounters.filter((item) => item.state === "Review complete").length;
+    const total = demoEncounters.length || 1;
+    return {
+      draftReady, missing, evidenceDue, inProgress, complete, total,
+      open: total - complete,
+      draftPercent: (draftReady / total) * 100,
+      missingPercent: (missing / total) * 100,
+      evidencePercent: (evidenceDue / total) * 100
+    };
+  }, []);
 
-  const dataQualityFlags = demoPatients.reduce(
-    (total, patient) =>
-      total +
-      patient.observations.filter(
-        (observation) =>
-          observation.state === "Needs review" ||
-          observation.state === "Conflicted" ||
-          observation.state === "Stale"
-      ).length,
+  const qualityFlags = demoPatients.reduce(
+    (total, patient) => total + patient.observations.filter(
+      (observation) =>
+        observation.state === "Needs review" ||
+        observation.state === "Conflicted" ||
+        observation.state === "Stale"
+    ).length,
     0
   );
 
   const metrics = [
-    {
-      label: "Patient cohort",
-      value: demoPatients.length,
-      note: "Synthetic patient records",
-      icon: Users,
-      href: "/patients",
-      tone: "blue"
-    },
-    {
-      label: "Awaiting review",
-      value: awaitingReview,
-      note: "Drafts or missing information",
-      icon: Clock3,
-      href: "/review-queue",
-      tone: "violet"
-    },
-    {
-      label: "Data quality flags",
-      value: dataQualityFlags,
-      note: "Synthetic gaps requiring review",
-      icon: ShieldAlert,
-      href: "/patients",
-      tone: "rose"
-    },
-    {
-      label: "Evidence sources",
-      value: demoEvidence.length,
-      note: "Demonstration catalogue",
-      icon: FileSearch,
-      href: "/evidence-library",
-      tone: "teal"
-    }
+    { label: "Synthetic patient cohort", value: demoPatients.length, detail: "Records in this demo tenant", icon: Users, href: "/patients", tone: "blue" },
+    { label: "Awaiting review", value: workflow.draftReady + workflow.missing, detail: "Drafts and missing information", icon: ClipboardCheck, href: "/review-queue", tone: "violet" },
+    { label: "Data quality flags", value: qualityFlags, detail: "Gaps or values needing review", icon: ShieldAlert, href: "/patients", tone: "rose" },
+    { label: "Evidence catalogue", value: demoEvidence.length, detail: "Synthetic source records", icon: BookOpen, href: "/evidence-library", tone: "teal" }
   ] as const;
 
-  const apiTone: ServiceTone = !health
-    ? "unknown"
-    : health.live
-      ? "healthy"
-      : health.is_live_service
-        ? "offline"
-        : "demo";
+  const apiTone: ServiceTone = !health ? "unknown" : health.live ? "healthy" : health.is_live_service ? "offline" : "demo";
+  const databaseTone: ServiceTone = !health ? "unknown" : health.ready ? "healthy" : health.is_live_service ? "warning" : "demo";
+  const aiTone: ServiceTone = !aiStatus ? "unknown" : aiStatus.available ? "healthy" : aiSource === "synthetic" ? "demo" : "warning";
 
-  const databaseTone: ServiceTone = !health
-    ? "unknown"
-    : health.ready
-      ? "healthy"
-      : health.is_live_service
-        ? "warning"
-        : "demo";
-
-  const aiTone: ServiceTone = !aiStatus
-    ? "unknown"
-    : aiStatus.available
-      ? "healthy"
-      : aiSource === "synthetic"
-        ? "demo"
-        : "warning";
-
-  const serviceRows = [
+  const services = [
     {
       label: "API service",
       detail: health?.is_live_service ? "Live health endpoint" : "No API base URL configured",
       status: !health ? "Checking" : health.is_live_service ? (health.live ? "Operational" : "Offline") : "Not configured",
-      tone: apiTone,
-      icon: HeartPulse
+      tone: apiTone, icon: HeartPulse
     },
     {
       label: "Database readiness",
-      detail: health?.is_live_service ? "Readiness probe" : "Synthetic fixture mode",
+      detail: health?.is_live_service ? "Live readiness probe" : "Synthetic fixture mode",
       status: !health ? "Checking" : health.is_live_service ? (health.ready ? "Reachable" : "Unavailable") : "Synthetic only",
-      tone: databaseTone,
-      icon: Database
+      tone: databaseTone, icon: Database
     },
     {
       label: "AI gateway",
@@ -313,36 +143,34 @@ export function CommandCenterV2() {
         : aiStatus?.is_synthetic_fixture
           ? "Synthetic adapter · no live model result"
           : "Model availability not confirmed",
-      status: !aiStatus
-        ? "Checking"
-        : aiStatus.available
-          ? "Available"
-          : aiSource === "synthetic"
-            ? "Demo adapter"
-            : "Unavailable",
-      tone: aiTone,
-      icon: Workflow
-    },
-    {
-      label: "Audit integrity",
-      detail: "Hash-chain verification is not run by this dashboard",
-      status: "Not verified here",
-      tone: "unknown" as ServiceTone,
-      icon: ShieldCheck
+      status: !aiStatus ? "Checking" : aiStatus.available ? "Available" : aiSource === "synthetic" ? "Demo adapter" : "Unavailable",
+      tone: aiTone, icon: Workflow
     }
   ];
 
-  const passingChecks = [health?.live, health?.ready, aiStatus?.available].filter(Boolean).length;
-  const lastChecked = health?.checked_at
-    ? new Date(health.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "Awaiting first probe";
+  const quickLinks = [
+    { label: "Patient directory", detail: "Synthetic cohort and longitudinal records", href: "/patients", icon: Users, tone: "blue" },
+    { label: "Encounter workspace", detail: "Context, source facts and replay tools", href: "/encounters", icon: CalendarClock, tone: "violet" },
+    { label: "Review queue", detail: "Clinician review and follow-up", href: "/review-queue", icon: ClipboardCheck, tone: "rose" },
+    { label: "Evidence library", detail: "Source provenance and freshness", href: "/evidence-library", icon: FileSearch, tone: "teal" }
+  ] as const;
+
+  const ringBackground =
+    "conic-gradient(from -90deg, " +
+    "#4c7cf2 0 " + workflow.draftPercent + "%, " +
+    "#e6a34b " + workflow.draftPercent + "% " + (workflow.draftPercent + workflow.missingPercent) + "%, " +
+    "#8b72dc " + (workflow.draftPercent + workflow.missingPercent) + "% " +
+    (workflow.draftPercent + workflow.missingPercent + workflow.evidencePercent) + "%, " +
+    "#dbe4f2 " + (workflow.draftPercent + workflow.missingPercent + workflow.evidencePercent) + "% 100%)";
+
+  const activeQueue = demoEncounters.filter((item) => item.state !== "Review complete");
 
   return (
     <div className={styles.dashboard}>
       <PageHeading
-        eyebrow="Operational overview · clinical workspace"
+        eyebrow="Demo Clinic · Operational overview"
         title="Clinical Command Center"
-        description="A clear view of synthetic patient context, evidence traceability, review work and platform readiness."
+        description="A connected view of patient context, review work, evidence provenance and service readiness."
         action={
           <motion.button
             type="button"
@@ -359,58 +187,44 @@ export function CommandCenterV2() {
       />
 
       <motion.section
-        className={styles.hero}
+        className={styles.welcome}
         initial={reduceMotion ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.2, 0.8, 0.2, 1] }}
-        aria-labelledby="command-center-hero-title"
+        transition={{ duration: reduceMotion ? 0 : 0.52, ease: [0.2, 0.8, 0.2, 1] }}
+        aria-labelledby="welcome-title"
       >
-        <div className={styles.heroTexture} aria-hidden="true" />
-        <div className={styles.heroCopy}>
-          <div className={styles.heroKicker}>
-            <span className={styles.kickerDot} />
-            Good morning · Synthetic clinician workspace
+        <div className={styles.welcomeCopy}>
+          <div className={styles.welcomeEyebrow}>
+            <span className={styles.eyebrowLiveDot} />
+            SYNTELIO CLINICAL WORKSPACE
+            <span className={styles.eyebrowDivider} />
+            DEMONSTRATION ENVIRONMENT
           </div>
-          <h2 id="command-center-hero-title" className={styles.heroTitle}>
-            Trace every fact.
-            <br />
-            <span>Understand every source.</span>
-          </h2>
-          <p className={styles.heroDescription}>
-            A clinician-led workspace connecting recorded patient context, source-linked draft claims and human review.
+          <h2 id="welcome-title" className={styles.welcomeTitle}>Good morning,<span> Demo Clinician.</span></h2>
+          <p className={styles.welcomeText}>
+            Your workspace brings recorded context, evidence traceability and human review together.
+            Explore the synthetic cohort and inspect each workflow from source to decision record.
           </p>
-          <div className={styles.heroActions}>
-            <Link href="/encounters" className={styles.primaryAction}>
-              Open follow-up workspace <ArrowRight size={16} />
-            </Link>
-            <Link href="/review-queue" className={styles.secondaryAction}>
-              Open review queue
-            </Link>
+          <div className={styles.welcomeActions}>
+            <Link href="/review-queue" className={styles.primaryAction}>Open review queue <ArrowRight size={16} /></Link>
+            <Link href="/patients" className={styles.secondaryAction}>Explore patients</Link>
           </div>
-          <div className={styles.heroFoot}>
-            <span className={styles.syntheticBadge}>
-              <span className={styles.syntheticBadgeDot} />
-              Synthetic demonstration · no live patient data
-            </span>
-            <span className={styles.heroFootText}>Source-linked · review-led · auditable by design</span>
+          <div className={styles.welcomeFoot}>
+            <span className={styles.demoTag}><span /> Synthetic tenant · no live patient data</span>
+            <span className={styles.welcomeFootText}>Source-linked · review-led · human-controlled</span>
           </div>
         </div>
-
-        <div className={styles.heroVisual} aria-hidden="true">
-          <div className={styles.orbitOuter} />
-          <div className={styles.orbitInner} />
-          <div className={styles.heroArtwork} />
-          <div className={styles.visualNote}>
-            <span className={styles.visualNoteIcon}><FileCheck2 size={16} /></span>
-            <span>
-              <b>Evidence traceability</b>
-              <small>Facts stay linked to their recorded source</small>
-            </span>
-            <CheckCircle2 size={17} className={styles.visualCheck} />
+        <div className={styles.welcomeVisual} aria-hidden="true">
+          <div className={styles.visualHalo} />
+          <div className={styles.visualOrbit} />
+          <div className={styles.visualCrystal} />
+          <div className={styles.visualMiniCard}>
+            <span className={styles.visualMiniIcon}><FileCheck2 size={16} /></span>
+            <span><b>Evidence traceability</b><small>Recorded source references</small></span>
+            <CheckCircle2 size={17} />
           </div>
-          <div className={styles.visualFloating}>
-            <span className={styles.visualFloatingIcon}><ShieldCheck size={15} /></span>
-            <span><b>Human review</b><small>Always in the loop</small></span>
+          <div className={styles.visualFloatCard}>
+            <ShieldCheck size={15} /><span><b>Human review</b><small>Always in the loop</small></span>
           </div>
         </div>
       </motion.section>
@@ -427,6 +241,10 @@ export function CommandCenterV2() {
       >
         {metrics.map((metric, index) => {
           const Icon = metric.icon;
+          const iconTone =
+            metric.tone === "blue" ? styles.metricBlue :
+            metric.tone === "violet" ? styles.metricViolet :
+            metric.tone === "rose" ? styles.metricRose : styles.metricTeal;
           return (
             <motion.article
               key={metric.label}
@@ -436,100 +254,68 @@ export function CommandCenterV2() {
                 show: { opacity: 1, y: 0 }
               }}
               transition={{ duration: reduceMotion ? 0 : 0.38 }}
-              whileHover={reduceMotion ? undefined : { y: -4, rotateX: 1.15, rotateY: -1.15, scale: 1.008 }}
+              whileHover={reduceMotion ? undefined : { y: -5, rotateX: 1.5, rotateY: -1.5 }}
             >
-              <Link href={metric.href} className={styles.metricLink} aria-label={"Open " + metric.label}>
+              <Link href={metric.href} className={styles.metricLink}>
                 <div className={styles.metricTop}>
-                  <span className={[
-                    styles.metricIcon,
-                    metric.tone === "blue" ? styles.metricIconBlue :
-                    metric.tone === "violet" ? styles.metricIconViolet :
-                    metric.tone === "rose" ? styles.metricIconRose :
-                    styles.metricIconTeal
-                  ].join(" ")}>
-                    <Icon size={19} strokeWidth={2} />
-                  </span>
-                  <span className={styles.metricIndex}>0{index + 1}</span>
+                  <span className={[styles.metricIcon, iconTone].join(" ")}><Icon size={20} strokeWidth={2} /></span>
+                  <span className={styles.metricArrow}><ArrowUpRight size={16} /></span>
                 </div>
-                <div className={styles.metricValue}>{String(metric.value).padStart(2, "0")}</div>
-                <div className={styles.metricLabel}>{metric.label}</div>
-                <div className={styles.metricBottom}>
-                  <span>{metric.note}</span>
-                  <ArrowUpRight size={15} />
-                </div>
+                <motion.span
+                  className={styles.metricValue}
+                  initial={reduceMotion ? false : { opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.12 + index * 0.04 }}
+                >{String(metric.value).padStart(2, "0")}</motion.span>
+                <span className={styles.metricLabel}>{metric.label}</span>
+                <span className={styles.metricDetail}>{metric.detail}</span>
               </Link>
             </motion.article>
           );
         })}
       </motion.section>
 
-      <div className={styles.primaryGrid}>
+      <div className={styles.middleGrid}>
         <motion.section
           className={styles.panel}
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.18 }}
+          transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : 0.14 }}
           aria-labelledby="active-queue-title"
         >
           <div className={styles.panelHeader}>
             <div>
-              <div className={styles.panelEyebrow}>WORKSPACE</div>
-              <h2 id="active-queue-title" className={styles.panelTitle}>
-                <Activity size={18} /> Active work queue
-              </h2>
-              <p className={styles.panelDescription}>Synthetic encounters requiring follow-up or review.</p>
+              <span className={styles.panelEyebrow}>CLINICAL WORKSPACE</span>
+              <h2 id="active-queue-title" className={styles.panelTitle}><Activity size={18} /> Active work queue</h2>
+              <p className={styles.panelDescription}>Encounter records that currently need attention.</p>
             </div>
-            <Link href="/encounters" className={styles.textLink}>
-              View all <ArrowRight size={14} />
-            </Link>
+            <Link href="/encounters" className={styles.panelAction}>All encounters <ArrowRight size={14} /></Link>
+          </div>
+          <div className={styles.queueSummary}>
+            <span><b>{String(activeQueue.length).padStart(2, "0")}</b> open synthetic workflows</span>
+            <span className={styles.queueSummaryDot}><i /> Demo records only</span>
           </div>
           <div className={styles.queueTableWrap}>
             <table className={styles.queueTable}>
-              <thead>
-                <tr>
-                  <th>Encounter</th>
-                  <th>Patient</th>
-                  <th>Workflow status</th>
-                  <th>Owner</th>
-                  <th>Updated</th>
-                  <th><span className={styles.visuallyHidden}>Open</span></th>
-                </tr>
-              </thead>
+              <thead><tr><th>Encounter</th><th>Patient</th><th>Next action</th><th>Status</th><th><span className={styles.visuallyHidden}>Open</span></th></tr></thead>
               <tbody>
-                {demoEncounters.map((encounter) => {
+                {activeQueue.map((encounter) => {
                   const patient = demoPatients.find((item) => item.id === encounter.patientId);
                   const statusClass =
-                    encounter.state === "Draft ready for review"
-                      ? styles.statusBlue
-                      : encounter.state === "Missing information"
-                        ? styles.statusAmber
-                        : styles.statusViolet;
+                    encounter.state === "Draft ready for review" ? styles.statusBlue :
+                    encounter.state === "Missing information" ? styles.statusAmber : styles.statusViolet;
                   return (
                     <tr key={encounter.id}>
                       <td><Link href={"/encounters/" + encounter.id} className={styles.encounterId}>{encounter.id}</Link></td>
                       <td>
                         <div className={styles.patientCell}>
-                          <span className={styles.patientAvatar}>
-                            {(patient?.name ?? "S").split(" ").map((part) => part[0]).join("").slice(0, 2)}
-                          </span>
-                          <span>
-                            <b>{patient?.name ?? encounter.patientId}</b>
-                            <small>{encounter.type}</small>
-                          </span>
+                          <span className={styles.patientAvatar}>{(patient?.name ?? "S").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+                          <span><b>{patient?.name ?? encounter.patientId}</b><small>{patient?.site ?? "Synthetic tenant"}</small></span>
                         </div>
                       </td>
+                      <td className={styles.nextActionCell}>{encounter.nextAction}</td>
                       <td><span className={[styles.workflowStatus, statusClass].join(" ")}>{encounter.state}</span></td>
-                      <td className={styles.ownerCell}>{encounter.owner}</td>
-                      <td className={styles.updatedCell}>{encounter.ageLabel}</td>
-                      <td>
-                        <Link
-                          href={"/encounters/" + encounter.id}
-                          className={styles.rowOpen}
-                          aria-label={"Open encounter " + encounter.id}
-                        >
-                          <ChevronRight size={16} />
-                        </Link>
-                      </td>
+                      <td><Link href={"/encounters/" + encounter.id} className={styles.rowOpen} aria-label={"Open encounter " + encounter.id}><ChevronRight size={16} /></Link></td>
                     </tr>
                   );
                 })}
@@ -537,122 +323,139 @@ export function CommandCenterV2() {
             </table>
           </div>
           <div className={styles.panelFooter}>
-            <span><span className={styles.fixtureDot} /> Synthetic fixture records · not a live queue</span>
-            <Link href="/review-queue">Go to review queue <ArrowRight size={13} /></Link>
+            <span><span className={styles.fixtureDot} /> Synthetic fixture records · no live queue</span>
+            <Link href="/review-queue">Review pending items <ArrowRight size={13} /></Link>
           </div>
         </motion.section>
 
         <motion.section
-          className={styles.panel}
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          className={[styles.panel, styles.workloadPanel].join(" ")}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.26 }}
-          aria-labelledby="activity-trend-title"
+          transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : 0.22 }}
+          aria-labelledby="workload-title"
         >
           <div className={styles.panelHeader}>
             <div>
-              <div className={styles.panelEyebrow}>ILLUSTRATIVE DATA</div>
-              <h2 id="activity-trend-title" className={styles.panelTitle}>
-                <Workflow size={18} /> Activity trend
-              </h2>
-              <p className={styles.panelDescription}>Example activity pattern · seven-day fixture.</p>
+              <span className={styles.panelEyebrow}>WORKFLOW SNAPSHOT</span>
+              <h2 id="workload-title" className={styles.panelTitle}><Workflow size={18} /> Review workload</h2>
+              <p className={styles.panelDescription}>Distribution of the synthetic encounter fixtures.</p>
             </div>
-            <span className={styles.periodBadge}>7 days</span>
+            <span className={styles.demoPill}>DEMO</span>
           </div>
-          <div className={styles.chartLegend}>
-            <span><i className={styles.legendEncounter} /> Encounters</span>
-            <span><i className={styles.legendReview} /> Reviews</span>
+          <div className={styles.workloadMain}>
+            <div className={styles.donutWrap}>
+              <div className={styles.donut} style={{ background: ringBackground }}>
+                <div className={styles.donutCore}><b>{workflow.total}</b><span>encounters</span></div>
+              </div>
+              <div className={styles.donutCaption}>Fixture cohort</div>
+            </div>
+            <div className={styles.workloadLegend}>
+              <div><i className={styles.legendBlue} /><span>Draft ready</span><b>{workflow.draftReady}</b></div>
+              <div><i className={styles.legendAmber} /><span>Missing information</span><b>{workflow.missing}</b></div>
+              <div><i className={styles.legendViolet} /><span>Evidence check due</span><b>{workflow.evidenceDue}</b></div>
+              <div><i className={styles.legendMuted} /><span>Review complete</span><b>{workflow.complete}</b></div>
+            </div>
           </div>
-          <ActivityChart reduceMotion={reduceMotion} />
-          <div className={styles.chartNote}>
-            <span className={styles.fixtureDot} />
-            Illustrative values only · not measured clinical activity
-          </div>
+          <div className={styles.workloadNote}><ShieldCheck size={15} /> Status counts reflect fixture workflow records, not real clinic workload.</div>
+          <Link href="/review-queue" className={styles.workloadLink}>Open review workspace <ArrowRight size={14} /></Link>
         </motion.section>
       </div>
 
-      <div className={styles.secondaryGrid}>
+      <div className={styles.bottomGrid}>
         <motion.section
           className={styles.panel}
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.32 }}
-          aria-labelledby="recent-activity-title"
+          transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : 0.28 }}
+          aria-labelledby="quick-access-title"
         >
           <div className={styles.panelHeader}>
             <div>
-              <div className={styles.panelEyebrow}>DEMO EVENT LOG</div>
-              <h2 id="recent-activity-title" className={styles.panelTitle}>
-                <Clock3 size={18} /> Recent activity
-              </h2>
-              <p className={styles.panelDescription}>Recorded sample events from the synthetic environment.</p>
+              <span className={styles.panelEyebrow}>NAVIGATE YOUR WORK</span>
+              <h2 id="quick-access-title" className={styles.panelTitle}><LayoutDashboard size={18} /> Quick access</h2>
+              <p className={styles.panelDescription}>Go directly to the platform's main workspaces.</p>
             </div>
-            <Link href="/audit-security" className={styles.textLink}>
-              Audit workspace <ArrowRight size={14} />
-            </Link>
+          </div>
+          <div className={styles.quickGrid}>
+            {quickLinks.map((item) => {
+              const Icon = item.icon;
+              const iconTone =
+                item.tone === "blue" ? styles.quickBlue :
+                item.tone === "violet" ? styles.quickViolet :
+                item.tone === "rose" ? styles.quickRose : styles.quickTeal;
+              return (
+                <Link href={item.href} key={item.label} className={styles.quickLink}>
+                  <span className={[styles.quickIcon, iconTone].join(" ")}><Icon size={19} /></span>
+                  <span className={styles.quickCopy}><b>{item.label}</b><small>{item.detail}</small></span>
+                  <ArrowUpRight size={15} className={styles.quickArrow} />
+                </Link>
+              );
+            })}
+          </div>
+        </motion.section>
+
+        <motion.section
+          className={styles.panel}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : 0.34 }}
+          aria-labelledby="activity-log-title"
+        >
+          <div className={styles.panelHeader}>
+            <div>
+              <span className={styles.panelEyebrow}>SYNTHETIC EVENT LOG</span>
+              <h2 id="activity-log-title" className={styles.panelTitle}><Clock3 size={18} /> Recent activity</h2>
+              <p className={styles.panelDescription}>Sample events included with the demonstration fixture.</p>
+            </div>
+            <Link href="/audit-security" className={styles.iconOnlyLink} aria-label="Open audit and security"><ArrowUpRight size={17} /></Link>
           </div>
           <div className={styles.activityList}>
             {demoAuditRows.slice(0, 4).map((event, index) => (
               <div className={styles.activityItem} key={event.time + event.resource}>
-                <span className={[styles.activityIcon, index % 2 === 0 ? styles.activityIconBlue : styles.activityIconTeal].join(" ")}>
-                  <Activity size={15} />
-                </span>
-                <div className={styles.activityBody}>
-                  <b>{event.action}</b>
-                  <small>{event.actor} · {event.resource}</small>
-                </div>
-                <time className={styles.activityTime}>{event.time}</time>
+                <span className={[styles.activityMarker, index === 0 ? styles.markerBlue : index === 1 ? styles.markerViolet : styles.markerTeal].join(" ")}><Activity size={14} /></span>
+                <span className={styles.activityCopy}><b>{event.action}</b><small>{event.actor} · {event.resource}</small></span>
+                <time>{event.time}</time>
               </div>
             ))}
           </div>
           <div className={styles.panelFooter}>
-            <span><span className={styles.fixtureDot} /> Fixture timestamps · not a live event stream</span>
-            <Link href="/audit-security">Review controls <ArrowRight size={13} /></Link>
+            <span><span className={styles.fixtureDot} /> Fixture timestamps · not a live stream</span>
+            <Link href="/audit-security">Audit workspace <ArrowRight size={13} /></Link>
           </div>
         </motion.section>
 
         <motion.section
           className={styles.panel}
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.4 }}
+          transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : 0.4 }}
           aria-labelledby="service-health-title"
         >
           <div className={styles.panelHeader}>
             <div>
-              <div className={styles.panelEyebrow}>RUNTIME PROBES</div>
-              <h2 id="service-health-title" className={styles.panelTitle}>
-                <HeartPulse size={18} /> Platform &amp; service health
-              </h2>
-              <p className={styles.panelDescription}>Actual endpoint checks where configured; otherwise demo states.</p>
+              <span className={styles.panelEyebrow}>RUNTIME STATUS</span>
+              <h2 id="service-health-title" className={styles.panelTitle}><HeartPulse size={18} /> Platform health</h2>
+              <p className={styles.panelDescription}>Live probes where configured; otherwise demo states.</p>
             </div>
-            <span className={styles.healthScore}>{passingChecks}/3</span>
+            <span className={styles.healthOrb}><span /></span>
           </div>
           {probeError ? <div className={styles.probeError} role="status">{probeError}</div> : null}
           <div className={styles.serviceList}>
-            {serviceRows.map((service) => {
+            {services.map((service) => {
               const Icon = service.icon;
               return (
                 <div className={styles.serviceRow} key={service.label}>
                   <span className={styles.serviceIcon}><Icon size={16} /></span>
-                  <span className={styles.serviceBody}>
-                    <b>{service.label}</b>
-                    <small>{service.detail}</small>
-                  </span>
-                  <span className={[styles.serviceState, styles["serviceState_" + service.tone]].join(" ")}>
-                    <ServiceDot tone={service.tone} />
-                    {service.status}
-                  </span>
+                  <span className={styles.serviceCopy}><b>{service.label}</b><small>{service.detail}</small></span>
+                  <span className={[styles.serviceState, styles["service_" + service.tone]].join(" ")}><ServiceDot tone={service.tone} />{service.status}</span>
                 </div>
               );
             })}
           </div>
           <div className={styles.healthFooter}>
-            <span>Last checked: {lastChecked}</span>
-            <button type="button" onClick={() => void refreshChecks()} disabled={refreshing}>
-              <RefreshCw size={13} className={refreshing ? styles.refreshing : ""} />
-              Recheck
-            </button>
+            <span>Last checked · {formatCheckTime(health?.checked_at)}</span>
+            <button type="button" onClick={() => void refreshChecks()} disabled={refreshing}><RefreshCw size={13} className={refreshing ? styles.refreshing : ""} /> Recheck</button>
           </div>
         </motion.section>
       </div>
