@@ -1459,7 +1459,7 @@ def compare_synthetic_context_replay_to_current(
         "comparison_sha256": comparison_sha256,
         "audit_event_hash": event.event_hash,
         "audit_event_previous_hash": event.previous_hash,
-        "integrity_status": "verified",
+        "integrity_status": "recorded",
     }
 
 
