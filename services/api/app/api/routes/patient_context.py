@@ -1296,15 +1296,22 @@ def compare_synthetic_context_replay_to_current(
 
     baseline_snapshot = row.snapshot_json
     calculated = _replay_snapshot_sha256(baseline_snapshot)
+    baseline_mapping = (
+        baseline_snapshot.get("clinical_input_mapping")
+        if isinstance(baseline_snapshot, dict)
+        else None
+    )
     baseline_is_valid = (
-        hmac.compare_digest(calculated, row.snapshot_sha256)
+        isinstance(baseline_snapshot, dict)
+        and isinstance(baseline_mapping, dict)
+        and hmac.compare_digest(calculated, row.snapshot_sha256)
         and row.scope == REPLAY_SCOPE
         and baseline_snapshot.get("scope") == REPLAY_SCOPE
         and baseline_snapshot.get("synthetic_only") is True
         and baseline_snapshot.get("patient_id") == str(patient_id)
         and baseline_snapshot.get("encounter_id") == row.encounter_id
         and baseline_snapshot.get("clinical_draft_generation_enabled") is False
-        and (baseline_snapshot.get("clinical_input_mapping") or {}).get("status") == "not_approved"
+        and baseline_mapping.get("status") == "not_approved"
     )
     if not baseline_is_valid:
         append_audit_event(
