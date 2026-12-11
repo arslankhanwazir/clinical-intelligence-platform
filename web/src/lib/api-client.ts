@@ -827,6 +827,68 @@ export interface SyntheticContextReplay extends SyntheticContextReplaySummary {
   snapshot: SyntheticContextReplaySnapshot;
 }
 
+export interface SyntheticContextComparisonRecordDescriptor {
+  resource_type: string;
+  source_system: string;
+  source_record_id_external: string;
+  source_version_id: string | null;
+  source_payload_sha256: string | null;
+  record_sha256: string;
+  effective_time: string | null;
+  source_last_updated_at: string | null;
+  received_at: string | null;
+  transform_version: string | null;
+  import_batch_id: string | null;
+}
+
+export interface SyntheticContextReplayComparisonChange {
+  status: "added" | "changed" | "missing" | "ambiguous";
+  identity: {
+    resource_type: string;
+    source_system: string;
+    source_record_id_external: string;
+  };
+  baseline: SyntheticContextComparisonRecordDescriptor
+    | SyntheticContextComparisonRecordDescriptor[]
+    | null;
+  current: SyntheticContextComparisonRecordDescriptor
+    | SyntheticContextComparisonRecordDescriptor[]
+    | null;
+}
+
+export interface SyntheticContextReplayComparison {
+  comparison_version: "northstar.synthetic-context-replay-comparison.v1";
+  scope: "synthetic_nonclinical_context_change_comparison";
+  synthetic_only: true;
+  patient_id: string;
+  encounter_id: string;
+  baseline: {
+    replay_id: string;
+    snapshot_sha256: string;
+    captured_at: string;
+  };
+  current: { snapshot_sha256: string };
+  compared_at: string;
+  counts: {
+    baseline_records: number;
+    current_records: number;
+    added: number;
+    changed: number;
+    missing: number;
+    ambiguous: number;
+    unchanged: number;
+  };
+  changes: SyntheticContextReplayComparisonChange[];
+  clinical_input_mapping: {
+    status: "not_approved";
+    version: null;
+    clinical_draft_generation_enabled: false;
+    reason_code: "clinician_input_mapping_not_approved";
+  };
+  clinical_draft_generation_enabled: false;
+  interpretation: "none_nonclinical_record_comparison_only";
+}
+
 export async function fetchAccessibleSyntheticPatients(
   auth: AuthContext
 ): Promise<AccessibleSyntheticPatient[]> {
@@ -884,6 +946,28 @@ export async function fetchSyntheticContextReplay(
   const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
     + "/decision-replays/" + encodeURIComponent(replayId);
   return apiRequest<SyntheticContextReplay>(path, auth);
+}
+
+export async function fetchSyntheticContextReplayComparison(
+  auth: AuthContext,
+  patientId: string,
+  replayId: string
+): Promise<SyntheticContextReplayComparison> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
+    + "/decision-replays/" + encodeURIComponent(replayId) + "/compare-current";
+  const response = await apiRequest<SyntheticContextReplayComparison>(path, auth);
+  if (
+    response.synthetic_only !== true
+    || response.scope !== "synthetic_nonclinical_context_change_comparison"
+    || response.clinical_draft_generation_enabled !== false
+    || response.clinical_input_mapping.status !== "not_approved"
+  ) {
+    throw new ApiClientError(
+      "The context comparison response crossed the non-clinical safety boundary",
+      502
+    );
+  }
+  return response;
 }
 
 

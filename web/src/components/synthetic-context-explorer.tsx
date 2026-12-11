@@ -7,11 +7,14 @@ import {
   createSyntheticContextReplay,
   fetchAccessibleSyntheticPatients,
   fetchSyntheticContextReplay,
+  fetchSyntheticContextReplayComparison,
   fetchSyntheticContextReplays,
   fetchSyntheticDecisionContext,
   type AccessibleSyntheticPatient,
   type AuthContext,
   type SyntheticContextReplay,
+  type SyntheticContextReplayComparison,
+  type SyntheticContextComparisonRecordDescriptor,
   type SyntheticContextReplaySummary,
   type SyntheticDecisionContextPreview
 } from "@/lib/api-client";
@@ -23,6 +26,8 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
   const [selectedEncounterId, setSelectedEncounterId] = useState("");
   const [replays, setReplays] = useState<SyntheticContextReplaySummary[]>([]);
   const [activeReplay, setActiveReplay] = useState<SyntheticContextReplay | null>(null);
+  const [comparison, setComparison] = useState<SyntheticContextReplayComparison | null>(null);
+  const [loadingComparison, setLoadingComparison] = useState(false);
   const [loadingPatients, setLoadingPatients] = useState(true);
   const [loadingContext, setLoadingContext] = useState(false);
   const [loadingReplays, setLoadingReplays] = useState(false);
@@ -68,6 +73,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     setContext(null);
     setSelectedEncounterId("");
     setActiveReplay(null);
+    setComparison(null);
     fetchSyntheticDecisionContext(auth, selectedPatientId)
       .then((result) => {
         if (active) {
@@ -94,6 +100,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     if (!selectedPatientId) {
       setReplays([]);
       setActiveReplay(null);
+      setComparison(null);
       return;
     }
     let active = true;
@@ -126,6 +133,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     try {
       const replay = await createSyntheticContextReplay(auth, selectedPatientId, selectedEncounterId);
       setActiveReplay(replay);
+      setComparison(null);
       setReplays((current) => [
         replay,
         ...current.filter((item) => item.replay_id !== replay.replay_id)
@@ -143,6 +151,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     try {
       const replay = await fetchSyntheticContextReplay(auth, selectedPatientId, replayId);
       setActiveReplay(replay);
+      setComparison(null);
       setReplays((current) => current.map((item) =>
         item.replay_id === replay.replay_id
           ? { ...item, integrity_status: replay.integrity_status }
@@ -152,6 +161,48 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
       setReplayError(err instanceof Error ? err.message : "Unable to verify and open this context replay.");
     }
   };
+
+  const compareCurrent = async () => {
+    if (!selectedPatientId || !activeReplay || activeReplay.integrity_status !== "verified") return;
+    setLoadingComparison(true);
+    setReplayError(null);
+    try {
+      const result = await fetchSyntheticContextReplayComparison(
+        auth,
+        selectedPatientId,
+        activeReplay.replay_id
+      );
+      setComparison(result);
+    } catch (err) {
+      setReplayError(err instanceof Error ? err.message : "Unable to compare the stored and current context.");
+    } finally {
+      setLoadingComparison(false);
+    }
+  };
+
+  const describeComparisonDescriptor = (
+    value: SyntheticContextComparisonRecordDescriptor
+      | SyntheticContextComparisonRecordDescriptor[]
+      | null
+  ): string => {
+    if (!value) return "No matching record";
+    const records = Array.isArray(value) ? value : [value];
+    return records.map((item) =>
+      "v" + (item.source_version_id ?? "not recorded")
+      + " · record SHA-256 " + item.record_sha256.slice(0, 12) + "…"
+      + (item.source_payload_sha256
+        ? " · source SHA-256 " + item.source_payload_sha256.slice(0, 12) + "…"
+        : "")
+    ).join("; ");
+  };
+
+  const comparisonCounts: Array<{ label: string; count: number }> = comparison ? [
+    { label: "Added", count: comparison.counts.added },
+    { label: "Changed", count: comparison.counts.changed },
+    { label: "Missing", count: comparison.counts.missing },
+    { label: "Ambiguous", count: comparison.counts.ambiguous },
+    { label: "Unchanged", count: comparison.counts.unchanged }
+  ] : [];
 
   return (
     <section className="glass-panel mb-4 p-4" aria-label="Multi-patient synthetic context explorer">
@@ -178,7 +229,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
             className="sx-input w-full"
             value={selectedPatientId}
             onChange={(event) => setSelectedPatientId(event.target.value)}
-            disabled={loadingPatients || patients.length === 0}
+            disabled={loadingPatients || patients.length === 0 || loadingComparison}
           >
             {patients.length === 0 ? <option value="">No authorized synthetic patients</option> : null}
             {patients.map((patient) => (
@@ -273,7 +324,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                 type="button"
                 className="button button-primary !py-2 !text-xs"
                 onClick={() => void captureReplay()}
-                disabled={!selectedEncounterId || savingReplay}
+                disabled={!selectedEncounterId || savingReplay || loadingComparison}
               >
                 {savingReplay ? "Capturing…" : "Capture context replay"}
               </button>
@@ -346,6 +397,89 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
               <p className="mt-2 text-[11px] text-emerald-900">
                 This view is loaded from the immutable stored snapshot, not reconstructed from the current patient record.
               </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="button button-secondary !py-1.5 !text-[11px]"
+                  onClick={() => void compareCurrent()}
+                  disabled={loadingComparison || activeReplay.integrity_status !== "verified"}
+                >
+                  {loadingComparison ? "Comparing…" : "Compare with current context"}
+                </button>
+                {activeReplay.integrity_status !== "verified" ? (
+                  <span className="text-[10px] text-rose-800">
+                    Comparison is disabled because replay integrity is not verified.
+                  </span>
+                ) : null}
+              </div>
+              {comparison ? (
+                <div
+                  className="mt-3 rounded-lg border border-slate-300/60 bg-white/70 p-3"
+                  role="region"
+                  aria-label="Synthetic context comparison"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-ink">Current stored context comparison</h4>
+                    <StatusPill tone="neutral">Non-clinical · synthetic only</StatusPill>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {comparisonCounts.map(({ label, count }) => (
+                      <div key={label} className="rounded-md bg-surface-secondary p-2">
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted">{label}</div>
+                        <div className="mt-1 text-lg font-semibold tabular-nums text-ink">{count}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[10px] leading-relaxed text-muted">
+                    This comparison reports record identity, source versions and integrity fingerprints only.
+                    It does not interpret clinical content or generate a clinical decision.
+                  </p>
+                  {comparison.changes.length === 0 ? (
+                    <p className="mt-2 text-xs text-muted">
+                      No record-level differences were observed between the stored replay and current context.
+                    </p>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      {comparison.changes.map((change) => (
+                        <div
+                          key={[
+                            change.status,
+                            change.identity.resource_type,
+                            change.identity.source_system,
+                            change.identity.source_record_id_external
+                          ].join(":")}
+                          className="rounded-md border border-slate-300/50 p-2"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusPill
+                              tone={
+                                change.status === "added"
+                                  ? "info"
+                                  : change.status === "missing"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {change.status}
+                            </StatusPill>
+                            <span className="break-all text-[11px] font-semibold text-ink">
+                              {change.identity.resource_type} · {change.identity.source_system} ·{" "}
+                              {change.identity.source_record_id_external}
+                            </span>
+                          </div>
+                          <div className="mt-2 grid gap-1 text-[10px] text-muted sm:grid-cols-2">
+                            <div>Baseline: {describeComparisonDescriptor(change.baseline)}</div>
+                            <div>Current: {describeComparisonDescriptor(change.current)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-3 border-t border-slate-300/50 pt-2 text-[10px] text-muted">
+                    Mapping not approved · Clinical draft generation disabled · Scope: synthetic context comparison only
+                  </div>
+                </div>
+              ) : null}
               <div className="mt-3 space-y-2">
                 {activeReplay.snapshot.timeline.map((item) => (
                   <details key={item.resource_id} className="rounded-md border border-emerald-300/30 bg-white/60 p-2">

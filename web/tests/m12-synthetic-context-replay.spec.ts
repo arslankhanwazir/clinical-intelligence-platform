@@ -265,6 +265,79 @@ test.describe("M12 synthetic encounter context replay", () => {
         return;
       }
 
+      if (path === replayCollection + "/" + REPLAY_ID + "/compare-current" && request.method() === "GET") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            comparison_version: "northstar.synthetic-context-replay-comparison.v1",
+            scope: "synthetic_nonclinical_context_change_comparison",
+            synthetic_only: true,
+            patient_id: PATIENT_ID,
+            encounter_id: ENCOUNTER_ID,
+            baseline: {
+              replay_id: REPLAY_ID,
+              snapshot_sha256: replay.snapshot_sha256,
+              captured_at: replay.created_at
+            },
+            current: { snapshot_sha256: "f".repeat(64) },
+            compared_at: "2026-12-11T16:30:00Z",
+            counts: {
+              baseline_records: 3,
+              current_records: 3,
+              added: 0,
+              changed: 1,
+              missing: 0,
+              ambiguous: 0,
+              unchanged: 2
+            },
+            changes: [{
+              status: "changed",
+              identity: {
+                resource_type: "Observation",
+                source_system: "synthetic-replay-fixture",
+                source_record_id_external: "external-observation-1"
+              },
+              baseline: {
+                resource_type: "Observation",
+                source_system: "synthetic-replay-fixture",
+                source_record_id_external: "external-observation-1",
+                source_version_id: "v1",
+                source_payload_sha256: "c".repeat(64),
+                record_sha256: "a".repeat(64),
+                effective_time: "2026-12-01T09:10:00Z",
+                source_last_updated_at: null,
+                received_at: "2026-12-01T09:10:01Z",
+                transform_version: "m12-test",
+                import_batch_id: "batch-replay-1"
+              },
+              current: {
+                resource_type: "Observation",
+                source_system: "synthetic-replay-fixture",
+                source_record_id_external: "external-observation-1",
+                source_version_id: "v2",
+                source_payload_sha256: "d".repeat(64),
+                record_sha256: "b".repeat(64),
+                effective_time: "2026-12-01T09:10:00Z",
+                source_last_updated_at: null,
+                received_at: "2026-12-11T16:30:00Z",
+                transform_version: "m12-test",
+                import_batch_id: "batch-replay-2"
+              }
+            }],
+            clinical_input_mapping: {
+              status: "not_approved",
+              version: null,
+              clinical_draft_generation_enabled: false,
+              reason_code: "clinician_input_mapping_not_approved"
+            },
+            clinical_draft_generation_enabled: false,
+            interpretation: "none_nonclinical_record_comparison_only"
+          })
+        });
+        return;
+      }
+
       await route.fulfill({
         status: 404,
         contentType: "application/json",
@@ -289,6 +362,12 @@ test.describe("M12 synthetic encounter context replay", () => {
 
     await explorer.getByRole("button", { name: "Reopen" }).click();
     await expect(explorer.getByText("Stored context replay")).toBeVisible();
+    await explorer.getByRole("button", { name: "Compare with current context" }).click();
+    const comparison = explorer.getByRole("region", { name: "Synthetic context comparison" });
+    await expect(comparison.getByText("Current stored context comparison")).toBeVisible();
+    await expect(comparison.getByText("Observation · synthetic-replay-fixture · external-observation-1")).toBeVisible();
+    await expect(comparison.getByText("changed", { exact: true })).toBeVisible();
+    await expect(comparison.getByText(/Mapping not approved/)).toBeVisible();
     expect(createCount).toBe(1);
     expect(reopenCount).toBe(1);
   });

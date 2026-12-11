@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -1081,3 +1082,352 @@ def get_synthetic_context_replay(
     )
     db.commit()
     return _replay_detail(row)
+
+
+CONTEXT_COMPARISON_VERSION = "northstar.synthetic-context-replay-comparison.v1"
+CONTEXT_COMPARISON_SCOPE = "synthetic_nonclinical_context_change_comparison"
+MAX_CONTEXT_COMPARISON_RECORDS = 2000
+
+
+def _comparison_record_identity(item: dict[str, Any]) -> dict[str, str]:
+    provenance = item.get("provenance") or {}
+    return {
+        "resource_type": str(item.get("resource_type") or "Unknown"),
+        "source_system": str(provenance.get("source_system") or "unknown"),
+        "source_record_id_external": str(
+            provenance.get("source_record_id_external")
+            or provenance.get("source_record_id")
+            or item.get("resource_id")
+            or "unknown"
+        ),
+    }
+
+
+def _comparison_record_key(identity: dict[str, str]) -> tuple[str, str, str]:
+    return (
+        identity["resource_type"],
+        identity["source_system"],
+        identity["source_record_id_external"],
+    )
+
+
+def _comparison_record_sha256(item: dict[str, Any]) -> str:
+    payload = {
+        "resource_type": item.get("resource_type"),
+        "encounter_id": item.get("encounter_id"),
+        "relationship_scope": item.get("relationship_scope"),
+        "effective_time": item.get("effective_time"),
+        "provenance": item.get("provenance"),
+        "resource_data": item.get("resource_data"),
+    }
+    return hashlib.sha256(canonical_json(payload)).hexdigest()
+
+
+def _comparison_snapshot_records(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    patient = snapshot.get("patient")
+    timeline = snapshot.get("timeline")
+    if not isinstance(patient, dict) or not isinstance(timeline, list):
+        raise HTTPException(
+            status_code=409,
+            detail="Stored context replay has an invalid snapshot shape",
+        )
+
+    patient_record = {
+        "resource_type": "Patient",
+        "resource_id": patient.get("patient_id"),
+        "encounter_id": snapshot.get("encounter_id"),
+        "relationship_scope": "patient",
+        "effective_time": (patient.get("provenance") or {}).get("effective_time"),
+        "provenance": patient.get("provenance") or {},
+        "resource_data": patient.get("resource_data") or {},
+    }
+    records = [patient_record]
+    for item in timeline:
+        if not isinstance(item, dict):
+            raise HTTPException(
+                status_code=409,
+                detail="Stored context replay contains an invalid record",
+            )
+        records.append(item)
+
+    if len(records) > MAX_CONTEXT_COMPARISON_RECORDS:
+        raise HTTPException(
+            status_code=413,
+            detail="The context contains too many records for one comparison",
+        )
+    return records
+
+
+def _comparison_record_descriptor(item: dict[str, Any]) -> dict[str, Any]:
+    provenance = item.get("provenance") or {}
+    return {
+        **_comparison_record_identity(item),
+        "source_version_id": provenance.get("source_version_id"),
+        "source_payload_sha256": provenance.get("payload_sha256"),
+        "record_sha256": _comparison_record_sha256(item),
+        "effective_time": item.get("effective_time"),
+        "source_last_updated_at": provenance.get("source_last_updated_at"),
+        "received_at": provenance.get("received_at"),
+        "transform_version": provenance.get("transform_version"),
+        "import_batch_id": provenance.get("import_batch_id"),
+    }
+
+
+def _compare_context_record_sets(
+    baseline_records: list[dict[str, Any]],
+    current_records: list[dict[str, Any]],
+) -> tuple[dict[str, int], list[dict[str, Any]]]:
+    def group(records: list[dict[str, Any]]) -> dict[tuple[str, str, str], list[dict[str, Any]]]:
+        grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+        for item in records:
+            identity = _comparison_record_identity(item)
+            grouped.setdefault(_comparison_record_key(identity), []).append(item)
+        return grouped
+
+    baseline = group(baseline_records)
+    current = group(current_records)
+    counts = {
+        "baseline_records": len(baseline_records),
+        "current_records": len(current_records),
+        "added": 0,
+        "changed": 0,
+        "missing": 0,
+        "ambiguous": 0,
+        "unchanged": 0,
+    }
+    changes: list[dict[str, Any]] = []
+
+    for key in sorted(set(baseline) | set(current)):
+        before = baseline.get(key, [])
+        after = current.get(key, [])
+        identity = {
+            "resource_type": key[0],
+            "source_system": key[1],
+            "source_record_id_external": key[2],
+        }
+        if len(before) > 1 or len(after) > 1:
+            counts["ambiguous"] += 1
+            changes.append(
+                {
+                    "status": "ambiguous",
+                    "identity": identity,
+                    "baseline": [_comparison_record_descriptor(item) for item in before],
+                    "current": [_comparison_record_descriptor(item) for item in after],
+                }
+            )
+            continue
+        if not before:
+            counts["added"] += 1
+            changes.append(
+                {
+                    "status": "added",
+                    "identity": identity,
+                    "baseline": None,
+                    "current": _comparison_record_descriptor(after[0]),
+                }
+            )
+            continue
+        if not after:
+            counts["missing"] += 1
+            changes.append(
+                {
+                    "status": "missing",
+                    "identity": identity,
+                    "baseline": _comparison_record_descriptor(before[0]),
+                    "current": None,
+                }
+            )
+            continue
+        before_hash = _comparison_record_sha256(before[0])
+        after_hash = _comparison_record_sha256(after[0])
+        if before_hash == after_hash:
+            counts["unchanged"] += 1
+        else:
+            counts["changed"] += 1
+            changes.append(
+                {
+                    "status": "changed",
+                    "identity": identity,
+                    "baseline": _comparison_record_descriptor(before[0]),
+                    "current": _comparison_record_descriptor(after[0]),
+                }
+            )
+
+    return counts, changes
+
+
+@router.get("/patients/{patient_id}/decision-replays/{replay_id}/compare-current")
+def compare_synthetic_context_replay_to_current(
+    patient_id: UUID,
+    replay_id: UUID,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """
+    Compare stored and current synthetic context without clinical interpretation.
+    """
+    action = "patient_context.decision_replay.compare_current"
+    _require_synthetic_purpose(principal, db, tenant, request, action)
+    try:
+        _require_replay_snapshot_access(
+            db, tenant=tenant, principal=principal, patient_id=str(patient_id)
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise
+
+    row = db.scalar(
+        select(PatientContextReplay).where(
+            PatientContextReplay.id == str(replay_id),
+            PatientContextReplay.tenant_id == tenant.tenant_id,
+            PatientContextReplay.patient_id == str(patient_id),
+        )
+    )
+    if row is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise HTTPException(status_code=404, detail="Context replay is unavailable")
+
+    baseline_snapshot = row.snapshot_json
+    calculated = _replay_snapshot_sha256(baseline_snapshot)
+    baseline_mapping = (
+        baseline_snapshot.get("clinical_input_mapping")
+        if isinstance(baseline_snapshot, dict)
+        else None
+    )
+    baseline_is_valid = (
+        isinstance(baseline_snapshot, dict)
+        and isinstance(baseline_mapping, dict)
+        and hmac.compare_digest(calculated, row.snapshot_sha256)
+        and row.scope == REPLAY_SCOPE
+        and baseline_snapshot.get("scope") == REPLAY_SCOPE
+        and baseline_snapshot.get("synthetic_only") is True
+        and baseline_snapshot.get("patient_id") == str(patient_id)
+        and baseline_snapshot.get("encounter_id") == row.encounter_id
+        and baseline_snapshot.get("clinical_draft_generation_enabled") is False
+        and baseline_mapping.get("status") == "not_approved"
+    )
+    if not baseline_is_valid:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.integrity_failed",
+            resource_type="PatientContextReplay",
+            resource_id=row.id,
+            outcome="error",
+            correlation_id=request.state.request_id,
+            metadata={"stored_snapshot_sha256": row.snapshot_sha256},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="Stored context replay failed integrity or synthetic-scope verification",
+        )
+
+    try:
+        current_context = read_synthetic_decision_context(
+            db,
+            tenant_id=tenant.tenant_id,
+            patient_id=str(patient_id),
+            subject=principal.subject,
+            site_id=tenant.site_id,
+            encounter_id=row.encounter_id,
+        )
+        baseline_records = _comparison_snapshot_records(baseline_snapshot)
+        current_records = _comparison_snapshot_records(
+            {
+                "patient": current_context["patient"],
+                "timeline": current_context["timeline"],
+                "encounter_id": row.encounter_id,
+            }
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise
+
+    counts, changes = _compare_context_record_sets(baseline_records, current_records)
+    if (
+        counts["baseline_records"] > MAX_CONTEXT_COMPARISON_RECORDS
+        or counts["current_records"] > MAX_CONTEXT_COMPARISON_RECORDS
+    ):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.rejected",
+            resource_type="PatientContextReplay",
+            resource_id=row.id,
+            outcome="rejected",
+            correlation_id=request.state.request_id,
+            metadata={"reason": "comparison_record_limit"},
+        )
+        db.commit()
+        raise HTTPException(status_code=413, detail="Context comparison record limit exceeded")
+
+    compared_at = datetime.now(timezone.utc).isoformat()
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action=action,
+        resource_type="PatientContextReplay",
+        resource_id=row.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={
+            "baseline_snapshot_sha256": row.snapshot_sha256,
+            "current_context_sha256": current_context["snapshot_sha256"],
+            "added_count": counts["added"],
+            "changed_count": counts["changed"],
+            "missing_count": counts["missing"],
+            "ambiguous_count": counts["ambiguous"],
+            "unchanged_count": counts["unchanged"],
+            "synthetic_only": True,
+            "clinical_draft_generation_enabled": False,
+        },
+    )
+    db.commit()
+    return {
+        "comparison_version": CONTEXT_COMPARISON_VERSION,
+        "scope": CONTEXT_COMPARISON_SCOPE,
+        "synthetic_only": True,
+        "patient_id": str(patient_id),
+        "encounter_id": row.encounter_id,
+        "baseline": {
+            "replay_id": row.id,
+            "snapshot_sha256": row.snapshot_sha256,
+            "captured_at": row.created_at.isoformat(),
+        },
+        "current": {"snapshot_sha256": current_context["snapshot_sha256"]},
+        "compared_at": compared_at,
+        "counts": counts,
+        "changes": changes,
+        "clinical_input_mapping": {
+            "status": "not_approved",
+            "version": None,
+            "clinical_draft_generation_enabled": False,
+            "reason_code": "clinician_input_mapping_not_approved",
+        },
+        "clinical_draft_generation_enabled": False,
+        "interpretation": "none_nonclinical_record_comparison_only",
+    }
