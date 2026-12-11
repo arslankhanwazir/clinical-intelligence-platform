@@ -7,7 +7,6 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
   CheckCircle2,
   ChevronRight,
   Clock3,
