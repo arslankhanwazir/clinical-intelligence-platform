@@ -441,7 +441,13 @@ export function CommandCenterV2() {
             >
               <Link href={metric.href} className={styles.metricLink} aria-label={"Open " + metric.label}>
                 <div className={styles.metricTop}>
-                  <span className={[styles.metricIcon, styles["metricIcon_" + metric.tone]].join(" ")}>
+                  <span className={[
+                    styles.metricIcon,
+                    metric.tone === "blue" ? styles.metricIconBlue :
+                    metric.tone === "violet" ? styles.metricIconViolet :
+                    metric.tone === "rose" ? styles.metricIconRose :
+                    styles.metricIconTeal
+                  ].join(" ")}>
                     <Icon size={19} strokeWidth={2} />
                   </span>
                   <span className={styles.metricIndex}>0{index + 1}</span>
