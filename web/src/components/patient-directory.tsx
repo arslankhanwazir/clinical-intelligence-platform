@@ -9,6 +9,7 @@ import { fetchPatient, isApiConfigured, type LivePatientContext } from "@/lib/ap
 import { demoPatients } from "@/lib/demo-data";
 import { useSessionAuth } from "@/lib/session-context";
 import { formatDate, initials } from "@/lib/utils";
+import { SyntheticContextExplorer } from "@/components/synthetic-context-explorer";
 
 const isIssue = (state: string) => state === "Needs review" || state === "Conflicted" || state === "Stale";
 const isConflict = (state: string) => state === "Conflicted" || state === "Stale";
@@ -294,6 +295,8 @@ export function PatientDirectory() {
           </table>
         </div>
       </section>
+
+      {auth && isApiConfigured() ? <SyntheticContextExplorer auth={auth} /> : null}
 
       <div className="pd-note glass-panel">
         <strong>API Boundary Note:</strong> Backend exposes point lookup by Patient ID (<code>GET /api/v1/patient-context/patients/&#123;id&#125;</code>) and longitudinal timeline (<code>GET /api/v1/patient-context/patients/&#123;id&#125;/timeline</code>). The directory above represents the authorized local tenant cohort with client-side matching guard.
