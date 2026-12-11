@@ -1,7 +1,7 @@
 # NORTHSTAR acquisition readiness and technical due-diligence register
 
 **As-of date:** 11 December 2026  
-**Verified baseline:** `main` — `b738ef6afa75f16cad02d14247d60ca4e726cc7e` (11 Dec 2026)  
+**Verified baseline:** `main` — `fe149149d4cf9fddc5d17cf2a3ac217848f50ce6` (11 Dec 2026; PR #77 adds the next CI evidence update)  
 **Asset type:** Preclinical, synthetic-data clinical-intelligence engineering demonstrator and software/IP foundation.  
 **Commercial target discussed by the owner:** USD 39,000 asking-price target. This is **not** an independent valuation or a price supported by completed transactions, customer revenue or a buyer offer.
 
@@ -104,7 +104,7 @@ The demonstration should contain synthetic fixtures only. No fabricated clinical
 | Branch rules | GitHub branch API on 11 Dec reported `protected=true`, but protection details showed enforcement disabled and no required status contexts | Configure an active ruleset requiring pull requests and the relevant CI checks; re-query and record the actual enforced rule |
 | Acquisition package | Competitor benchmark merged in PR #66; this register adds the detailed acquisition due-diligence and transfer record | Assemble a versioned release manifest, architecture/data-flow diagrams, API inventory, synthetic demo script, install guide, tests/reports, SBOM, limitations and asset schedule |
 | Target hardware results | PR #63 benchmark script is merged; no current published `artifacts/m11-hardware-benchmark.json` | Run the benchmark on the actual intended buyer/demo machine; retain model digest, run configuration, concurrency, resource samples and raw JSON |
-| Physical restore evidence | PR #64 automated verifier integration passes; existing restore drill evidence is explicitly incomplete | Run the isolated physical restore procedure on a clean target host and record actual RTO/RPO, database checks, tenant isolation and evidence hashes |
+| Physical restore evidence | PR #77 now passes an encrypted pgBackRest full backup and actual isolated restore on a disposable Ubuntu CI host; existing owner-run target-host drill evidence remains incomplete | Run the isolated physical restore procedure on the intended clean target host and record actual RTO/RPO, database checks, tenant isolation and evidence hashes |
 
 ### P1 — Needed for a credible buyer productisation plan; may be buyer-funded after transfer
 
