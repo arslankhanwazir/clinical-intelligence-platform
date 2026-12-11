@@ -451,12 +451,13 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-xs font-bold text-ink">Current stored context comparison</h4>
                     <StatusPill tone="neutral">Non-clinical · synthetic only</StatusPill>
-                    <StatusPill tone="success">Saved artifact integrity verified</StatusPill>
+                    <StatusPill tone="success">Saved payload SHA-256 verified</StatusPill>
                   </div>
                   <div className="mb-2 space-y-1 text-[10px] text-muted">
                     <div className="break-all">Saved comparison ID: {comparison.comparison_id}</div>
                     <div className="break-all">Comparison SHA-256: {comparison.comparison_sha256}</div>
                     <div className="break-all">Audit event hash: {comparison.audit_event_hash}</div>
+                    <div className="break-all">Previous audit hash: {comparison.audit_event_previous_hash}</div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {comparisonCounts.map(({ label, count }) => (
