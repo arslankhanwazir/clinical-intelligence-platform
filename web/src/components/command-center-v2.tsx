@@ -436,7 +436,7 @@ export function CommandCenterV2() {
                 show: { opacity: 1, y: 0 }
               }}
               transition={{ duration: reduceMotion ? 0 : 0.38 }}
-              whileHover={reduceMotion ? undefined : { y: -4, scale: 1.008 }}
+              whileHover={reduceMotion ? undefined : { y: -4, rotateX: 1.15, rotateY: -1.15, scale: 1.008 }}
             >
               <Link href={metric.href} className={styles.metricLink} aria-label={"Open " + metric.label}>
                 <div className={styles.metricTop}>
