@@ -5,6 +5,7 @@ grant-scoped synthetic records with provenance and a reproducible fingerprint. C
 input mapping, rule eligibility, and AI draft generation remain disabled until clinician
 approval of the mapping contract.
 """
+
 from __future__ import annotations
 
 import hashlib
