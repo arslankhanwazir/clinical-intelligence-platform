@@ -1,6 +1,6 @@
 # NORTHSTAR acquisition readiness and technical due-diligence register
 
-**As-of date:** 11 December 2026  
+**As-of date:** 12 December 2026  
 **Verified baseline:** `main` — `b738ef6afa75f16cad02d14247d60ca4e726cc7e` (11 Dec 2026)  
 **Asset type:** Preclinical, synthetic-data clinical-intelligence engineering demonstrator and software/IP foundation.  
 **Commercial target discussed by the owner:** USD 39,000 asking-price target. This is **not** an independent valuation or a price supported by completed transactions, customer revenue or a buyer offer.
@@ -54,7 +54,7 @@ No rights to competitor code, confidential material, third-party guidelines or v
 | Live identity | OIDC Authorization Code + PKCE S256 browser client and mocked-provider callback test implemented; API still verifies signature/issuer/audience/ACR. No real Keycloak realm or live MFA/ACR mapping is configured. | “OIDC PKCE client implemented and mocked in CI; live enterprise identity-provider deployment and MFA verification remain an integration task.” |
 | Interoperability | Read-only FHIR R4 adapter and tests; no verified production EHR connection | “FHIR R4 read adapter; live customer integration not proven.” |
 | Security | Automated code/dependency/API scans and PostgreSQL RLS tests pass in the tested CI scope | “Automated security checks run in CI; independent penetration test and certification are not complete.” |
-| Performance | PR #63 adds controlled concurrency, throughput, latency percentiles and CPU/memory sampling to the benchmark script | “Benchmark tooling exists; no current target-PC result is published.” |
+| Performance | First owner-run target-PC v2 measurement captured 12 Dec 2026: 20/20 successful synthetic requests at concurrency 2; p50 6.17 s, p95 7.01 s, 0.33 requests/s; CPU mean 92.1%, peak 100%; minimum available RAM 511 MB. Raw report and hardware inventory are preserved in the M11 runbook and `artifacts/`. Repeat runs remain open. | “One owner-run synthetic local-inference benchmark has been captured on the target laptop; repeatability and capacity assessment remain open. This is not a clinical performance result or production-capacity claim.” |
 | Restore | PR #64 runs a two-tenant audit/evidence integrity verifier against PostgreSQL as a restricted application role in CI | “Automated restore-verifier integration passes in CI; no physical restore drill or measured target-host RTO/RPO is complete.” |
 | Clinical/pilot status | No clinician-approved scope, signed E8 mapping, clinic sponsor, ethics/governance go/no-go or authorised pilot | “Not approved for clinical use or patient care.” |
 
@@ -103,7 +103,7 @@ The demonstration should contain synthetic fixtures only. No fabricated clinical
 | Repository confidentiality | Repository is publicly visible even though its licence says proprietary | Decide to make the repo private before confidential buyer diligence; the licence text does not make a public repository confidential |
 | Branch rules | GitHub branch API on 11 Dec reported `protected=true`, but protection details showed enforcement disabled and no required status contexts | Configure an active ruleset requiring pull requests and the relevant CI checks; re-query and record the actual enforced rule |
 | Acquisition package | Competitor benchmark merged in PR #66; this register adds the detailed acquisition due-diligence and transfer record | Assemble a versioned release manifest, architecture/data-flow diagrams, API inventory, synthetic demo script, install guide, tests/reports, SBOM, limitations and asset schedule |
-| Target hardware results | PR #63 benchmark script is merged; no current published `artifacts/m11-hardware-benchmark.json` | Run the benchmark on the actual intended buyer/demo machine; retain model digest, run configuration, concurrency, resource samples and raw JSON |
+| Target hardware results | PR #63 tooling is merged; first owner-run v2 report is preserved as `artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json`, with manual Windows hardware inventory in the M11 runbook. One run only; repeatability remains open. | Repeat the same v2 configuration up to three times where practical; retain all raw reports, record background load/thermal effects, and assess the concurrency-2 memory pressure before making any capacity claim |
 | Physical restore evidence | PR #64 automated verifier integration passes; existing restore drill evidence is explicitly incomplete | Run the isolated physical restore procedure on a clean target host and record actual RTO/RPO, database checks, tenant isolation and evidence hashes |
 
 ### P1 — Needed for a credible buyer productisation plan; may be buyer-funded after transfer
@@ -143,7 +143,8 @@ Do not represent the asking target as market value, pre-money valuation, guarant
 - [ ] Enable and verify enforced branch protection/rulesets.
 - [ ] Tag a versioned source release and publish checksums.
 - [ ] Reproduce all required CI checks from the release commit.
-- [ ] Run target-PC benchmark and include raw report.
+- [x] Capture the first owner-run target-PC benchmark and include the raw v2 report.
+- [ ] Repeat the same configuration up to three runs where practical; document variability and reassess CPU/RAM pressure.
 - [ ] Complete physical restore drill and attach signed evidence.
 - [ ] Include architecture, database/data-flow, API and deployment diagrams.
 - [ ] Include 5–10 minute synthetic demo script and screenshots with no PHI.
@@ -158,7 +159,7 @@ The acquisition objective does not override the three approved project specifica
 | Milestone | Verified engineering position as of 11 Dec 2026 | Remaining exit condition |
 |---|---|---|
 | M10 — Clinical evaluation and security QA | Synthetic benchmark and security/accessibility automation run in CI; PR #66 and earlier CI checks passed | Clinician-adjudicated benchmark, reviewer-set acceptance thresholds, hazard review and independent penetration test are external gates |
-| M11 — Deployment and integration hardening | Linux deployment package, CI validation, concurrent benchmark tooling and two-tenant PostgreSQL restore verifier are implemented | Owner-run target-machine benchmark and isolated physical restore drill with actual RTO/RPO and evidence-file recovery remain open |
+| M11 — Deployment and integration hardening | Linux deployment package, CI validation, concurrent benchmark tooling, two-tenant PostgreSQL restore verifier and first owner-run target-laptop benchmark (20 synthetic requests at concurrency 2) are captured | Repeat target-machine measurements and isolated physical restore drill with actual RTO/RPO and evidence-file recovery remain open |
 | M12 — Pilot readiness | Synthetic multi-patient context replay, current-record comparison, persistent audit-linked comparison artifacts, saved history and multi-patient isolation tests are implemented (PR #61–#73); pilot protocol, intended-use and operational runbooks remain drafts | E8 clinician input mapping, clinical reviewer, institutional sponsor, legal/privacy, security and regulatory approvals; training, consent/data terms, support and written go/no-go |
 | M13 — Controlled pilot and public launch | Not started or authorised | May begin only after all applicable G0–G6 gates are passed and a bounded supervised protocol is approved |
 
@@ -166,6 +167,6 @@ The acquisition objective does not override the three approved project specifica
 
 ## 9. Decision
 
-As of the verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#73 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, performance tooling and restore-verifier automation. The next value increase is proof and transferability: establish clean title, enforce repository controls, produce target-machine operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
+As of the verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#75 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, OIDC browser client, performance tooling and restore-verifier automation. The first owner-run M11 target-laptop benchmark is now preserved; repeat runs and physical target-host restore evidence remain open. The next value increase is proof and transferability: establish clean title, enforce repository controls, produce target-machine operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
 
 Do not build patient-specific clinical reasoning until the qualified E8 mapping exists. Do not spend the remaining effort imitating the breadth of ChironAI. Deliver a narrow, reproducible and honest transfer asset.
