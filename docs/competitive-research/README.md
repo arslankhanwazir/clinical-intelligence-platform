@@ -7,6 +7,10 @@ This register is for independent product research, not copying. Research claims 
 - IHS Smart Clinic / SEHAT PLUS: public website, public demonstrations, clinic/patient/doctor workflows, integrations and publicly disclosed deployment details.
 - Pakistan digital-health ecosystem: official federal/provincial strategy, public procurement documents, interoperability requirements, and regulator publications.
 
+## Completed research
+
+- **11 December 2026:** 2026-12-11-product-benchmark.md — feature-level public comparison of ChironAI, Ambience, Abridge, Suki, Nabla and NORTHSTAR; vendor claims separated from independent literature; acquisition positioning and known gaps documented.
+
 ## Evidence rules
 For every observation record: source URL, access date, exact public claim, claim owner (vendor/independent/official), evidence type (marketing page, demo, documentation, procurement, independent study), confidence, and unanswered question.
 
