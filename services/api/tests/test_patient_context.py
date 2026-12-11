@@ -2094,14 +2094,17 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
     assert result["snapshot"]["interpretation"] == "none_context_capture_only"
     assert result["snapshot"]["synthetic_only"] is True
     assert len(result["snapshot_sha256"]) == 64
-    assert hashlib.sha256(
-        json.dumps(
-            result["snapshot"],
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-    ).hexdigest() == result["snapshot_sha256"]
+    assert (
+        hashlib.sha256(
+            json.dumps(
+                result["snapshot"],
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        == result["snapshot_sha256"]
+    )
     assert {item["resource_type"] for item in result["snapshot"]["timeline"]} == {
         "Encounter",
         "Observation",
@@ -2123,9 +2126,7 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
     # Later source changes must not change the captured replay.
     db = admin_session()
     try:
-        source_observation = db.scalar(
-            select(Observation).where(Observation.id == observation_id)
-        )
+        source_observation = db.scalar(select(Observation).where(Observation.id == observation_id))
         source_observation.resource_data = {
             "resourceType": "Observation",
             "id": "replay-observation-1",
@@ -2199,11 +2200,15 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
 
     db = admin_session()
     try:
-        grant = db.query(PatientAccessGrant).filter(
-            PatientAccessGrant.tenant_id == tenant_id,
-            PatientAccessGrant.patient_id == patient_id,
-            PatientAccessGrant.subject == "test-user-001",
-        ).one()
+        grant = (
+            db.query(PatientAccessGrant)
+            .filter(
+                PatientAccessGrant.tenant_id == tenant_id,
+                PatientAccessGrant.patient_id == patient_id,
+                PatientAccessGrant.subject == "test-user-001",
+            )
+            .one()
+        )
         grant.status = "revoked"
         db.commit()
     finally:

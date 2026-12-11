@@ -1064,7 +1064,9 @@ def get_synthetic_context_replay(
             metadata={"stored_snapshot_sha256": row.snapshot_sha256},
         )
         db.commit()
-        raise HTTPException(status_code=409, detail="Stored context replay failed integrity verification")
+        raise HTTPException(
+            status_code=409, detail="Stored context replay failed integrity verification"
+        )
 
     append_audit_event(
         db,
