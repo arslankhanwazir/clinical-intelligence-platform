@@ -1084,7 +1084,6 @@ def get_synthetic_context_replay(
     return _replay_detail(row)
 
 
-
 CONTEXT_COMPARISON_VERSION = "northstar.synthetic-context-replay-comparison.v1"
 CONTEXT_COMPARISON_SCOPE = "synthetic_nonclinical_context_change_comparison"
 MAX_CONTEXT_COMPARISON_RECORDS = 2000
@@ -1432,4 +1431,3 @@ def compare_synthetic_context_replay_to_current(
         "clinical_draft_generation_enabled": False,
         "interpretation": "none_nonclinical_record_comparison_only",
     }
-
