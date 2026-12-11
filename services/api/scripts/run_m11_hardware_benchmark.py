@@ -134,7 +134,8 @@ def _read_cpu_counters() -> tuple[float, float] | None:
     if stat_path.exists():
         try:
             cpu_line = next(
-                line for line in stat_path.read_text(encoding="utf-8").splitlines()
+                line
+                for line in stat_path.read_text(encoding="utf-8").splitlines()
                 if line.startswith("cpu ")
             )
             values = [int(value) for value in cpu_line.split()[1:]]
