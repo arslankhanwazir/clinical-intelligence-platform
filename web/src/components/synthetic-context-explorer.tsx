@@ -196,6 +196,14 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     ).join("; ");
   };
 
+  const comparisonCounts: Array<{ label: string; count: number }> = comparison ? [
+    { label: "Added", count: comparison.counts.added },
+    { label: "Changed", count: comparison.counts.changed },
+    { label: "Missing", count: comparison.counts.missing },
+    { label: "Ambiguous", count: comparison.counts.ambiguous },
+    { label: "Unchanged", count: comparison.counts.unchanged }
+  ] : [];
+
   return (
     <section className="glass-panel mb-4 p-4" aria-label="Multi-patient synthetic context explorer">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -415,13 +423,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                     <StatusPill tone="neutral">Non-clinical · synthetic only</StatusPill>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {[
-                      ["Added", comparison.counts.added],
-                      ["Changed", comparison.counts.changed],
-                      ["Missing", comparison.counts.missing],
-                      ["Ambiguous", comparison.counts.ambiguous],
-                      ["Unchanged", comparison.counts.unchanged]
-                    ].map(([label, count]) => (
+                    {comparisonCounts.map(({ label, count }) => (
                       <div key={label} className="rounded-md bg-surface-secondary p-2">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-muted">{label}</div>
                         <div className="mt-1 text-lg font-semibold tabular-nums text-ink">{count}</div>
