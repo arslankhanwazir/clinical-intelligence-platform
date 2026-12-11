@@ -24,7 +24,7 @@ clinical use.
 Not in version 1: autonomous diagnosis, prescribing or ordering, silent chart write-back, image
 interpretation, triage, patient messaging, billing, or a patient portal.
 
-## Current status (10 Dec 2026)
+## Current status (11 Dec 2026)
 
 Engineering is implemented and tested on synthetic data. Clinical approval, external reviews and
 pilot gates are **not** met.
@@ -32,25 +32,30 @@ pilot gates are **not** met.
 | Area | Status |
 |---|---|
 | Secure API foundation (tenant isolation, RBAC, PostgreSQL row-level security, rate limits, audit, step-up ACR on finalise) | Implemented, tested in CI (`oidc_privileged_acr_values` + `oidc_finalise_step_up_acr_values`; real Keycloak `acr` config and PKCE flow pending) |
-| Patient context (synthetic import, provenance, unmatched-patient quarantine, stored-context fingerprint) | Implemented. Stored-context fingerprint is not yet linked to drafts (needs clinician-approved input mapping, gate X1). Live patient and timeline reads wired in the UI (`D9` / T7, PR #42). |
+| Patient context and synthetic replay | Multi-patient synthetic explorer merged (PR #61). Immutable encounter-context snapshots with version, SHA-256 integrity check, current-grant recheck, audit linkage and PostgreSQL RLS merged (PR #62). This is context replay only; no dynamic AI draft linkage. E8 input mapping remains NOT APPROVED. |
 | Rule-pack engine (typed, versioned, hash-chained approval history, abstention) | Implemented. **No clinician-approved rule pack exists.** |
 | Evidence library (PDF ingestion, page citations, rights and freshness gates, two-person approval) | Implemented with synthetic fixtures only |
 | AI gateway, verifier, and model digest (`E4`) | Implemented. `model_digest` is recorded on valid, schema-invalid, and verifier-rejected decision runs (`D4` fixed). Current local model `llama3.2:3b`: `8 of 9` adversarial scenarios pass; `POS-CTRL-001` (valid case should draft) fails. All safety scenarios pass. Earlier `llama3.2:1b`: `7 of 9`. Accepted limitation, deferred (see `docs/project/evidence/S5-accepted-limitation.md`). |
 | One linked decision-run record per AI draft | Implemented (append-only) |
 | Clinician review and finalise gate (`E1`, `E2`, `T5`, `T6`) | Implemented in API and UI. Finalise requires an accepted or edited review and step-up ACR (`403 step_up_required` handled inline). `Accept & Attest` finalises immediately; `Edit draft` records the review until explicit `Attest & Finalise` (`T6` Option B). Inline notices replace browser pop-ups (`E2`). Live `/api/v1/ai/drafts` evaluates fixed synthetic case `SYNTH-CASE-001` (`D5`, disclosed in UI). |
 | Frontend workspace (12 routes, evidence lineage, command search, motion system) | Implemented (`T1` auth wiring & error states, `T2` newest-first audit window linkage, `T4` verifier truthfulness). Automated keyboard, reduced-motion, and axe checks pass. Seven fixture-only screens carry explicit `Synthetic fixture` labels (`D9` / T7, PR #42). |
-| Security automation (Semgrep, Trivy, ZAP, SBOM, Gitleaks, npm and pip audit) | Running in CI |
-| Linux deployment, CI gates, and restore-verifier automation | Running in CI (API CI runs on all PRs). Three repeatable `llama3.2:1b` timing runs recorded in `docs/project/evidence/S7b-target-pc-measurement-evidence.md` (not a target-clinic SLA). **No physical restore drill yet.** |
+| Security automation (Semgrep, Trivy, ZAP, SBOM, Gitleaks, npm and pip audit) | Implemented as CI gates; latest PR #64 workflows passed |
+| M11 deployment, benchmarking and restore verification | Linux package and CI tests pass. Benchmark v2 supports configurable concurrent synthetic local requests, latency/throughput and CPU/memory sampling (PR #63); target-PC reports still need to be run. Restore verifier passes in PostgreSQL 16 CI with two tenants, both audit chains, zero cross-tenant leakage and evidence manifest/blob hashes (PR #64). **A physical target-host restore drill and measured RTO/RPO remain outstanding.** |
 
 ### Known defects & open engineering gaps (`D1`–`D9` tracking)
 
 - **Resolved on `main`:** `D1`/`D2` (T1: auth wiring & fail-loud error banners on the 4 core screens), `D3` (T2: newest-first audit window linkage), `D4` (T3: `model_digest` persisted on rejected runs), `D6` (T4: Encounter Workspace displays actual verifier/model status), `D7` (T5 Option B: step-up ACR gate on `/finalise`), `D8` (T6 Option B: Edit records review only; explicit `Attest & Finalise` finalises).
 - **Disclosed constraint:** `D5` — `/api/v1/ai/drafts` accepts only server-owned synthetic case `SYNTH-CASE-001`; the Encounter Workspace discloses this explicitly per route.
+- **New M12 boundary:** patient/encounter context replay (PR #62) stores and verifies an immutable synthetic context snapshot; it is not yet linked to an AI draft, rule result or evidence decision. That bridge remains blocked by E8 clinician approval.
 - **Resolved on `main`:** `D9` — T7 (PR #42) wires live patient and timeline reads when signed in, and labels the seven fixture-only screens (`patients`, `patients/[patientId]`, `encounters`, `review-queue`, `integrations`, `evaluation`, `administration`) with `Synthetic fixture`.
 
 Not yet done, and not claimed: clinician sign-off, approved guidelines, DRAP and regulatory
 assessment, independent penetration test, clinician-adjudicated benchmark, pilot readiness,
 SOC 2 or ISO 27001. See `docs/` for the plan and the evidence behind each claim.
+
+## Acquisition and competitive research
+
+A dated, source-linked comparison of ChironAI, Ambience, Abridge, Suki and Nabla—plus independent 2026 clinical AI implementation evidence—is recorded in docs/competitive-research/2026-12-11-product-benchmark.md. Vendor descriptions are separated from independently verified evidence. Do not use it to claim clinical validation or competitive superiority.
 
 ## Repository layout
 

@@ -24,6 +24,10 @@ Rule: a claim goes in a presentation only if its status below is PROVEN. Anythin
 | 18 | Clinician sign-off of rules, hazards and sources | NOT YET PROVEN | Owner and clinician outside engineering (S10) |
 | 19 | Certified or regulator-approved | NOT CLAIMABLE | No certificate, no DRAP or counsel opinion |
 
+| 20 | A clinician can capture and reopen an immutable encounter-scoped synthetic context snapshot with SHA-256 integrity verification | PROVEN (merged, synthetic-only) | PR #62; migration 0016_m12_patient_context_replays; test_patient_context.py; web/tests/m12-synthetic-context-replay.spec.ts; tenant grant rechecked on replay read. This is context replay, not a complete AI Decision Replay. |
+| 21 | The restore integrity verifier checks two-tenant RLS, both audit chains and evidence file/blob hashes | PROVEN in M11 PostgreSQL 16 CI; physical restore still OPEN | PR #64; m11-linux-validation.yml; verifier output: status passed, 47 FK constraints, 2 tenants, 0 cross-tenant leaked rows, 2 audit chains valid and 2 evidence files verified. This is not a physical pgBackRest restore or target-host RTO/RPO measurement. |
+| 22 | M11 benchmark tooling measures concurrent synthetic local model workload and host resource utilisation | TOOLING PROVEN; target-PC measurements OPEN | PR #63; run_m11_hardware_benchmark.py; test_m11_hardware_benchmark.py; first-request model residency explicitly unknown; no new target-PC report yet. |
+
 ## Wording rules for the presentation
 - Say "engineering demonstrator with synthetic data", never "clinically validated".
 - Say "designed to", "tested in synthetic scenarios", or "pending" for rows 8, 9, 13, 14, 15, 16 and 18.
