@@ -1128,7 +1128,10 @@ def _comparison_snapshot_records(snapshot: dict[str, Any]) -> list[dict[str, Any
     patient = snapshot.get("patient")
     timeline = snapshot.get("timeline")
     if not isinstance(patient, dict) or not isinstance(timeline, list):
-        raise HTTPException(status_code=409, detail="Stored context replay has an invalid snapshot shape")
+        raise HTTPException(
+            status_code=409,
+            detail="Stored context replay has an invalid snapshot shape",
+        )
 
     patient_record = {
         "resource_type": "Patient",
@@ -1142,7 +1145,10 @@ def _comparison_snapshot_records(snapshot: dict[str, Any]) -> list[dict[str, Any
     records = [patient_record]
     for item in timeline:
         if not isinstance(item, dict):
-            raise HTTPException(status_code=409, detail="Stored context replay contains an invalid record")
+            raise HTTPException(
+                status_code=409,
+                detail="Stored context replay contains an invalid record",
+            )
         records.append(item)
 
     if len(records) > MAX_CONTEXT_COMPARISON_RECORDS:
@@ -1260,7 +1266,9 @@ def compare_synthetic_context_replay_to_current(
     principal: Principal = Depends(_require_m5_role("clinician")),
     db: Session = Depends(get_tenant_db_session),
 ):
-    """Compare a stored synthetic context with current records; never interprets clinical content."""
+    """
+    Compare stored and current synthetic context without clinical interpretation.
+    """
     action = "patient_context.decision_replay.compare_current"
     _require_synthetic_purpose(principal, db, tenant, request, action)
     try:
@@ -1359,7 +1367,10 @@ def compare_synthetic_context_replay_to_current(
         raise
 
     counts, changes = _compare_context_record_sets(baseline_records, current_records)
-    if counts["baseline_records"] > MAX_CONTEXT_COMPARISON_RECORDS or counts["current_records"] > MAX_CONTEXT_COMPARISON_RECORDS:
+    if (
+        counts["baseline_records"] > MAX_CONTEXT_COMPARISON_RECORDS
+        or counts["current_records"] > MAX_CONTEXT_COMPARISON_RECORDS
+    ):
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
