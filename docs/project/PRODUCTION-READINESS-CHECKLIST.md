@@ -29,6 +29,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.19 | Grant-scoped multi-patient and encounter-specific synthetic context replay | DONE (synthetic-only) | PR #61–#62; PR #72 regression seeds two patients and three encounters, verifies replay scope, cross-patient/encounter denial and independent grant revocation in SQLite and PostgreSQL 16. |
 | 1.20 | Compare immutable replay with current source records and persist the comparison in the tenant audit ledger | DONE (synthetic-only) | PR #69–#70; added/changed/missing/ambiguous/unchanged classifications, source version and SHA-256 descriptors, comparison payload digest, audit-chain hashes and grant-checked readback. |
 | 1.21 | Discover and reopen saved comparison history after reopening a replay | DONE (synthetic-only) | PR #73; comparison-history API returns receipt/count metadata only, rechecks grant and replay hash, verifies saved payload digests; patient explorer reopens a selected saved comparison; API and Playwright/axe CI pass. |
+| 1.22 | Browser OIDC Authorization Code + PKCE S256 client with state/nonce validation, in-memory tokens and signed callback verification | DONE (client implementation and mocked-provider test). Live Keycloak OPEN. | `oidc-client-ts` 3.5.0; `web/src/lib/session-context.tsx`; `web/tests/oidc-pkce.spec.ts`. Real realm registration, production HTTPS/CORS, live API token validation and exact MFA/ACR values remain BLOCKED-OWNER. |
 
 ## 2. Release gates (from the milestone plan)
 

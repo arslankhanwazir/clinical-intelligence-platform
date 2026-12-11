@@ -31,7 +31,7 @@ pilot gates are **not** met.
 
 | Area | Status |
 |---|---|
-| Secure API foundation (tenant isolation, RBAC, PostgreSQL row-level security, rate limits, audit, step-up ACR on finalise) | Implemented, tested in CI (`oidc_privileged_acr_values` + `oidc_finalise_step_up_acr_values`; real Keycloak `acr` config and PKCE flow pending) |
+| Secure API foundation and OIDC client | Tenant isolation, RBAC, PostgreSQL RLS, rate limits, audit and step-up ACR implemented. Browser Authorization Code + PKCE S256 client, signed callback validation, tenant-claim selector and remote sign-out implemented with mocked-provider CI coverage. **Live Keycloak realm, real MFA/ACR mapping and production end-to-end verification remain open.** |
 | Patient context, replay and comparison | Multi-patient grant-scoped explorer and fingerprints (PR #61); immutable encounter snapshots (PR #62); comparison of baseline and current synthetic records (PR #69); audit-ledger persistence, SHA-256 verified readback and current-grant enforcement (PR #70); two-patient/three-encounter isolation regression in SQLite and PostgreSQL (PR #72); saved comparison history that survives replay/browser reload (PR #73). These are non-clinical context functions, not AI Decision Replay or clinical reasoning. E8 remains NOT APPROVED. |
 | Rule-pack engine (typed, versioned, hash-chained approval history, abstention) | Implemented. **No clinician-approved rule pack exists.** |
 | Evidence library (PDF ingestion, page citations, rights and freshness gates, two-person approval) | Implemented with synthetic fixtures only |

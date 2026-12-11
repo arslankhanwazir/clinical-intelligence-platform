@@ -13,5 +13,6 @@ Every document here is a template. None is approved, and none authorises use wit
 | 07 | Downtime and fallback |
 | 08 | Restore drill runbook (physical target-host execution still open) |
 | 09 | M11 target-hardware benchmark runbook (target-PC report still open) |
+| 10 | Enterprise OIDC / Keycloak configuration and go-live checklist |
 
 Each document has [TO FILL] fields for the owner and the clinic. Engineering does not set clinical thresholds or approve these documents.
