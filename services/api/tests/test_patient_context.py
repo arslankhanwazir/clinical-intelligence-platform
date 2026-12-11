@@ -2251,16 +2251,28 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     db = admin_session()
     try:
         original = db.scalar(select(Observation).where(Observation.id == observation_id))
-        original.resource_data = {
+        changed_resource_data = {
             "resourceType": "Observation",
             "id": "replay-observation-1",
             "valueQuantity": {"value": 99, "unit": "changed-after-capture"},
         }
+        changed_source = SourceRecord(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=original_source.import_batch_id,
+            source_system="synthetic-replay",
+            source_resource_type="Observation",
+            source_record_id="replay-observation-1",
+            source_version_id="v2",
+            payload_sha256="f" * 64,
+            transform_version="m12-replay-test",
+            original_payload=changed_resource_data,
+        )
+        db.add(changed_source)
+        db.flush()
+        original.source_record_id = changed_source.id
+        original.resource_data = changed_resource_data
         original.value_data = {"value": 99, "unit": "changed-after-capture"}
-        original_source = db.get(SourceRecord, original.source_record_id)
-        original_source.source_version_id = "v2"
-        original_source.payload_sha256 = "f" * 64
-        original_source.original_payload = original.resource_data
 
         missing = db.scalar(select(Observation).where(Observation.id == missing_observation_id))
         db.delete(missing)
