@@ -1707,9 +1707,7 @@ def list_synthetic_context_replay_comparisons(
         comparison_payload = metadata.get("comparison_payload")
         stored_comparison_sha256 = metadata.get("comparison_sha256")
         baseline_payload = (
-            comparison_payload.get("baseline")
-            if isinstance(comparison_payload, dict)
-            else None
+            comparison_payload.get("baseline") if isinstance(comparison_payload, dict) else None
         )
         mapping_payload = (
             comparison_payload.get("clinical_input_mapping")
