@@ -1624,6 +1624,7 @@ def get_synthetic_context_replay_comparison(
         "integrity_status": "verified",
     }
 
+
 @router.get("/patients/{patient_id}/decision-replays/{replay_id}/comparisons")
 def list_synthetic_context_replay_comparisons(
     patient_id: UUID,
