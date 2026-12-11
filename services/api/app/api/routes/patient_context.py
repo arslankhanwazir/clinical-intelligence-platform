@@ -1623,3 +1623,158 @@ def get_synthetic_context_replay_comparison(
         "audit_event_previous_hash": event.previous_hash,
         "integrity_status": "verified",
     }
+
+
+@router.get("/patients/{patient_id}/decision-replays/{replay_id}/comparisons")
+def list_synthetic_context_replay_comparisons(
+    patient_id: UUID,
+    replay_id: UUID,
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """List saved comparison receipts after rechecking patient access and artifact digests."""
+    action = "patient_context.decision_replay.comparison.list"
+    _require_synthetic_purpose(principal, db, tenant, request, action)
+    try:
+        _require_replay_snapshot_access(
+            db, tenant=tenant, principal=principal, patient_id=str(patient_id)
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise
+
+    replay = db.scalar(
+        select(PatientContextReplay).where(
+            PatientContextReplay.id == str(replay_id),
+            PatientContextReplay.tenant_id == tenant.tenant_id,
+            PatientContextReplay.patient_id == str(patient_id),
+        )
+    )
+    if replay is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise HTTPException(status_code=404, detail="Context replay is unavailable")
+
+    replay_hash = _replay_snapshot_sha256(replay.snapshot_json)
+    if not hmac.compare_digest(replay_hash, replay.snapshot_sha256):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.replay_integrity_failed",
+            resource_type="PatientContextReplay",
+            resource_id=replay.id,
+            outcome="error",
+            correlation_id=request.state.request_id,
+            metadata={"stored_snapshot_sha256": replay.snapshot_sha256},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409, detail="Stored context replay failed integrity verification"
+        )
+
+    events = db.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.tenant_id == tenant.tenant_id,
+            AuditEvent.action == CONTEXT_COMPARISON_CREATED_ACTION,
+            AuditEvent.resource_type == "PatientContextReplayComparison",
+            AuditEvent.resource_id == replay.id,
+            AuditEvent.outcome == "success",
+        )
+        .order_by(AuditEvent.occurred_at.desc(), AuditEvent.id.desc())
+        .limit(limit)
+    ).all()
+
+    items: list[dict[str, Any]] = []
+    integrity_failed_count = 0
+    for event in events:
+        metadata = event.metadata_json if isinstance(event.metadata_json, dict) else {}
+        comparison_payload = metadata.get("comparison_payload")
+        stored_comparison_sha256 = metadata.get("comparison_sha256")
+        baseline_payload = (
+            comparison_payload.get("baseline") if isinstance(comparison_payload, dict) else None
+        )
+        mapping_payload = (
+            comparison_payload.get("clinical_input_mapping")
+            if isinstance(comparison_payload, dict)
+            else None
+        )
+        payload_is_valid = (
+            isinstance(comparison_payload, dict)
+            and isinstance(stored_comparison_sha256, str)
+            and isinstance(baseline_payload, dict)
+            and isinstance(mapping_payload, dict)
+            and comparison_payload.get("scope") == CONTEXT_COMPARISON_SCOPE
+            and comparison_payload.get("synthetic_only") is True
+            and comparison_payload.get("patient_id") == str(patient_id)
+            and comparison_payload.get("encounter_id") == replay.encounter_id
+            and baseline_payload.get("replay_id") == replay.id
+            and baseline_payload.get("snapshot_sha256") == replay.snapshot_sha256
+            and comparison_payload.get("clinical_draft_generation_enabled") is False
+            and mapping_payload.get("status") == "not_approved"
+            and hmac.compare_digest(
+                hashlib.sha256(canonical_json(comparison_payload)).hexdigest(),
+                stored_comparison_sha256,
+            )
+        )
+        counts_payload = (
+            comparison_payload.get("counts")
+            if isinstance(comparison_payload, dict)
+            and isinstance(comparison_payload.get("counts"), dict)
+            else None
+        )
+        compared_at = (
+            comparison_payload.get("compared_at")
+            if isinstance(comparison_payload, dict)
+            and isinstance(comparison_payload.get("compared_at"), str)
+            else None
+        )
+        if not payload_is_valid:
+            integrity_failed_count += 1
+
+        items.append(
+            {
+                "comparison_id": event.id,
+                "comparison_sha256": (
+                    stored_comparison_sha256 if isinstance(stored_comparison_sha256, str) else None
+                ),
+                "audit_event_hash": event.event_hash,
+                "audit_event_previous_hash": event.previous_hash,
+                "compared_at": compared_at,
+                "counts": counts_payload,
+                "integrity_status": "verified" if payload_is_valid else "failed",
+            }
+        )
+
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action=action,
+        resource_type="PatientContextReplayComparisonCollection",
+        resource_id=replay.id,
+        outcome="error" if integrity_failed_count else "success",
+        correlation_id=request.state.request_id,
+        metadata={
+            "returned_count": len(items),
+            "integrity_failed_count": integrity_failed_count,
+            "synthetic_only": True,
+        },
+    )
+    db.commit()
+    return {"items": items, "synthetic_only": True}

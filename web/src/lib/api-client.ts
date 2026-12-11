@@ -856,6 +856,26 @@ export interface SyntheticContextReplayComparisonChange {
     | null;
 }
 
+export interface SyntheticContextComparisonCounts {
+  baseline_records: number;
+  current_records: number;
+  added: number;
+  changed: number;
+  missing: number;
+  ambiguous: number;
+  unchanged: number;
+}
+
+export interface SyntheticContextReplayComparisonSummary {
+  comparison_id: string;
+  comparison_sha256: string | null;
+  audit_event_hash: string;
+  audit_event_previous_hash: string;
+  compared_at: string | null;
+  counts: SyntheticContextComparisonCounts | null;
+  integrity_status: "recorded" | "verified" | "failed";
+}
+
 export interface SyntheticContextReplayComparison {
   comparison_id: string;
   comparison_sha256: string;
@@ -986,6 +1006,38 @@ export async function createSyntheticContextReplayComparison(
     method: "POST"
   });
   return assertSyntheticContextComparisonSafety(response);
+}
+
+export async function fetchSyntheticContextReplayComparisons(
+  auth: AuthContext,
+  patientId: string,
+  replayId: string
+): Promise<SyntheticContextReplayComparisonSummary[]> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
+    + "/decision-replays/" + encodeURIComponent(replayId) + "/comparisons";
+  const response = await apiRequest<{
+    items: SyntheticContextReplayComparisonSummary[];
+    synthetic_only: boolean;
+  }>(path, auth);
+  if (response.synthetic_only !== true) {
+    throw new ApiClientError("Saved comparison history was not marked synthetic-only", 502);
+  }
+  const items = response.items ?? [];
+  for (const item of items) {
+    if (
+      !item.comparison_id
+      || !/^[a-f0-9]{64}$/i.test(item.audit_event_hash)
+      || !/^[a-f0-9]{64}$/i.test(item.audit_event_previous_hash)
+      || !["recorded", "verified", "failed"].includes(item.integrity_status)
+      || (
+        item.integrity_status === "verified"
+        && (!item.comparison_sha256 || !/^[a-f0-9]{64}$/i.test(item.comparison_sha256))
+      )
+    ) {
+      throw new ApiClientError("Saved comparison history contains an invalid receipt", 502);
+    }
+  }
+  return items;
 }
 
 export async function fetchSyntheticContextReplayComparisonById(
