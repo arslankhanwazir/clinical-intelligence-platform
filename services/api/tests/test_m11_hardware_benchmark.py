@@ -1,4 +1,6 @@
-"""Benchmark helpers: percentiles, not-determined values, and a report written with a mocked model."""
+"""Benchmark helpers: percentiles, load concurrency and synthetic report metrics."""
+
+import threading
 
 import httpx
 import pytest
@@ -36,12 +38,52 @@ def test_measure_counts_completed_timeouts_and_errors() -> None:
         return httpx.Response(200, json={"response": "ok"})
 
     client = httpx.Client(base_url="http://test", transport=httpx.MockTransport(handler))
-    result = measure(client, "llama3.2:3b", runs=4)
+    result = measure(client, "llama3.2:3b", runs=4, sample_interval_seconds=0.01)
     assert result["runs_requested"] == 4
     assert result["runs_completed"] == 2
     assert result["timeouts"] == 1
     assert result["errors"] == 1
+    assert result["cold_start_status"] == "success"
+    assert result["first_call_ms"] is not None
+    assert result["concurrency"] == 1
     assert "p95_ms" in result
+    assert "resource_utilization" in result
+
+
+def test_measure_runs_concurrent_requests_and_reports_throughput() -> None:
+    barrier = threading.Barrier(2, timeout=3)
+    active = 0
+    max_active = 0
+    active_lock = threading.Lock()
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal active, max_active, calls
+        calls += 1
+        if calls > 1:
+            with active_lock:
+                active += 1
+                max_active = max(max_active, active)
+            try:
+                barrier.wait()
+            finally:
+                with active_lock:
+                    active -= 1
+        return httpx.Response(200, json={"response": "ok"})
+
+    client = httpx.Client(base_url="http://test", transport=httpx.MockTransport(handler))
+    result = measure(
+        client,
+        "llama3.2:3b",
+        runs=4,
+        concurrency=2,
+        sample_interval_seconds=0.01,
+    )
+    assert result["runs_completed"] == 4
+    assert result["concurrency"] == 2
+    assert result["requests_per_second"] > 0
+    assert max_active >= 2
+    assert calls == 5  # one cold first-call request plus four measured requests
 
 
 @pytest.mark.parametrize("pct", [50, 90, 95, 99])
