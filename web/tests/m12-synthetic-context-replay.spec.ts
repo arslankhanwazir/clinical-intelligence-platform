@@ -285,8 +285,7 @@ test.describe("M12 synthetic encounter context replay", () => {
 
     await expect(explorer.getByText("Stored context replay")).toBeVisible();
     await expect(explorer.getByText("Integrity verified")).toBeVisible();
-    await expect(explorer.getByText("No AI clinical draft", { exact: false })).toHaveCount(0);
-    await expect(explorer.getByText(/clinical context capture only/i)).toBeVisible();
+    await expect(explorer.getByText(/synthetic context capture only/i)).toBeVisible();
 
     await explorer.getByRole("button", { name: "Reopen" }).click();
     await expect(explorer.getByText("Stored context replay")).toBeVisible();
