@@ -399,7 +399,9 @@ def get_patient_decision_context(
     db: Session = Depends(get_tenant_db_session),
 ):
     """Return a patient-specific synthetic context snapshot; this is not a clinical draft."""
-    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.decision_context.read")
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.decision_context.read"
+    )
     try:
         result = read_synthetic_decision_context(
             db,
