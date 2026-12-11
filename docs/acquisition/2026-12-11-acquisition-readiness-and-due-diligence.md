@@ -1,7 +1,7 @@
 # NORTHSTAR acquisition readiness and technical due-diligence register
 
 **As-of date:** 11 December 2026  
-**Verified baseline:** `main` — `56cd59986ed72ecfb8942cd1df9566fa8b06d5be`  
+**Verified baseline:** `main` — `b738ef6afa75f16cad02d14247d60ca4e726cc7e` (11 Dec 2026)  
 **Asset type:** Preclinical, synthetic-data clinical-intelligence engineering demonstrator and software/IP foundation.  
 **Commercial target discussed by the owner:** USD 39,000 asking-price target. This is **not** an independent valuation or a price supported by completed transactions, customer revenue or a buyer offer.
 
@@ -21,13 +21,18 @@ A buyer could acquire the codebase and associated engineering artefacts to accel
 | Patient-context pipeline | Synthetic FHIR-compatible import, source provenance, data-quality flags, unmatched-data quarantine and access grants | Patient/encounter data model and non-clinical synthetic context workflows |
 | Multi-patient explorer | Merged PR #61 | Grant-scoped synthetic patient selection and context fingerprinting |
 | Encounter context replay | Merged PR #62 | Immutable, versioned, tenant-scoped synthetic context capture/reopen with SHA-256 integrity verification; **not a full AI Decision Replay** |
+| Patient-specific context comparison | Merged PR #69 | Compares a saved synthetic encounter snapshot to current source records; classifies added, changed, missing, ambiguous and unchanged records without clinical interpretation |
+| Persisted comparison artifacts | Merged PR #70 | Appends bounded comparison payload and digest to the tenant audit chain; grant-checked readback verifies the stored comparison SHA-256 |
+| Multi-patient / multi-encounter regression | Merged PR #72 | SQLite and PostgreSQL CI proves isolation for two patients and three encounters, mismatch denial and independent grant revocation |
+| Saved comparison history | Merged PR #73 | Lists receipt/count metadata for a replay and allows the clinician to reopen a saved comparison after reload; no resource payload in the list |
+
 | Deterministic rule engine | Generic/versioned rule-pack infrastructure and approval history | Rule-engine foundation only; no clinician-approved clinical rules |
 | Evidence registry | Versioned source/evidence metadata, rights/review/freshness gates and citation structures | Governance framework and synthetic fixtures; no approved clinical guideline library or third-party source licence is claimed |
 | Model gateway and verifier | Local Ollama gateway, fixed synthetic draft workflow, structured-output and verifier checks | Replaceable model boundary and tests; not patient-specific clinical AI |
 | Human review/finalisation | API/UI review and finalisation gates with step-up ACR code/tests | Workflow foundation; live enterprise identity provider not complete |
 | Audit and replay records | Append-only AI decision-run/review records; separate immutable synthetic context replay | Audit data model and replay foundation; not a claim of regulator-grade certification |
 | Deployment and operations | Linux systemd/NGINX packaging, backup/restore scripts, release/rollback and restore verifier | Install/ops code and runbooks; target-host operations still need execution |
-| Security/evaluation automation | CI includes API quality tests, Semgrep, Trivy, ZAP API scan, SBOM, dependency audit, secret scan and synthetic benchmark | Repeatable engineering controls; CI scope is not a penetration test or certification |
+| Security/evaluation automation | Latest PR #73 CI includes API quality/tests, Semgrep, Trivy, ZAP API scan, SBOM, dependency audit, Gitleaks, synthetic safety and responsive Playwright/axe; SQLite `322 passed, 24 skipped`; PostgreSQL 16 restricted-role `344 passed, 2 skipped` | Repeatable engineering controls; CI scope is not a penetration test or certification |
 
 ### What is expressly excluded
 
@@ -39,8 +44,8 @@ No rights to competitor code, confidential material, third-party guidelines or v
 
 | Topic | Current state | Buyer-facing wording |
 |---|---|---|
-| Patient-specific synthetic context | Implemented for explicitly granted synthetic patients | “Synthetic multi-patient context explorer with source provenance and fingerprinting.” |
-| Encounter replay | Implemented as immutable synthetic context replay | “Replayable, hash-verified synthetic encounter context.” Do **not** call it a complete clinical AI decision replay. |
+| Patient-specific synthetic context | Implemented for explicitly granted synthetic patients and encounter-scoped replays; current-state comparison and saved comparison history are merged | “Synthetic multi-patient context explorer with provenance, fingerprinted replay, non-clinical record comparison and retrievable audit-linked comparison receipts.” |
+| Encounter replay and comparison | Immutable snapshots, source-record comparison and saved comparison history implemented for synthetic data; multi-patient/encounter isolation tested | “Replayable, hash-verified synthetic encounter context with current-record comparison and saved artifact history.” Do **not** call it a complete clinical AI Decision Replay. |
 | Patient-specific AI draft | Not implemented; current AI path accepts only server-owned `SYNTH-CASE-001` | “Patient-specific clinical draft generation is gated and not enabled.” |
 | E8 input mapping | Draft / NOT APPROVED | “Requires a qualified clinician's written mapping approval before stored context can become clinical rule inputs.” |
 | Clinical rule content | Generic engine implemented; no clinician-approved rule pack | “Rule-engine infrastructure is present; no clinical rules are approved.” |
@@ -61,7 +66,7 @@ The current fixed-case synthetic AI workflow must remain separate. Do not remove
 
 ## 3. Competitive position and realistic buyer fit
 
-The detailed benchmark is in [2026-12-11-product-benchmark.md](../competitive-research/2026-12-11-product-benchmark.md).
+The detailed benchmark is in [2026-12-11-product-benchmark.md](../competitive-research/2026-12-11-product-benchmark.md). The synthetic M12 comparison, immutable artifact and history work is in PRs #69, #70 and #73; multi-patient isolation is in PR #72.
 
 ChironAI, Ambience and Abridge publicly describe broader clinician-facing workflow and EHR integration than NORTHSTAR currently delivers. OpenEvidence has a more mature evidence-Q&A position and published evaluation literature. NORTHSTAR should therefore be sold on the potential value of its **governance, provenance, deterministic control and replay foundations**, not on feature parity or clinical outcomes.
 
@@ -154,13 +159,13 @@ The acquisition objective does not override the three approved project specifica
 |---|---|---|
 | M10 — Clinical evaluation and security QA | Synthetic benchmark and security/accessibility automation run in CI; PR #66 and earlier CI checks passed | Clinician-adjudicated benchmark, reviewer-set acceptance thresholds, hazard review and independent penetration test are external gates |
 | M11 — Deployment and integration hardening | Linux deployment package, CI validation, concurrent benchmark tooling and two-tenant PostgreSQL restore verifier are implemented | Owner-run target-machine benchmark and isolated physical restore drill with actual RTO/RPO and evidence-file recovery remain open |
-| M12 — Pilot readiness | Pilot protocol, intended-use and operational runbooks exist as drafts; synthetic context replay exists | Clinical reviewer, institutional sponsor, legal/privacy, security and regulatory approvals; training, consent/data terms, support and written go/no-go |
+| M12 — Pilot readiness | Synthetic multi-patient context replay, current-record comparison, persistent audit-linked comparison artifacts, saved history and multi-patient isolation tests are implemented (PR #61–#73); pilot protocol, intended-use and operational runbooks remain drafts | E8 clinician input mapping, clinical reviewer, institutional sponsor, legal/privacy, security and regulatory approvals; training, consent/data terms, support and written go/no-go |
 | M13 — Controlled pilot and public launch | Not started or authorised | May begin only after all applicable G0–G6 gates are passed and a bounded supervised protocol is approved |
 
 **Release invariant:** until the required written approvals exist, the product stays synthetic-only. The buyer may acquire and continue the software foundation, but the sale must disclose that clinical validation, regulatory review, external security testing and site deployment remain unfinished.
 
 ## 9. Decision
 
-As of the verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#64 materially improve the synthetic multi-patient workflow, replay, performance tooling and restore-verifier automation. The next value increase is proof and transferability: establish clean title, enforce repository controls, produce target-machine operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
+As of the verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#73 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, performance tooling and restore-verifier automation. The next value increase is proof and transferability: establish clean title, enforce repository controls, produce target-machine operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
 
 Do not build patient-specific clinical reasoning until the qualified E8 mapping exists. Do not spend the remaining effort imitating the breadth of ChironAI. Deliver a narrow, reproducible and honest transfer asset.
