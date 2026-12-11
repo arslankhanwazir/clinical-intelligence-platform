@@ -857,6 +857,10 @@ export interface SyntheticContextReplayComparisonChange {
 }
 
 export interface SyntheticContextReplayComparison {
+  comparison_id: string;
+  comparison_sha256: string;
+  audit_event_hash: string;
+  integrity_status: "verified";
   comparison_version: "northstar.synthetic-context-replay-comparison.v1";
   scope: "synthetic_nonclinical_context_change_comparison";
   synthetic_only: true;
@@ -948,26 +952,51 @@ export async function fetchSyntheticContextReplay(
   return apiRequest<SyntheticContextReplay>(path, auth);
 }
 
-export async function fetchSyntheticContextReplayComparison(
+function assertSyntheticContextComparisonSafety(
+  response: SyntheticContextReplayComparison
+): SyntheticContextReplayComparison {
+  if (
+    response.synthetic_only !== true
+    || response.scope !== "synthetic_nonclinical_context_change_comparison"
+    || response.clinical_draft_generation_enabled !== false
+    || response.clinical_input_mapping.status !== "not_approved"
+    || response.integrity_status !== "verified"
+    || !response.comparison_id
+    || !/^[a-f0-9]{64}$/i.test(response.comparison_sha256)
+    || !/^[a-f0-9]{64}$/i.test(response.audit_event_hash)
+  ) {
+    throw new ApiClientError(
+      "The saved context comparison failed integrity or crossed the non-clinical safety boundary",
+      502
+    );
+  }
+  return response;
+}
+
+export async function createSyntheticContextReplayComparison(
   auth: AuthContext,
   patientId: string,
   replayId: string
 ): Promise<SyntheticContextReplayComparison> {
   const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
     + "/decision-replays/" + encodeURIComponent(replayId) + "/compare-current";
+  const response = await apiRequest<SyntheticContextReplayComparison>(path, auth, {
+    method: "POST"
+  });
+  return assertSyntheticContextComparisonSafety(response);
+}
+
+export async function fetchSyntheticContextReplayComparisonById(
+  auth: AuthContext,
+  patientId: string,
+  replayId: string,
+  comparisonId: string
+): Promise<SyntheticContextReplayComparison> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
+    + "/decision-replays/" + encodeURIComponent(replayId)
+    + "/comparisons/" + encodeURIComponent(comparisonId);
   const response = await apiRequest<SyntheticContextReplayComparison>(path, auth);
-  if (
-    response.synthetic_only !== true
-    || response.scope !== "synthetic_nonclinical_context_change_comparison"
-    || response.clinical_draft_generation_enabled !== false
-    || response.clinical_input_mapping.status !== "not_approved"
-  ) {
-    throw new ApiClientError(
-      "The context comparison response crossed the non-clinical safety boundary",
-      502
-    );
-  }
-  return response;
+  return assertSyntheticContextComparisonSafety(response);
 }
 
 
