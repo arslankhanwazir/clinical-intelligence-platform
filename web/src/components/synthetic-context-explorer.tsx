@@ -229,7 +229,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
             className="sx-input w-full"
             value={selectedPatientId}
             onChange={(event) => setSelectedPatientId(event.target.value)}
-            disabled={loadingPatients || patients.length === 0}
+            disabled={loadingPatients || patients.length === 0 || loadingComparison}
           >
             {patients.length === 0 ? <option value="">No authorized synthetic patients</option> : null}
             {patients.map((patient) => (
@@ -324,7 +324,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                 type="button"
                 className="button button-primary !py-2 !text-xs"
                 onClick={() => void captureReplay()}
-                disabled={!selectedEncounterId || savingReplay}
+                disabled={!selectedEncounterId || savingReplay || loadingComparison}
               >
                 {savingReplay ? "Capturing…" : "Capture context replay"}
               </button>
@@ -442,21 +442,29 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                     <div className="mt-3 space-y-2">
                       {comparison.changes.map((change) => (
                         <div
-                          key={change.status + ":" + change.identity.resource_type + ":" + change.identity.source_system + ":" + change.identity.source_record_id_external}
+                          key={[
+                            change.status,
+                            change.identity.resource_type,
+                            change.identity.source_system,
+                            change.identity.source_record_id_external
+                          ].join(":")}
                           className="rounded-md border border-slate-300/50 p-2"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusPill
                               tone={
-                                change.status === "added" ? "info"
-                                  : change.status === "missing" ? "danger"
-                                    : change.status === "ambiguous" ? "warning" : "warning"
+                                change.status === "added"
+                                  ? "info"
+                                  : change.status === "missing"
+                                    ? "danger"
+                                    : "warning"
                               }
                             >
                               {change.status}
                             </StatusPill>
                             <span className="break-all text-[11px] font-semibold text-ink">
-                              {change.identity.resource_type} · {change.identity.source_system} · {change.identity.source_record_id_external}
+                              {change.identity.resource_type} · {change.identity.source_system} ·{" "}
+                              {change.identity.source_record_id_external}
                             </span>
                           </div>
                           <div className="mt-2 grid gap-1 text-[10px] text-muted sm:grid-cols-2">
