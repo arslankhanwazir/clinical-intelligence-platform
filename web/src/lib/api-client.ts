@@ -762,6 +762,55 @@ export interface LivePatientTimeline {
   items: PatientTimelineItem[];
 }
 
+export interface AccessibleSyntheticPatient {
+  patient_id: string;
+  source_system: string;
+  source_patient_id: string;
+  updated_at: string;
+  synthetic: true;
+}
+
+export interface SyntheticDecisionContextPreview {
+  patient_id: string;
+  synthetic: true;
+  snapshot_sha256: string;
+  patient: LivePatientContext;
+  timeline: PatientTimelineItem[];
+  resource_counts: Record<string, number>;
+  quality_flag_count: number;
+  clinical_input_mapping: {
+    status: "not_approved" | "approved";
+    version: string | null;
+    clinical_draft_generation_enabled: boolean;
+    reason_code: string | null;
+  };
+  scope: "synthetic_nonclinical_context_preview";
+}
+
+export async function fetchAccessibleSyntheticPatients(
+  auth: AuthContext
+): Promise<AccessibleSyntheticPatient[]> {
+  const response = await apiRequest<{ items: AccessibleSyntheticPatient[]; synthetic_only: boolean }>(
+    "/api/v1/patient-context/patients",
+    auth
+  );
+  if (response.synthetic_only !== true) {
+    throw new ApiClientError("The patient directory response was not marked synthetic-only", 502);
+  }
+  return response.items ?? [];
+}
+
+export async function fetchSyntheticDecisionContext(
+  auth: AuthContext,
+  patientId: string
+): Promise<SyntheticDecisionContextPreview> {
+  return apiRequest<SyntheticDecisionContextPreview>(
+    `/api/v1/patient-context/patients/${encodeURIComponent(patientId)}/decision-context`,
+    auth
+  );
+}
+
+
 export async function fetchPatient(
   auth: AuthContext | undefined,
   id: string
