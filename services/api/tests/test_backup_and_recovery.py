@@ -242,7 +242,6 @@ def _find_bash_executable() -> str | None:
     return None
 
 
-
 def test_ci_physical_pgbackrest_restore_script_refuses_non_ci_execution():
     bash_bin = _find_bash_executable()
     if not bash_bin:
