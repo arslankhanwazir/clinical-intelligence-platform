@@ -12,6 +12,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -114,8 +115,9 @@ def read_synthetic_decision_context(
     patient_id: str,
     subject: str,
     site_id: str | None,
+    encounter_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build a reproducible, provenance-preserving snapshot for one granted synthetic patient."""
+    """Build a reproducible patient or encounter-scoped synthetic context snapshot."""
     patient = read_patient_context(
         db,
         tenant_id=tenant_id,
@@ -123,6 +125,18 @@ def read_synthetic_decision_context(
         subject=subject,
         site_id=site_id,
     )
+
+    if encounter_id is not None:
+        selected_encounter = db.scalar(
+            select(Encounter.id).where(
+                Encounter.id == encounter_id,
+                Encounter.tenant_id == tenant_id,
+                Encounter.patient_id == patient_id,
+                Encounter.site_id == site_id if site_id else Encounter.site_id.is_(None),
+            )
+        )
+        if selected_encounter is None:
+            raise HTTPException(status_code=404, detail="Encounter context is unavailable")
 
     resource_models: tuple[tuple[type[Any], str, str | None], ...] = (
         (Encounter, "Encounter", "period_start"),
@@ -133,19 +147,35 @@ def read_synthetic_decision_context(
     )
     timeline: list[dict[str, Any]] = []
     for model, resource_type, time_field in resource_models:
-        rows = db.scalars(
-            select(model).where(
-                model.tenant_id == tenant_id,
-                model.patient_id == patient_id,
-                model.site_id == site_id if site_id else model.site_id.is_(None),
-            )
-        ).all()
+        statement = select(model).where(
+            model.tenant_id == tenant_id,
+            model.patient_id == patient_id,
+            model.site_id == site_id if site_id else model.site_id.is_(None),
+        )
+        if encounter_id is not None:
+            if model is Encounter:
+                statement = statement.where(model.id == encounter_id)
+            elif hasattr(model, "encounter_id"):
+                statement = statement.where(
+                    or_(model.encounter_id == encounter_id, model.encounter_id.is_(None))
+                )
+        rows = db.scalars(statement).all()
         for row in rows:
             source_record_id = row.source_record_id
+            linked_encounter_id = (
+                row.id if isinstance(row, Encounter) else getattr(row, "encounter_id", None)
+            )
             timeline.append(
                 {
                     "resource_type": resource_type,
                     "resource_id": row.id,
+                    "encounter_id": linked_encounter_id,
+                    "relationship_scope": (
+                        "encounter"
+                        if isinstance(row, Encounter)
+                        or (encounter_id is not None and linked_encounter_id == encounter_id)
+                        else "patient_level"
+                    ),
                     "effective_time": getattr(row, time_field) if time_field else None,
                     "source_record_id": source_record_id,
                     "provenance": _source_provenance(
@@ -166,6 +196,8 @@ def read_synthetic_decision_context(
         reverse=True,
     )
     snapshot = {
+        "patient_id": patient_id,
+        "encounter_id": encounter_id,
         "patient": patient,
         "timeline": timeline,
     }
@@ -176,6 +208,7 @@ def read_synthetic_decision_context(
 
     return {
         "patient_id": patient_id,
+        "encounter_id": encounter_id,
         "synthetic": True,
         "snapshot_sha256": snapshot_sha256,
         "patient": patient,
