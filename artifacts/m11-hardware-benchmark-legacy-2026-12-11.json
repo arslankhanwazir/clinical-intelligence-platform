@@ -1,0 +1,51 @@
+{
+  "milestone": "M11",
+  "generated_utc": "2026-12-11T19:01:08.401718+00:00",
+  "python": "3.13.14",
+  "host": {
+    "os": "Windows-10-10.0.19041-SP0",
+    "cpu": {
+      "processor": "Intel64 Family 6 Model 78 Stepping 3, GenuineIntel",
+      "logical_cores": 4,
+      "avx2": {
+        "status": "not_determined",
+        "reason": "instruction-set flags are read on Linux only in this script"
+      },
+      "avx512": {
+        "status": "not_determined",
+        "reason": "instruction-set flags are read on Linux only in this script"
+      }
+    },
+    "memory": {
+      "total_mb": 8079,
+      "available_mb": 1612
+    },
+    "storage": {
+      "path": "F:\\",
+      "total_gb": 130.2,
+      "free_gb": 11.2
+    },
+    "gpu": {
+      "status": "not_detected",
+      "reason": "nvidia-smi not found on PATH"
+    }
+  },
+  "prompt_type": "fixed synthetic non-clinical test prompt",
+  "model": {
+    "name": "llama3.2:3b",
+    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+    "size_bytes": 2019393189
+  },
+  "latency": {
+    "runs_requested": 20,
+    "runs_completed": 20,
+    "timeouts": 0,
+    "errors": 0,
+    "first_call_ms": 40860.8,
+    "p50_ms": 2883.6,
+    "p90_ms": 3719.8,
+    "p95_ms": 4065.5,
+    "p99_ms": 40860.8,
+    "mean_ms": 4871.4
+  }
+}

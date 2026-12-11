@@ -1,7 +1,7 @@
 # NORTHSTAR acquisition readiness and technical due-diligence register
 
-**As-of date:** 11 December 2026  
-**Verified baseline:** `main` — `fe149149d4cf9fddc5d17cf2a3ac217848f50ce6` (11 Dec 2026; PR #77 adds the next CI evidence update)  
+**As-of date:** 12 December 2026  
+**Verified baseline:** `main` — `d73ae2142d4354d82d82a24ad9ace317c3f4a070` (12 Dec 2026; PR #77 merged)  
 **Asset type:** Preclinical, synthetic-data clinical-intelligence engineering demonstrator and software/IP foundation.  
 **Commercial target discussed by the owner:** USD 39,000 asking-price target. This is **not** an independent valuation or a price supported by completed transactions, customer revenue or a buyer offer.
 
@@ -54,8 +54,8 @@ No rights to competitor code, confidential material, third-party guidelines or v
 | Live identity | OIDC Authorization Code + PKCE S256 browser client and mocked-provider callback test implemented; API still verifies signature/issuer/audience/ACR. No real Keycloak realm or live MFA/ACR mapping is configured. | “OIDC PKCE client implemented and mocked in CI; live enterprise identity-provider deployment and MFA verification remain an integration task.” |
 | Interoperability | Read-only FHIR R4 adapter and tests; no verified production EHR connection | “FHIR R4 read adapter; live customer integration not proven.” |
 | Security | Automated code/dependency/API scans and PostgreSQL RLS tests pass in the tested CI scope | “Automated security checks run in CI; independent penetration test and certification are not complete.” |
-| Performance | PR #63 adds controlled concurrency, throughput, latency percentiles and CPU/memory sampling to the benchmark script | “Benchmark tooling exists; no current target-PC result is published.” |
-| Restore | PR #64 runs a two-tenant audit/evidence integrity verifier against PostgreSQL as a restricted application role in CI | “Automated restore-verifier integration passes in CI; no physical restore drill or measured target-host RTO/RPO is complete.” |
+| Performance | First owner-run v2 measurement captured 12 Dec 2026: 20/20 successful synthetic requests at concurrency 2, 0.33 requests/s, p50 6.17 s, p95 7.01 s, mean CPU 92.1%, peak CPU 100%, and minimum available RAM 511 MB. Raw report and hardware inventory are preserved in `artifacts/` and the M11 runbook. | “One owner-run synthetic local-inference benchmark is captured; repeatability and capacity assessment remain open. This is not a clinical performance result or production-capacity claim.” |
+| Restore | PR #77 now passes an encrypted pgBackRest full physical backup and actual isolated restore on a disposable Ubuntu CI host; restored-data verifier confirms two tenants, two audit chains, zero cross-tenant rows and evidence digest integrity. | “Encrypted physical backup/restore is proven in disposable GitHub CI; owner-run target-host restore and measured RTO/RPO remain open.” |
 | Clinical/pilot status | No clinician-approved scope, signed E8 mapping, clinic sponsor, ethics/governance go/no-go or authorised pilot | “Not approved for clinical use or patient care.” |
 
 ### Clinical input mapping gate (E8)
@@ -101,9 +101,9 @@ The demonstration should contain synthetic fixtures only. No fabricated clinical
 |---|---|---|
 | IP/title and contributor chain | Proprietary licence and owner statement exist; there is no independent legal opinion in the repository | Prepare a file/dependency/model licence inventory; reconcile all contributors, employment/contractor obligations, assignments and third-party rights with qualified counsel |
 | Repository confidentiality | Repository is publicly visible even though its licence says proprietary | Decide to make the repo private before confidential buyer diligence; the licence text does not make a public repository confidential |
-| Branch rules | GitHub branch API on 11 Dec reported `protected=true`, but protection details showed enforcement disabled and no required status contexts | Configure an active ruleset requiring pull requests and the relevant CI checks; re-query and record the actual enforced rule |
+| Branch rules | GitHub branch API reports `protected=true`, but protection details show enforcement disabled and zero required status checks | Configure actively enforced branch rules requiring pull requests and the relevant CI checks; re-query and record the effective rules |
 | Acquisition package | Competitor benchmark merged in PR #66; this register adds the detailed acquisition due-diligence and transfer record | Assemble a versioned release manifest, architecture/data-flow diagrams, API inventory, synthetic demo script, install guide, tests/reports, SBOM, limitations and asset schedule |
-| Target hardware results | PR #63 benchmark script is merged; no current published `artifacts/m11-hardware-benchmark.json` | Run the benchmark on the actual intended buyer/demo machine; retain model digest, run configuration, concurrency, resource samples and raw JSON |
+| Target hardware results | First owner-run v2 report is preserved as `artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json`; the legacy report is retained separately. One run only. | Repeat the same v2 configuration up to three times where practical; retain raw reports, note background load/thermal effects and reassess CPU/RAM pressure before making capacity claims |
 | Physical restore evidence | PR #77 now passes an encrypted pgBackRest full backup and actual isolated restore on a disposable Ubuntu CI host; existing owner-run target-host drill evidence remains incomplete | Run the isolated physical restore procedure on the intended clean target host and record actual RTO/RPO, database checks, tenant isolation and evidence hashes |
 
 ### P1 — Needed for a credible buyer productisation plan; may be buyer-funded after transfer
@@ -158,7 +158,7 @@ The acquisition objective does not override the three approved project specifica
 | Milestone | Verified engineering position as of 11 Dec 2026 | Remaining exit condition |
 |---|---|---|
 | M10 — Clinical evaluation and security QA | Synthetic benchmark and security/accessibility automation run in CI; PR #66 and earlier CI checks passed | Clinician-adjudicated benchmark, reviewer-set acceptance thresholds, hazard review and independent penetration test are external gates |
-| M11 — Deployment and integration hardening | Linux deployment package, CI validation, concurrent benchmark tooling and two-tenant PostgreSQL restore verifier are implemented | Owner-run target-machine benchmark and isolated physical restore drill with actual RTO/RPO and evidence-file recovery remain open |
+| M11 — Deployment and integration hardening | Linux deployment package, CI validation, concurrent benchmark tooling, two-tenant PostgreSQL restore verifier, encrypted physical-restore CI drill and first owner-run target-laptop benchmark are implemented/evidenced | Repeat target-machine measurements and clean target-host physical restore with actual RTO/RPO and evidence-file recovery remain open |
 | M12 — Pilot readiness | Synthetic multi-patient context replay, current-record comparison, persistent audit-linked comparison artifacts, saved history and multi-patient isolation tests are implemented (PR #61–#73); pilot protocol, intended-use and operational runbooks remain drafts | E8 clinician input mapping, clinical reviewer, institutional sponsor, legal/privacy, security and regulatory approvals; training, consent/data terms, support and written go/no-go |
 | M13 — Controlled pilot and public launch | Not started or authorised | May begin only after all applicable G0–G6 gates are passed and a bounded supervised protocol is approved |
 
@@ -166,6 +166,6 @@ The acquisition objective does not override the three approved project specifica
 
 ## 9. Decision
 
-As of the verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#73 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, performance tooling and restore-verifier automation. The next value increase is proof and transferability: establish clean title, enforce repository controls, produce target-machine operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
+As of this verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#77 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, the OIDC browser client, concurrent benchmark tooling and encrypted physical-restore CI verification. The first owner-run target-laptop benchmark is now preserved; repeat runs and clean target-host restore/RTO/RPO evidence remain open. The next value increase is proof and transferability: establish clean title, enforce repository controls, complete operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
 
 Do not build patient-specific clinical reasoning until the qualified E8 mapping exists. Do not spend the remaining effort imitating the breadth of ChironAI. Deliver a narrow, reproducible and honest transfer asset.
