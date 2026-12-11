@@ -78,9 +78,18 @@ export function SessionControl() {
         <p className="text-[10px] text-muted">
           Choices come from the signed access token. The API checks tenant membership again on every request.
         </p>
-        <button type="submit" className="button button-primary !py-1.5 !text-xs" disabled={!selectedOidcTenant}>
-          Continue
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            className="button button-secondary !py-1.5 !text-xs"
+            onClick={() => void signOut()}
+          >
+            Cancel
+          </button>
+          <button type="submit" className="button button-primary !py-1.5 !text-xs" disabled={!selectedOidcTenant}>
+            Continue
+          </button>
+        </div>
       </form>
     );
   }
