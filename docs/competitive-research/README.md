@@ -10,6 +10,7 @@ This register is for independent product research, not copying. Research claims 
 ## Completed research
 
 - **11 December 2026:** 2026-12-11-product-benchmark.md — feature-level public comparison of ChironAI, Ambience, Abridge, Suki, Nabla and NORTHSTAR; vendor claims separated from independent literature; acquisition positioning and known gaps documented.
+- **11 December 2026:** [Acquisition readiness and technical due diligence](../acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md) — engineering asset inventory, maturity boundaries, priority P0/P1 gaps, buyer demo plan, price discipline and transfer checklist.
 
 ## Evidence rules
 For every observation record: source URL, access date, exact public claim, claim owner (vendor/independent/official), evidence type (marketing page, demo, documentation, procurement, independent study), confidence, and unanswered question.
