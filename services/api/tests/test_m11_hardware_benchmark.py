@@ -91,13 +91,12 @@ def test_measure_runs_concurrent_requests_and_reports_throughput() -> None:
     assert calls == 5  # one cold first-call request plus four measured requests
 
 
-
 def test_linux_cpu_counters_exclude_guest_time(monkeypatch, tmp_path) -> None:
     from scripts import run_m11_hardware_benchmark as benchmark
 
     stat_file = tmp_path / "stat"
     stat_file.write_text(
-        "cpu 100 20 30 400 50 10 15 5 999 888\\n",
+        "cpu 100 20 30 400 50 10 15 5 999 888\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(benchmark.platform, "system", lambda: "Linux")
