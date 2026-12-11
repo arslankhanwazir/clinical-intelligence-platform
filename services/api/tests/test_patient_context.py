@@ -2072,9 +2072,7 @@ def test_multi_patient_multi_encounter_replay_and_comparison_are_isolated(client
 
     from app.patient_context.models import Encounter, Observation
 
-    patient_a, encounter_a1, observation_a1 = _seed_patient_encounter_context(
-        tenant_id, suffix="1"
-    )
+    patient_a, encounter_a1, observation_a1 = _seed_patient_encounter_context(tenant_id, suffix="1")
     patient_b, encounter_b1, _ = _seed_patient_encounter_context(tenant_id, suffix="2")
 
     # Add a second encounter and its observation to patient A. Both records use the
@@ -2188,14 +2186,14 @@ def test_multi_patient_multi_encounter_replay_and_comparison_are_isolated(client
         assert replay["snapshot"]["patient"]["resource_data"]["id"] == expected_patient
         timeline = replay["snapshot"]["timeline"]
         encounter_items = [item for item in timeline if item["resource_type"] == "Encounter"]
-        observation_items = [
-            item for item in timeline if item["resource_type"] == "Observation"
-        ]
+        observation_items = [item for item in timeline if item["resource_type"] == "Observation"]
         assert len(encounter_items) == 1
         assert encounter_items[0]["resource_id"] == encounter_id
         assert encounter_items[0]["encounter_id"] == encounter_id
         assert len(observation_items) == 1
-        assert observation_items[0]["provenance"]["source_record_id_external"] == expected_observation
+        assert (
+            observation_items[0]["provenance"]["source_record_id_external"] == expected_observation
+        )
         assert observation_items[0]["encounter_id"] == encounter_id
 
         comparison = client.post(
