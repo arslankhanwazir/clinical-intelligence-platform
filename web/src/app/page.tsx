@@ -1,5 +1,5 @@
-import { CommandCenter } from "@/components/command-center";
+import { CommandCenterV2 } from "@/components/command-center-v2";
 
 export default function HomePage() {
-  return <CommandCenter />;
+  return <CommandCenterV2 />;
 }
