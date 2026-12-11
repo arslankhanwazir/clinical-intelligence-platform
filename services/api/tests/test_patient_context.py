@@ -2220,6 +2220,16 @@ def test_multi_patient_multi_encounter_replay_and_comparison_are_isolated(client
         assert saved.status_code == 200, saved.text
         assert saved.json()["integrity_status"] == "verified"
         assert saved.json()["comparison_sha256"] == comparison_result["comparison_sha256"]
+
+        history = client.get(
+            f"/api/v1/patient-context/patients/{patient_id}/decision-replays/"
+            f"{replay['replay_id']}/comparisons",
+            headers=headers,
+        )
+        assert history.status_code == 200, history.text
+        assert len(history.json()["items"]) == 1
+        assert history.json()["items"][0]["comparison_id"] == comparison_result["comparison_id"]
+        assert history.json()["items"][0]["integrity_status"] == "verified"
         captures.append((patient_id, encounter_id, replay, comparison_result))
 
     replay_a1 = captures[0][2]
