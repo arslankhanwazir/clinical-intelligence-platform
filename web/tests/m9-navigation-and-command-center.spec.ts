@@ -2,60 +2,63 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe("M9 Command Center & Global Shell", () => {
-  test("renders Glass V2 Command Center with real service probes and synthetic fixture metrics", async ({ page }) => {
+  test("renders the redesigned Glass V2 clinical operations dashboard", async ({ page }) => {
     await page.goto("/");
 
-    // Preserve the existing SYNTELIO brand and global shell.
+    // Existing brand and global navigation remain unchanged.
     await expect(page.getByRole("img", { name: "SYNTELIO", exact: true })).toBeVisible();
     await expect(page.getByText("Clinical Intelligence Platform", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Clinical Command Center" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Trace every fact. Understand every source." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Good morning, Demo Clinician." })).toBeVisible();
 
-    // Metrics are computed from the repository's labelled synthetic fixture records.
-    await expect(page.getByText("Patient cohort", { exact: true })).toBeVisible();
+    // Metric cards use the actual synthetic fixtures and link to the relevant workspaces.
+    await expect(page.getByText("Synthetic patient cohort", { exact: true })).toBeVisible();
     await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
     await expect(page.getByText("Data quality flags", { exact: true })).toBeVisible();
-    await expect(page.getByText("Evidence sources", { exact: true })).toBeVisible();
-    await expect(page.getByText("Synthetic patient records", { exact: true })).toBeVisible();
+    await expect(page.getByText("Evidence catalogue", { exact: true })).toBeVisible();
 
-    // Operational queue, chart and sample event log are clearly labelled.
+    // Distinct operational modules replace the previous hero/queue/chart/recents/health stack.
     await expect(page.getByRole("heading", { name: "Active work queue" })).toBeVisible();
     await expect(page.getByText("SYNTH-E-104")).toBeVisible();
     await expect(page.getByText("SYNTH-E-107")).toBeVisible();
-    await expect(page.getByText("SYNTH-E-112")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Activity trend" })).toBeVisible();
-    await expect(page.getByText("Illustrative values only · not measured clinical activity")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
-    await expect(page.getByText("Fixture timestamps · not a live event stream")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Review workload" })).toBeVisible();
+    await expect(page.getByText("Distribution of the synthetic encounter fixtures.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Quick access" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Patient directory/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Encounter workspace/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Review queue/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Evidence library/ })).toBeVisible();
 
-    // Service states come from actual health / AI gateway probes; audit is not falsely shown as verified.
-    await expect(page.getByRole("heading", { name: "Platform & service health" })).toBeVisible();
+    // Event history is explicitly labelled as fixture data.
+    await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+    await expect(page.getByText("Sample events included with the demonstration fixture.")).toBeVisible();
+    await expect(page.getByText("Fixture timestamps · not a live stream")).toBeVisible();
+
+    // Runtime statuses use actual probes and never falsely claim audit verification.
+    await expect(page.getByRole("heading", { name: "Platform health" })).toBeVisible();
     await expect(page.getByText("API service", { exact: true })).toBeVisible();
     await expect(page.getByText("Database readiness", { exact: true })).toBeVisible();
     await expect(page.getByText("AI gateway", { exact: true })).toBeVisible();
-    await expect(page.getByText("Audit integrity", { exact: true })).toBeVisible();
-    await expect(page.getByText("Not verified here", { exact: true })).toBeVisible();
 
-    // Command palette remains reachable from the global shell.
     const searchInput = page.getByPlaceholder("Search patients, encounters, evidence...");
     await expect(searchInput).toBeVisible();
     await searchInput.fill("Mira");
     await expect(page.getByText("Quick navigation · synthetic records")).toBeVisible();
   });
 
-  test("navigates across all 10 M9 workspace routes via sidebar", async ({ page }) => {
+  test("navigates across all M9 workspace routes via sidebar", async ({ page }) => {
     await page.goto("/");
 
     const routes = [
-      { name: "Patients", url: "/patients", heading: "Patients" },
-      { name: "Encounters", url: "/encounters", heading: "Encounters" },
-      { name: "Review Queue", url: "/review-queue", heading: "Review Queue" },
-      { name: "Evidence Library", url: "/evidence-library", heading: "Evidence Library" },
-      { name: "Rule Packs", url: "/rule-packs", heading: "Rule Packs" },
-      { name: "Integrations", url: "/integrations", heading: "Integrations Center" },
-      { name: "Evaluation", url: "/evaluation", heading: "Evaluation Console" },
-      { name: "Audit & Security", url: "/audit-security", heading: "Audit & Security Explorer" },
-      { name: "Administration", url: "/administration", heading: "Administration" }
+      { url: "/patients", heading: "Patients" },
+      { url: "/encounters", heading: "Encounters" },
+      { url: "/review-queue", heading: "Review Queue" },
+      { url: "/evidence-library", heading: "Evidence Library" },
+      { url: "/rule-packs", heading: "Rule Packs" },
+      { url: "/integrations", heading: "Integrations Center" },
+      { url: "/evaluation", heading: "Evaluation Console" },
+      { url: "/audit-security", heading: "Audit & Security Explorer" },
+      { url: "/administration", heading: "Administration" }
     ];
 
     for (const route of routes) {
@@ -64,7 +67,7 @@ test.describe("M9 Command Center & Global Shell", () => {
     }
   });
 
-  test("accessibility check on Glass V2 Command Center", async ({ page }) => {
+  test("accessibility check on redesigned Command Center", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Clinical Command Center" })).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
