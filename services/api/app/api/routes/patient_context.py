@@ -797,6 +797,10 @@ def _replay_snapshot_sha256(snapshot: dict[str, Any]) -> str:
 
 
 def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
+    calculated = _replay_snapshot_sha256(row.snapshot_json)
+    integrity_status = (
+        "verified" if hmac.compare_digest(calculated, row.snapshot_sha256) else "failed"
+    )
     return {
         "replay_id": row.id,
         "patient_id": row.patient_id,
@@ -806,7 +810,7 @@ def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
         "snapshot_sha256": row.snapshot_sha256,
         "resource_count": row.resource_count,
         "scope": row.scope,
-        "integrity_status": "verified",
+        "integrity_status": integrity_status,
         "clinical_draft_generation_enabled": False,
     }
 

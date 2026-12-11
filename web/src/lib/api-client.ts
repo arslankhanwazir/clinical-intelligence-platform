@@ -753,6 +753,8 @@ export interface PatientTimelineItem {
   resource_id: string;
   effective_time: string | null;
   source_record_id: string;
+  encounter_id?: string | null;
+  relationship_scope?: "encounter" | "patient_level";
   provenance: (PatientContextProvenance & { resource_type?: string | null }) | null;
   resource_data: Record<string, unknown>;
 }
@@ -772,6 +774,7 @@ export interface AccessibleSyntheticPatient {
 
 export interface SyntheticDecisionContextPreview {
   patient_id: string;
+  encounter_id: string | null;
   synthetic: true;
   snapshot_sha256: string;
   patient: LivePatientContext;
@@ -785,6 +788,43 @@ export interface SyntheticDecisionContextPreview {
     reason_code: string | null;
   };
   scope: "synthetic_nonclinical_context_preview";
+}
+
+export interface SyntheticContextReplaySnapshot {
+  schema_version: string;
+  scope: "synthetic_nonclinical_encounter_context_replay";
+  synthetic_only: true;
+  patient_id: string;
+  encounter_id: string;
+  patient: LivePatientContext;
+  timeline: PatientTimelineItem[];
+  resource_counts: Record<string, number>;
+  quality_flag_count: number;
+  clinical_input_mapping: {
+    status: "not_approved";
+    version: null;
+    clinical_draft_generation_enabled: false;
+    reason_code: "clinician_input_mapping_not_approved";
+  };
+  clinical_draft_generation_enabled: false;
+  interpretation: "none_context_capture_only";
+}
+
+export interface SyntheticContextReplaySummary {
+  replay_id: string;
+  patient_id: string;
+  encounter_id: string;
+  created_at: string;
+  snapshot_version: string;
+  snapshot_sha256: string;
+  resource_count: number;
+  scope: "synthetic_nonclinical_encounter_context_replay";
+  integrity_status: "verified" | "failed";
+  clinical_draft_generation_enabled: false;
+}
+
+export interface SyntheticContextReplay extends SyntheticContextReplaySummary {
+  snapshot: SyntheticContextReplaySnapshot;
 }
 
 export async function fetchAccessibleSyntheticPatients(
@@ -808,6 +848,42 @@ export async function fetchSyntheticDecisionContext(
     `/api/v1/patient-context/patients/${encodeURIComponent(patientId)}/decision-context`,
     auth
   );
+}
+export async function createSyntheticContextReplay(
+  auth: AuthContext,
+  patientId: string,
+  encounterId: string
+): Promise<SyntheticContextReplay> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId) + "/decision-replays";
+  return apiRequest<SyntheticContextReplay>(path, auth, {
+    method: "POST",
+    body: JSON.stringify({ encounter_id: encounterId })
+  });
+}
+
+export async function fetchSyntheticContextReplays(
+  auth: AuthContext,
+  patientId: string
+): Promise<SyntheticContextReplaySummary[]> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId) + "/decision-replays";
+  const response = await apiRequest<{
+    items: SyntheticContextReplaySummary[];
+    synthetic_only: boolean;
+  }>(path, auth);
+  if (response.synthetic_only !== true) {
+    throw new ApiClientError("The replay list was not marked synthetic-only", 502);
+  }
+  return response.items ?? [];
+}
+
+export async function fetchSyntheticContextReplay(
+  auth: AuthContext,
+  patientId: string,
+  replayId: string
+): Promise<SyntheticContextReplay> {
+  const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
+    + "/decision-replays/" + encodeURIComponent(replayId);
+  return apiRequest<SyntheticContextReplay>(path, auth);
 }
 
 

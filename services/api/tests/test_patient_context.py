@@ -2070,7 +2070,7 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
     import hashlib
     import json
 
-    from sqlalchemy import select
+    from sqlalchemy import select, text
 
     from app.patient_context.models import Observation, PatientContextReplay
 

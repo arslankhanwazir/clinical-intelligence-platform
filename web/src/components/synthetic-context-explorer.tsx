@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Database, Fingerprint, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Archive, Database, Fingerprint, RefreshCw, ShieldCheck } from "lucide-react";
 import { StatusPill } from "@/components/status-pill";
 import {
+  createSyntheticContextReplay,
   fetchAccessibleSyntheticPatients,
+  fetchSyntheticContextReplay,
+  fetchSyntheticContextReplays,
   fetchSyntheticDecisionContext,
   type AccessibleSyntheticPatient,
   type AuthContext,
+  type SyntheticContextReplay,
+  type SyntheticContextReplaySummary,
   type SyntheticDecisionContextPreview
 } from "@/lib/api-client";
 
@@ -15,8 +20,14 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
   const [patients, setPatients] = useState<AccessibleSyntheticPatient[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [context, setContext] = useState<SyntheticDecisionContextPreview | null>(null);
+  const [selectedEncounterId, setSelectedEncounterId] = useState("");
+  const [replays, setReplays] = useState<SyntheticContextReplaySummary[]>([]);
+  const [activeReplay, setActiveReplay] = useState<SyntheticContextReplay | null>(null);
   const [loadingPatients, setLoadingPatients] = useState(true);
   const [loadingContext, setLoadingContext] = useState(false);
+  const [loadingReplays, setLoadingReplays] = useState(false);
+  const [savingReplay, setSavingReplay] = useState(false);
+  const [replayError, setReplayError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,9 +66,16 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     setLoadingContext(true);
     setError(null);
     setContext(null);
+    setSelectedEncounterId("");
+    setActiveReplay(null);
     fetchSyntheticDecisionContext(auth, selectedPatientId)
       .then((result) => {
-        if (active) setContext(result);
+        if (active) {
+          setContext(result);
+          setSelectedEncounterId(
+            result.timeline.find((item) => item.resource_type === "Encounter")?.resource_id ?? ""
+          );
+        }
       })
       .catch((err: unknown) => {
         if (active) {
@@ -72,7 +90,68 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     };
   }, [auth, selectedPatientId]);
 
+  useEffect(() => {
+    if (!selectedPatientId) {
+      setReplays([]);
+      setActiveReplay(null);
+      return;
+    }
+    let active = true;
+    setLoadingReplays(true);
+    setReplayError(null);
+    fetchSyntheticContextReplays(auth, selectedPatientId)
+      .then((items) => {
+        if (active) setReplays(items);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setReplayError(err instanceof Error ? err.message : "Unable to load saved context replays.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingReplays(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth, selectedPatientId]);
+
   const selected = patients.find((item) => item.patient_id === selectedPatientId);
+  const encounters = context?.timeline.filter((item) => item.resource_type === "Encounter") ?? [];
+
+  const captureReplay = async () => {
+    if (!selectedPatientId || !selectedEncounterId) return;
+    setSavingReplay(true);
+    setReplayError(null);
+    try {
+      const replay = await createSyntheticContextReplay(auth, selectedPatientId, selectedEncounterId);
+      setActiveReplay(replay);
+      setReplays((current) => [
+        replay,
+        ...current.filter((item) => item.replay_id !== replay.replay_id)
+      ]);
+    } catch (err) {
+      setReplayError(err instanceof Error ? err.message : "Unable to capture the encounter context.");
+    } finally {
+      setSavingReplay(false);
+    }
+  };
+
+  const openReplay = async (replayId: string) => {
+    if (!selectedPatientId) return;
+    setReplayError(null);
+    try {
+      const replay = await fetchSyntheticContextReplay(auth, selectedPatientId, replayId);
+      setActiveReplay(replay);
+      setReplays((current) => current.map((item) =>
+        item.replay_id === replay.replay_id
+          ? { ...item, integrity_status: replay.integrity_status }
+          : item
+      ));
+    } catch (err) {
+      setReplayError(err instanceof Error ? err.message : "Unable to verify and open this context replay.");
+    }
+  };
 
   return (
     <section className="glass-panel mb-4 p-4" aria-label="Multi-patient synthetic context explorer">
@@ -162,6 +241,131 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
             </p>
           </div>
 
+          <div className="rounded-lg border border-slate-300/60 p-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink">
+              <Archive size={14} />
+              Encounter context replay
+            </div>
+            <p className="mb-3 text-xs leading-relaxed text-muted">
+              Capture an immutable copy of this synthetic encounter context. The replay preserves the selected encounter, linked records and patient-level records as they existed at capture time. It does not interpret clinical data or generate a clinical decision.
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[220px] flex-1">
+                <label htmlFor="synthetic-context-encounter" className="mb-1 block text-xs font-bold text-ink">
+                  Select encounter
+                </label>
+                <select
+                  id="synthetic-context-encounter"
+                  className="sx-input w-full"
+                  value={selectedEncounterId}
+                  onChange={(event) => setSelectedEncounterId(event.target.value)}
+                  disabled={encounters.length === 0 || savingReplay}
+                >
+                  {encounters.length === 0 ? <option value="">No linked encounter available</option> : null}
+                  {encounters.map((item) => (
+                    <option key={item.resource_id} value={item.resource_id}>
+                      {(item.effective_time ?? "Encounter date not recorded") + " · " + item.resource_id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                className="button button-primary !py-2 !text-xs"
+                onClick={() => void captureReplay()}
+                disabled={!selectedEncounterId || savingReplay}
+              >
+                {savingReplay ? "Capturing…" : "Capture context replay"}
+              </button>
+            </div>
+            {encounters.length === 0 ? (
+              <p className="mt-2 text-[11px] text-muted">
+                Import or link a synthetic Encounter resource before capturing an encounter-scoped replay.
+              </p>
+            ) : null}
+
+            <div className="mt-3 border-t border-slate-300/50 pt-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-ink">Saved context replays</h3>
+                <span className="text-[10px] text-muted">
+                  {loadingReplays ? "Loading…" : replays.length + " capture(s)"}
+                </span>
+              </div>
+              {replays.length === 0 && !loadingReplays ? (
+                <p className="text-xs text-muted">No saved encounter context replay exists for this patient yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {replays.map((replay) => (
+                    <div key={replay.replay_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-secondary p-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-ink">
+                          {new Date(replay.created_at).toLocaleString()}
+                        </div>
+                        <div className="break-all text-[10px] text-muted">
+                          {"Encounter " + replay.encounter_id + " · " + replay.resource_count + " resource(s) · " + replay.snapshot_sha256.slice(0, 12) + "…"}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusPill tone={replay.integrity_status === "verified" ? "success" : "warning"}>
+                          {replay.integrity_status}
+                        </StatusPill>
+                        <button
+                          type="button"
+                          className="button button-secondary !py-1.5 !text-[11px]"
+                          onClick={() => void openReplay(replay.replay_id)}
+                        >
+                          Reopen
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {replayError ? (
+              <div className="mt-3 rounded-md border border-rose-300/40 bg-rose-50/60 p-2 text-xs text-rose-800" role="alert">
+                {replayError}
+              </div>
+            ) : null}
+          </div>
+
+          {activeReplay ? (
+            <div className="rounded-lg border border-emerald-300/40 bg-emerald-50/30 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-ink">Stored context replay</h3>
+                <StatusPill tone={activeReplay.integrity_status === "verified" ? "success" : "danger"}>
+                  Integrity {activeReplay.integrity_status}
+                </StatusPill>
+              </div>
+              <div className="mb-2 text-[10px] text-muted">
+                {"Captured " + new Date(activeReplay.created_at).toLocaleString() + " · Encounter " + activeReplay.encounter_id}
+              </div>
+              <code className="block break-all text-[10px] leading-relaxed text-muted">
+                {"SHA-256: " + activeReplay.snapshot_sha256}
+              </code>
+              <p className="mt-2 text-[11px] text-emerald-900">
+                This view is loaded from the immutable stored snapshot, not reconstructed from the current patient record.
+              </p>
+              <div className="mt-3 space-y-2">
+                {activeReplay.snapshot.timeline.map((item) => (
+                  <details key={item.resource_id} className="rounded-md border border-emerald-300/30 bg-white/60 p-2">
+                    <summary className="cursor-pointer text-xs font-semibold text-ink">
+                      {item.resource_type + " · " + (item.effective_time ?? "No effective time") + " · " + (item.relationship_scope ?? "patient-level")}
+                    </summary>
+                    <div className="mt-2 text-[10px] text-muted">
+                      {"Source: " + (item.provenance?.source_system ?? "Unavailable") + " · Version: " + (item.provenance?.source_version_id ?? "Unavailable")}
+                    </div>
+                    <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-secondary p-2 text-[10px] leading-relaxed text-ink">
+                      {JSON.stringify(item.resource_data, null, 2)}
+                    </pre>
+                  </details>
+                ))}
+              </div>
+              <div className="mt-2 text-[10px] text-muted">
+                Clinical mapping: not approved · Draft generation: disabled · Scope: synthetic context capture only
+              </div>
+            </div>
+          ) : null}
           <div>
             <h3 className="mb-2 text-xs font-bold text-ink">Source-preserving context records</h3>
             {context.timeline.length === 0 ? (
