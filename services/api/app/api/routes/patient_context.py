@@ -1597,6 +1597,8 @@ def get_synthetic_context_replay_comparison(
             detail="Saved context comparison failed integrity or synthetic-scope verification",
         )
 
+    assert isinstance(comparison_payload, dict)
+    assert isinstance(stored_comparison_sha256, str)
     append_audit_event(
         db,
         tenant_id=tenant.tenant_id,
