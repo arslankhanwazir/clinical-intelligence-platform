@@ -9,12 +9,14 @@ import {
   fetchSyntheticContextReplay,
   createSyntheticContextReplayComparison,
   fetchSyntheticContextReplayComparisonById,
+  fetchSyntheticContextReplayComparisons,
   fetchSyntheticContextReplays,
   fetchSyntheticDecisionContext,
   type AccessibleSyntheticPatient,
   type AuthContext,
   type SyntheticContextReplay,
   type SyntheticContextReplayComparison,
+  type SyntheticContextReplayComparisonSummary,
   type SyntheticContextComparisonRecordDescriptor,
   type SyntheticContextReplaySummary,
   type SyntheticDecisionContextPreview
@@ -28,6 +30,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
   const [replays, setReplays] = useState<SyntheticContextReplaySummary[]>([]);
   const [activeReplay, setActiveReplay] = useState<SyntheticContextReplay | null>(null);
   const [comparison, setComparison] = useState<SyntheticContextReplayComparison | null>(null);
+  const [savedComparisons, setSavedComparisons] = useState<SyntheticContextReplayComparisonSummary[]>([]);
   const [loadingComparison, setLoadingComparison] = useState(false);
   const [loadingPatients, setLoadingPatients] = useState(true);
   const [loadingContext, setLoadingContext] = useState(false);
@@ -75,6 +78,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     setSelectedEncounterId("");
     setActiveReplay(null);
     setComparison(null);
+    setSavedComparisons([]);
     fetchSyntheticDecisionContext(auth, selectedPatientId)
       .then((result) => {
         if (active) {
@@ -151,8 +155,14 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
     setReplayError(null);
     try {
       const replay = await fetchSyntheticContextReplay(auth, selectedPatientId, replayId);
+      const comparisonHistory = await fetchSyntheticContextReplayComparisons(
+        auth,
+        selectedPatientId,
+        replayId
+      );
       setActiveReplay(replay);
       setComparison(null);
+      setSavedComparisons(comparisonHistory);
       setReplays((current) => current.map((item) =>
         item.replay_id === replay.replay_id
           ? { ...item, integrity_status: replay.integrity_status }
@@ -174,6 +184,18 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
         activeReplay.replay_id
       );
       setComparison(result);
+      setSavedComparisons((current) => [
+        {
+          comparison_id: result.comparison_id,
+          comparison_sha256: result.comparison_sha256,
+          audit_event_hash: result.audit_event_hash,
+          audit_event_previous_hash: result.audit_event_previous_hash,
+          compared_at: result.compared_at,
+          counts: result.counts,
+          integrity_status: result.integrity_status
+        },
+        ...current.filter((item) => item.comparison_id !== result.comparison_id)
+      ]);
     } catch (err) {
       setReplayError(err instanceof Error ? err.message : "Unable to compare the stored and current context.");
     } finally {
@@ -193,8 +215,53 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
         comparison.comparison_id
       );
       setComparison(result);
+      setSavedComparisons((current) => current.map((item) =>
+        item.comparison_id === result.comparison_id
+          ? {
+              ...item,
+              comparison_sha256: result.comparison_sha256,
+              audit_event_hash: result.audit_event_hash,
+              audit_event_previous_hash: result.audit_event_previous_hash,
+              compared_at: result.compared_at,
+              counts: result.counts,
+              integrity_status: "verified"
+            }
+          : item
+      ));
     } catch (err) {
       setReplayError(err instanceof Error ? err.message : "Unable to verify the saved comparison artifact.");
+    } finally {
+      setLoadingComparison(false);
+    }
+  };
+
+  const openSavedComparison = async (comparisonId: string) => {
+    if (!selectedPatientId || !activeReplay) return;
+    setLoadingComparison(true);
+    setReplayError(null);
+    try {
+      const result = await fetchSyntheticContextReplayComparisonById(
+        auth,
+        selectedPatientId,
+        activeReplay.replay_id,
+        comparisonId
+      );
+      setComparison(result);
+      setSavedComparisons((current) => current.map((item) =>
+        item.comparison_id === result.comparison_id
+          ? {
+              ...item,
+              comparison_sha256: result.comparison_sha256,
+              audit_event_hash: result.audit_event_hash,
+              audit_event_previous_hash: result.audit_event_previous_hash,
+              compared_at: result.compared_at,
+              counts: result.counts,
+              integrity_status: "verified"
+            }
+          : item
+      ));
+    } catch (err) {
+      setReplayError(err instanceof Error ? err.message : "Unable to reopen the saved comparison artifact.");
     } finally {
       setLoadingComparison(false);
     }
@@ -442,6 +509,56 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                   </span>
                 ) : null}
               </div>
+              {savedComparisons.length > 0 ? (
+                <div
+                  className="mt-3 rounded-lg border border-slate-300/60 bg-white/70 p-3"
+                  role="region"
+                  aria-label="Saved context comparison history"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-ink">Saved comparison history</h4>
+                    <span className="text-[10px] text-muted">{savedComparisons.length} artifact(s)</span>
+                  </div>
+                  <div className="space-y-2">
+                    {savedComparisons.map((item) => (
+                      <div
+                        key={item.comparison_id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-secondary p-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-ink">
+                            {item.compared_at ? new Date(item.compared_at).toLocaleString() : "Comparison time unavailable"}
+                          </div>
+                          <div className="text-[10px] text-muted">
+                            {item.counts
+                              ? item.counts.added + " added · " + item.counts.changed + " changed · "
+                                + item.counts.missing + " missing · " + item.counts.ambiguous + " ambiguous"
+                              : "Counts unavailable"}
+                          </div>
+                          <div className="break-all text-[10px] text-muted">
+                            {"SHA-256 " + (item.comparison_sha256?.slice(0, 16) ?? "unavailable") + "…"}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <StatusPill
+                            tone={item.integrity_status === "verified" ? "success" : item.integrity_status === "failed" ? "danger" : "neutral"}
+                          >
+                            {item.integrity_status}
+                          </StatusPill>
+                          <button
+                            type="button"
+                            className="button button-secondary !py-1.5 !text-[11px]"
+                            onClick={() => void openSavedComparison(item.comparison_id)}
+                            disabled={loadingComparison || item.integrity_status === "failed"}
+                          >
+                            Open saved comparison
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {comparison ? (
                 <div
                   className="mt-3 rounded-lg border border-slate-300/60 bg-white/70 p-3"
