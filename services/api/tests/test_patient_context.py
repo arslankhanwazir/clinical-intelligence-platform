@@ -2241,6 +2241,13 @@ def test_multi_patient_multi_encounter_replay_and_comparison_are_isolated(client
     )
     assert wrong_patient_replay.status_code == 404
 
+    wrong_patient_history = client.get(
+        f"/api/v1/patient-context/patients/{patient_a}/decision-replays/"
+        f"{replay_b1['replay_id']}/comparisons",
+        headers=headers,
+    )
+    assert wrong_patient_history.status_code == 404
+
     # Revoking A's grant must not invalidate B's independent replay.
     db = admin_session()
     try:
