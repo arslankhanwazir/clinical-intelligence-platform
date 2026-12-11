@@ -56,6 +56,7 @@ chmod 0640 /etc/northstar/backup.env
 
 # Prepare an isolated, local PostgreSQL 16 cluster with WAL archiving to the CI-only repository.
 pg_ctlcluster 16 main start || true
+sudo -u postgres pgbackrest --stanza=northstar stanza-create
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d postgres <<SQL
 ALTER SYSTEM SET archive_mode = 'on';
 ALTER SYSTEM SET archive_command = 'pgbackrest --stanza=northstar archive-push %p';
@@ -90,7 +91,6 @@ APP_ENV=test NORTHSTAR_TEST_ADMIN_DATABASE_URL="${DATABASE_URL}" \
   --evidence-dir "${EVIDENCE_DIR}"
 
 # Create a WAL archive and a full encrypted physical backup of the synthetic database.
-sudo -u postgres pgbackrest --stanza=northstar stanza-create
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d postgres -c 'SELECT pg_switch_wal();'
 sleep 3
 sudo -u postgres pgbackrest --stanza=northstar check
