@@ -23,7 +23,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.13 | Backend tests, migrations, lint, types, Web QA in CI (`T12` removes paths filter on PRs) | DONE | PR #40 (`.github/workflows/api-ci.yml`); `m10-security-qa.yml` |
 | 1.14 | Pilot documents, all marked DRAFT (`E6`) | DONE (drafts only) | PR #33; `docs/operations/` |
 | 1.15 | Threat model and hazard register refreshed, no ratings assigned (`E7`) | DONE (refresh only) | PR #34. Ratings BLOCKED-EXTERNAL. |
-| 1.16 | Local model passes the adversarial suite (`S5`) | NOT CLAIMED | `7 of 9` on `llama3.2:1b`. `POS-CTRL-001` and `ADV-INSUFF-001` fail across baseline and S7b runs. The `0 of 9` v1.2 experiment is not merged. Accepted limitation, deferred; see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md). |
+| 1.16 | Local model passes the adversarial suite (`S5`) | NOT CLAIMED | Current model `llama3.2:3b`: `8 of 9` pass (prompt v1.1 and v1.3). `POS-CTRL-001` (valid case should draft) fails; all safety scenarios pass. Earlier `llama3.2:1b`: `7 of 9`. Accepted limitation, deferred; see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md). |
 | 1.17 | Independent security review and penetration test | BLOCKED-EXTERNAL | Not commissioned |
 | 1.18 | Core UI auth wiring (`T1`), newest-first audit window linkage (`T2`), Encounter live truthfulness and `SYNTH-CASE-001` disclosure (`T4`), patient and timeline reads with fixture labels (`T7`) | DONE | PR #40 (`m9-t1-auth-and-errors.spec.ts`, `m9-t2-audit-chain.spec.ts`, `m9-t4-encounter-truthfulness.spec.ts`); PR #42 (`m9-t7-patient-reads-and-labels.spec.ts`) |
 
@@ -35,7 +35,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | G1 Intended use | Clinician-approved use case, exclusions, sources, safety reviewer | BLOCKED-EXTERNAL |
 | G2 Security foundation | OIDC and MFA live, least privilege, tenant isolation, audit, backups | Partly DONE in code. Live identity provider and backups on target host: BLOCKED-OWNER |
 | G3 Synthetic functional validation | Reproducible synthetic cases through the full path | DONE for synthetic data (CI) |
-| G4 Safety and security assessment | Clinician benchmark, hazard analysis, pen test, accessibility review | BLOCKED-EXTERNAL; model suite 7 of 9 (see 1.16) |
+| G4 Safety and security assessment | Clinician benchmark, hazard analysis, pen test, accessibility review | BLOCKED-EXTERNAL; model suite llama3.2:3b 8 of 9, POS-CTRL-001 failing (see 1.16) |
 | G5 Deployment validation | Target hardware benchmark, restore drill, incident response, SOPs | BLOCKED-OWNER (no physical restore drill; no hardware benchmark) |
 | G6 Pilot authorisation | Written clinical, institutional, legal and regulatory permission | BLOCKED-EXTERNAL |
 
