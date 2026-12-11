@@ -180,7 +180,10 @@ class ResourceSampler:
         if current_cpu is not None:
             self._previous_cpu = current_cpu
 
-        memory = memory_info()
+        try:
+            memory = memory_info()
+        except (AttributeError, OSError, ValueError):
+            memory = {}
         available = memory.get("available_mb")
         self.samples.append(
             {

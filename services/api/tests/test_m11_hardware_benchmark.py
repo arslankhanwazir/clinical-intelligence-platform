@@ -61,8 +61,10 @@ def test_measure_runs_concurrent_requests_and_reports_throughput() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal active, max_active, calls
-        calls += 1
-        if calls > 1:
+        with active_lock:
+            calls += 1
+            current_call = calls
+        if current_call > 1:
             with active_lock:
                 active += 1
                 max_active = max(max_active, active)
@@ -98,7 +100,7 @@ def test_linux_cpu_counters_exclude_guest_time(monkeypatch, tmp_path) -> None:
         "cpu 100 20 30 400 50 10 15 5 999 888\\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr(benchmark, "platform", type("Platform", (), {"system": lambda: "Linux"})())
+    monkeypatch.setattr(benchmark.platform, "system", lambda: "Linux")
     monkeypatch.setattr(benchmark, "Path", lambda value: stat_file if value == "/proc/stat" else tmp_path)
     counters = benchmark._read_cpu_counters()
     assert counters == (630.0, 450.0)
