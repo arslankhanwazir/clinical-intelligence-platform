@@ -2177,15 +2177,12 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
         db.close()
 
 
-
-
 def test_synthetic_context_replay_compare_current_reports_added_changed_missing_and_audit(
     client, tenant_id
 ):
     from sqlalchemy import select
 
-    from app.db.models import ImportBatch
-    from app.patient_context.models import Observation, SourceRecord
+    from app.patient_context.models import Observation
 
     patient_id, encounter_id, observation_id = _seed_patient_encounter_context(tenant_id)
     db = admin_session()
@@ -2379,7 +2376,6 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
         assert "resource_data" not in event.metadata_json
     finally:
         db.close()
-
 
 
 def test_synthetic_context_replay_requires_current_patient_grant_and_matching_encounter(
