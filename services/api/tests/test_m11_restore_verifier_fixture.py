@@ -37,9 +37,9 @@ def test_two_tenant_restore_verifier_fixture_is_repeatable_and_verifiable(
         assert session.scalar(select(func.count()).select_from(Tenant)) == 2
         assert (
             session.scalar(
-                select(func.count()).select_from(AuditEvent).where(
-                    AuditEvent.action == "m11.ci.restore_verifier_fixture"
-                )
+                select(func.count())
+                .select_from(AuditEvent)
+                .where(AuditEvent.action == "m11.ci.restore_verifier_fixture")
             )
             == 2
         )
