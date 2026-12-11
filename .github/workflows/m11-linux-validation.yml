@@ -284,7 +284,7 @@ jobs:
             CI=true \
             NORTHSTAR_PYTHON_BIN="${GITHUB_WORKSPACE}/services/api/.venv/bin/python" \
             RUNNER_TEMP="${RUNNER_TEMP}" \
-            bash deploy/linux/backup/ci_pgbackrest_physical_restore.sh
+            bash services/api/scripts/run_m11_pgbackrest_physical_restore_ci.sh
 
       - name: Upload physical restore evidence
         if: always()
