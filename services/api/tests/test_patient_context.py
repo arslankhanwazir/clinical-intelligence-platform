@@ -2066,7 +2066,6 @@ def _seed_patient_encounter_context(tenant_id: str, suffix: str = "1"):
         db.close()
 
 
-
 def test_multi_patient_multi_encounter_replay_and_comparison_are_isolated(client, tenant_id):
     from sqlalchemy import select
 
