@@ -2259,7 +2259,7 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
         changed_source = SourceRecord(
             id=str(uuid4()),
             tenant_id=tenant_id,
-            import_batch_id=original_source.import_batch_id,
+            import_batch_id=batch_id,
             source_system="synthetic-replay",
             source_resource_type="Observation",
             source_record_id="replay-observation-1",
@@ -2280,7 +2280,7 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
         batch = db.scalar(
             select(ImportBatch).where(
                 ImportBatch.tenant_id == tenant_id,
-                ImportBatch.id == original_source.import_batch_id,
+                ImportBatch.id == batch_id,
             )
         )
         added_external_id = "replay-observation-added"
