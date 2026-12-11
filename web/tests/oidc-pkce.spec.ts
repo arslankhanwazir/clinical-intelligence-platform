@@ -143,11 +143,11 @@ async function installIdentityProvider(
 }
 
 test("organization login uses OIDC code+PKCE, validates callback, and scopes the selected tenant", async ({ page }) => {
-  let authorizationUrl: URL | null = null;
+  const authorizationState: { url: URL | null } = { url: null };
   let tokenExchangeCompleted = false;
   const provider = await installIdentityProvider(
     page,
-    (url) => { authorizationUrl = url; },
+    (url) => { authorizationState.url = url; },
     async (form) => {
       expect(form.get("grant_type")).toBe("authorization_code");
       expect(form.get("client_id")).toBe(CLIENT_ID);
@@ -156,10 +156,10 @@ test("organization login uses OIDC code+PKCE, validates callback, and scopes the
       const verifier = form.get("code_verifier");
       expect(verifier).toBeTruthy();
       const challenge = createHash("sha256").update(verifier ?? "").digest("base64url");
-      expect(challenge).toBe(authorizationUrl?.searchParams.get("code_challenge"));
+      expect(challenge).toBe(authorizationState.url?.searchParams.get("code_challenge"));
       tokenExchangeCompleted = true;
 
-      const nonce = authorizationUrl?.searchParams.get("nonce");
+      const nonce = authorizationState.url?.searchParams.get("nonce");
       expect(nonce).toBeTruthy();
       const idToken = provider.sign({
         iss: ISSUER,
@@ -202,16 +202,17 @@ test("organization login uses OIDC code+PKCE, validates callback, and scopes the
     url.pathname.endsWith("/protocol/openid-connect/auth")
   );
 
-  expect(authorizationUrl).not.toBeNull();
-  expect(authorizationUrl?.searchParams.get("response_type")).toBe("code");
-  expect(authorizationUrl?.searchParams.get("client_id")).toBe(CLIENT_ID);
-  expect(authorizationUrl?.searchParams.get("redirect_uri")).toBe(REDIRECT_URI);
-  expect(authorizationUrl?.searchParams.get("code_challenge_method")).toBe("S256");
-  expect(authorizationUrl?.searchParams.get("code_challenge")).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  expect(authorizationUrl?.searchParams.get("state")).toBeTruthy();
-  expect(authorizationUrl?.searchParams.get("nonce")).toBeTruthy();
+  expect(authorizationState.url).not.toBeNull();
+  const authorizationUrl = authorizationState.url as URL;
+  expect(authorizationUrl.searchParams.get("response_type")).toBe("code");
+  expect(authorizationUrl.searchParams.get("client_id")).toBe(CLIENT_ID);
+  expect(authorizationUrl.searchParams.get("redirect_uri")).toBe(REDIRECT_URI);
+  expect(authorizationUrl.searchParams.get("code_challenge_method")).toBe("S256");
+  expect(authorizationUrl.searchParams.get("code_challenge")).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(authorizationUrl.searchParams.get("state")).toBeTruthy();
+  expect(authorizationUrl.searchParams.get("nonce")).toBeTruthy();
 
-  const state = authorizationUrl?.searchParams.get("state");
+  const state = authorizationUrl.searchParams.get("state");
   await page.goto(REDIRECT_URI + "?code=northstar-e2e-code&state=" + encodeURIComponent(state ?? ""));
   await expect(page.getByText("Select your authorized tenant")).toBeVisible();
   await expect(page.getByLabel("Tenant")).toHaveValue(TENANT_A);
