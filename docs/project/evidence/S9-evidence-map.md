@@ -17,7 +17,7 @@ Rule: a claim goes in a presentation only if its status below is PROVEN. Anythin
 | 11 | The frontend has all 12 routes redesigned, auth-wired (core workspaces), and passing automated QA | PROVEN (merged on `main`) | `origin/main` (`PR #35`, `PR #40`, `PR #41`, `PR #42`, `PR #49`); ADR-0007 ACCEPTED; `232` Playwright tests passing on `origin/main` |
 | 12 | CI gating runs required checks on all PRs (including docs-only PRs) | PROVEN (merged on `main`) | PR #40 (`.github/workflows/api-ci.yml`); `m10-security-qa.yml`, `m11-linux-validation.yml`, `gitleaks.yml` |
 | 13 | The Attest & Finalise flow records a review, enforces step-up ACR, and finalises | PROVEN in API tests & mocked-API Playwright tests; NOT YET PROVEN end-to-end with live Keycloak/Ollama | `test_draft_finalisation.py` (incl. `403 step_up_required`), `m9-t5-step-up-finalise.spec.ts`, `m9-t6-edit-vs-attest.spec.ts`; live end-to-end run with real Keycloak/Ollama pending |
-| 14 | Users sign in with an enterprise identity provider (OIDC PKCE) | NOT BUILT | Keycloak realm not deployed and PKCE login flow not built; web UI uses in-memory manual token entry only |
+| 14 | Users can sign in through an enterprise identity provider using OIDC Authorization Code + PKCE S256 | CLIENT IMPLEMENTATION PROVEN IN MOCKED CI; LIVE PROVIDER NOT VERIFIED | `oidc-client-ts` browser client; state/nonce/PKCE transaction in temporary sessionStorage; access/user tokens in memory only; signed ID-token callback validation; tenant claims sourced from the access token; `web/tests/oidc-pkce.spec.ts`. A real Keycloak realm, MFA/ACR mapping, live API call and deployment CORS/TLS verification remain open. |
 | 15 | Customer-controlled deployment and a restore drill | NOT YET PROVEN on a target host | Scripts and tests exist; physical restore not done (plan item 25) |
 | 16 | Patient-facing access history | NOT BUILT (design only) | ADR-0002 / ADR-0006 (`docs/s8-patient-audit-adr`) |
 | 17 | No clinical rule content was created by engineering | PROVEN by rule | Master plan rule 3; no clinical thresholds in any commit |
@@ -34,7 +34,7 @@ Rule: a claim goes in a presentation only if its status below is PROVEN. Anythin
 
 ## Wording rules for the presentation
 - Say "engineering demonstrator with synthetic data", never "clinically validated".
-- Say "designed to", "tested in synthetic scenarios", or "pending" for rows 8, 9, 13, 14, 15, 16 and 18. Rows 20 and 23–26 are synthetic-only engineering proofs, not clinical decision validation.
+- Say "designed to", "tested in synthetic scenarios", or "pending" for rows 8, 9, 13, 14, 15, 16 and 18. Row 14 proves the browser client code in a mocked identity-provider test only; it does not prove a live enterprise identity deployment. Rows 20 and 23–26 are synthetic-only engineering proofs, not clinical decision validation.
 - Do not compare with competitors using numbers. Use the register in `docs/competitive-research/README.md`.
 - Show failures with the successes (row 9).
 
