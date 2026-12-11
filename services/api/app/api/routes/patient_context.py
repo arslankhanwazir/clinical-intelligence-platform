@@ -1547,20 +1547,29 @@ def get_synthetic_context_replay_comparison(
     metadata = event.metadata_json if isinstance(event.metadata_json, dict) else {}
     comparison_payload = metadata.get("comparison_payload")
     stored_comparison_sha256 = metadata.get("comparison_sha256")
+    baseline_payload = (
+        comparison_payload.get("baseline")
+        if isinstance(comparison_payload, dict)
+        else None
+    )
+    mapping_payload = (
+        comparison_payload.get("clinical_input_mapping")
+        if isinstance(comparison_payload, dict)
+        else None
+    )
     payload_is_valid = (
         isinstance(comparison_payload, dict)
         and isinstance(stored_comparison_sha256, str)
+        and isinstance(baseline_payload, dict)
+        and isinstance(mapping_payload, dict)
         and comparison_payload.get("scope") == CONTEXT_COMPARISON_SCOPE
         and comparison_payload.get("synthetic_only") is True
         and comparison_payload.get("patient_id") == str(patient_id)
         and comparison_payload.get("encounter_id") == replay.encounter_id
-        and (comparison_payload.get("baseline") or {}).get("replay_id") == replay.id
-        and (comparison_payload.get("baseline") or {}).get("snapshot_sha256")
-        == replay.snapshot_sha256
+        and baseline_payload.get("replay_id") == replay.id
+        and baseline_payload.get("snapshot_sha256") == replay.snapshot_sha256
         and comparison_payload.get("clinical_draft_generation_enabled") is False
-        and (
-            comparison_payload.get("clinical_input_mapping") or {}
-        ).get("status") == "not_approved"
+        and mapping_payload.get("status") == "not_approved"
         and hmac.compare_digest(
             hashlib.sha256(canonical_json(comparison_payload)).hexdigest(),
             stored_comparison_sha256,
