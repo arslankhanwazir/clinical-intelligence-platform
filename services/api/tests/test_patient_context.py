@@ -2342,17 +2342,18 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
         "decision_run_id": None,
         "reason_code": "patient_specific_decision_execution_not_enabled",
     }
-    unsigned_envelope = {
-        key: value for key, value in envelope.items() if key != "envelope_sha256"
-    }
-    assert hashlib.sha256(
-        json.dumps(
-            unsigned_envelope,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-    ).hexdigest() == envelope["envelope_sha256"]
+    unsigned_envelope = {key: value for key, value in envelope.items() if key != "envelope_sha256"}
+    assert (
+        hashlib.sha256(
+            json.dumps(
+                unsigned_envelope,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        == envelope["envelope_sha256"]
+    )
 
     assert (
         hashlib.sha256(
