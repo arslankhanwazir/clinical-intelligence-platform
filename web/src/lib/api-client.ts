@@ -860,6 +860,7 @@ export interface SyntheticContextReplayComparison {
   comparison_id: string;
   comparison_sha256: string;
   audit_event_hash: string;
+  audit_event_previous_hash: string;
   integrity_status: "verified";
   comparison_version: "northstar.synthetic-context-replay-comparison.v1";
   scope: "synthetic_nonclinical_context_change_comparison";
@@ -964,6 +965,7 @@ function assertSyntheticContextComparisonSafety(
     || !response.comparison_id
     || !/^[a-f0-9]{64}$/i.test(response.comparison_sha256)
     || !/^[a-f0-9]{64}$/i.test(response.audit_event_hash)
+    || !/^[a-f0-9]{64}$/i.test(response.audit_event_previous_hash)
   ) {
     throw new ApiClientError(
       "The saved context comparison failed integrity or crossed the non-clinical safety boundary",
