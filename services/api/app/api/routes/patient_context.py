@@ -1463,9 +1463,7 @@ def compare_synthetic_context_replay_to_current(
     }
 
 
-@router.get(
-    "/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{comparison_id}"
-)
+@router.get("/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{comparison_id}")
 def get_synthetic_context_replay_comparison(
     patient_id: UUID,
     replay_id: UUID,
@@ -1523,7 +1521,9 @@ def get_synthetic_context_replay_comparison(
             metadata={"stored_snapshot_sha256": replay.snapshot_sha256},
         )
         db.commit()
-        raise HTTPException(status_code=409, detail="Stored context replay failed integrity verification")
+        raise HTTPException(
+            status_code=409, detail="Stored context replay failed integrity verification"
+        )
 
     event = db.scalar(
         select(AuditEvent).where(
@@ -1549,9 +1549,7 @@ def get_synthetic_context_replay_comparison(
     comparison_payload = metadata.get("comparison_payload")
     stored_comparison_sha256 = metadata.get("comparison_sha256")
     baseline_payload = (
-        comparison_payload.get("baseline")
-        if isinstance(comparison_payload, dict)
-        else None
+        comparison_payload.get("baseline") if isinstance(comparison_payload, dict) else None
     )
     mapping_payload = (
         comparison_payload.get("clinical_input_mapping")
