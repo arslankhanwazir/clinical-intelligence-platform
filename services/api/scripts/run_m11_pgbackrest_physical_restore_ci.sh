@@ -27,6 +27,8 @@ done
 
 install -d -m 0750 /etc/pgbackrest /etc/northstar /var/lib/northstar/backup "${REPO_DIR}"
 install -d -m 0750 /var/lib/northstar/evidence
+chown root:postgres /etc/northstar
+chmod 0750 /etc/northstar
 chown -R postgres:postgres /etc/pgbackrest /var/lib/northstar/backup
 
 cat > /etc/pgbackrest/pgbackrest.conf <<EOF
