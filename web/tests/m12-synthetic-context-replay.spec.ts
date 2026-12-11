@@ -336,7 +336,7 @@ test.describe("M12 synthetic encounter context replay", () => {
           comparison_sha256: "1".repeat(64),
           audit_event_hash: "2".repeat(64),
           audit_event_previous_hash: "3".repeat(64),
-          integrity_status: "verified"
+          integrity_status: "recorded"
         };
         await route.fulfill({
           status: 201,
@@ -354,7 +354,7 @@ test.describe("M12 synthetic encounter context replay", () => {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify(savedComparisonPayload)
+          body: JSON.stringify({ ...savedComparisonPayload, integrity_status: "verified" })
         });
         return;
       }
@@ -389,7 +389,7 @@ test.describe("M12 synthetic encounter context replay", () => {
     await expect(comparison.getByText("Observation · synthetic-replay-fixture · external-observation-1")).toBeVisible();
     await expect(comparison.getByText("changed", { exact: true })).toBeVisible();
     await expect(comparison.getByText(/Mapping not approved/)).toBeVisible();
-    await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
+    await expect(comparison.getByText("Saved payload SHA-256 recorded")).toBeVisible();
     await expect(comparison.getByText(/Saved comparison ID:/)).toBeVisible();
     await comparison.getByRole("button", { name: "Verify saved comparison" }).click();
     await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
