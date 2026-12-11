@@ -2326,11 +2326,11 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     finally:
         db.close()
 
-    compared = client.get(
+    compared = client.post(
         f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/compare-current",
         headers=headers,
     )
-    assert compared.status_code == 200, compared.text
+    assert compared.status_code == 201, compared.text
     result = compared.json()
     assert result["scope"] == "synthetic_nonclinical_context_change_comparison"
     assert result["synthetic_only"] is True
@@ -2359,21 +2359,35 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     assert result["interpretation"] == "none_nonclinical_record_comparison_only"
     assert "resource_data" not in str(result)
 
+    reopened = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{result['comparison_id']}",
+        headers=headers,
+    )
+    assert reopened.status_code == 200, reopened.text
+    reopened_result = reopened.json()
+    assert reopened_result["integrity_status"] == "verified"
+    assert reopened_result["comparison_id"] == result["comparison_id"]
+    assert reopened_result["comparison_sha256"] == result["comparison_sha256"]
+    assert reopened_result["audit_event_hash"] == result["audit_event_hash"]
+    assert reopened_result["counts"] == result["counts"]
+    assert reopened_result["changes"] == result["changes"]
+    assert "resource_data" not in reopened.text
+
     db = admin_session()
     try:
-        event = db.scalar(
+        comparison_event = db.scalar(
             select(AuditEvent).where(
                 AuditEvent.tenant_id == tenant_id,
-                AuditEvent.action == "patient_context.decision_replay.compare_current",
+                AuditEvent.id == result["comparison_id"],
+                AuditEvent.action == "patient_context.decision_replay.comparison.created",
                 AuditEvent.resource_id == replay_id,
-                AuditEvent.outcome == "success",
             )
         )
-        assert event is not None
-        assert event.metadata_json["added_count"] == 1
-        assert event.metadata_json["changed_count"] == 1
-        assert event.metadata_json["missing_count"] == 1
-        assert "resource_data" not in event.metadata_json
+        assert comparison_event is not None
+        assert comparison_event.event_hash == result["audit_event_hash"]
+        assert comparison_event.metadata_json["comparison_sha256"] == result["comparison_sha256"]
+        assert comparison_event.metadata_json["comparison_payload"]["counts"]["added"] == 1
+        assert "resource_data" not in comparison_event.metadata_json
     finally:
         db.close()
 
@@ -2399,6 +2413,14 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
     )
     assert created.status_code == 201, created.text
 
+    replay_id = created.json()["replay_id"]
+    comparison = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/compare-current",
+        headers=headers,
+    )
+    assert comparison.status_code == 201, comparison.text
+    comparison_id = comparison.json()["comparison_id"]
+
     db = admin_session()
     try:
         grant = (
@@ -2415,7 +2437,6 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
     finally:
         db.close()
 
-    replay_id = created.json()["replay_id"]
     denied = client.get(
         f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}",
         headers=headers,
@@ -2426,8 +2447,13 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
         headers=headers,
     )
     assert denied_list.status_code == 404
-    denied_compare = client.get(
+    denied_compare = client.post(
         f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/compare-current",
         headers=headers,
     )
     assert denied_compare.status_code == 404
+    denied_saved_comparison = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{comparison_id}",
+        headers=headers,
+    )
+    assert denied_saved_comparison.status_code == 404
