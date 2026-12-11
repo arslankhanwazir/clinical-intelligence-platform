@@ -347,6 +347,35 @@ test.describe("M12 synthetic encounter context replay", () => {
       }
 
       if (
+        path === replayCollection + "/" + REPLAY_ID + "/comparisons"
+        && request.method() === "GET"
+      ) {
+        const items = savedComparisonPayload ? [{
+          comparison_id: COMPARISON_ID,
+          comparison_sha256: "1".repeat(64),
+          audit_event_hash: "2".repeat(64),
+          audit_event_previous_hash: "3".repeat(64),
+          compared_at: "2026-12-11T16:30:00Z",
+          counts: {
+            baseline_records: 3,
+            current_records: 3,
+            added: 0,
+            changed: 1,
+            missing: 0,
+            ambiguous: 0,
+            unchanged: 2
+          },
+          integrity_status: "verified"
+        }] : [];
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ synthetic_only: true, items })
+        });
+        return;
+      }
+
+      if (
         path === replayCollection + "/" + REPLAY_ID + "/comparisons/" + COMPARISON_ID
         && request.method() === "GET"
         && savedComparisonPayload
@@ -393,7 +422,16 @@ test.describe("M12 synthetic encounter context replay", () => {
     await expect(comparison.getByText(/Saved comparison ID:/)).toBeVisible();
     await explorer.getByRole("button", { name: "Verify saved comparison" }).click();
     await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
+
+    // Reopen the replay after the original comparison session and load its saved history.
+    await explorer.getByRole("button", { name: "Reopen" }).click();
+    const history = explorer.getByRole("region", { name: "Saved context comparison history" });
+    await expect(history.getByText("Saved comparison history")).toBeVisible();
+    await expect(history.getByText("verified", { exact: true })).toBeVisible();
+    await history.getByRole("button", { name: "Open saved comparison" }).click();
+    await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
+
     expect(createCount).toBe(1);
-    expect(reopenCount).toBe(1);
+    expect(reopenCount).toBe(2);
   });
 });
