@@ -1810,3 +1810,138 @@ def test_observation_for_unimported_patient_is_quarantined_and_flagged(client, t
     finally:
         db.close()
         app.dependency_overrides.pop(get_current_principal, None)
+
+
+def _import_and_grant_synthetic_patient(client, tenant_id, idempotency_key):
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    imported = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={
+            "X-Tenant-ID": tenant_id,
+            "Idempotency-Key": idempotency_key,
+        },
+        json=_envelope(),
+    )
+    assert imported.status_code == 200, imported.text
+
+    db = admin_session()
+    try:
+        patient = (
+            db.query(Patient)
+            .filter(
+                Patient.tenant_id == tenant_id,
+                Patient.source_system == "synthetic-fixture",
+                Patient.source_patient_id == "p-1",
+            )
+            .one()
+        )
+        patient_id = patient.id
+    finally:
+        db.close()
+
+    _grant(tenant_id, patient_id)
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    return patient_id
+
+
+def test_authorized_synthetic_patient_list_and_decision_context_snapshot(client, tenant_id):
+    """Multi-patient workflow foundation: context is selected server-side and fingerprinted."""
+    patient_id = _import_and_grant_synthetic_patient(
+        client, tenant_id, "decision-context-snapshot-001"
+    )
+    headers = {"X-Tenant-ID": tenant_id}
+
+    listed = client.get("/api/v1/patient-context/patients", headers=headers)
+    assert listed.status_code == 200, listed.text
+    payload = listed.json()
+    assert payload["synthetic_only"] is True
+    assert [item["patient_id"] for item in payload["items"]] == [patient_id]
+    assert payload["items"][0]["synthetic"] is True
+
+    response = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-context",
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    context = response.json()
+    assert context["patient_id"] == patient_id
+    assert context["synthetic"] is True
+    assert len(context["snapshot_sha256"]) == 64
+    assert context["resource_counts"] == {"Observation": 1}
+    assert context["quality_flag_count"] >= 0
+    assert context["clinical_input_mapping"]["status"] == "not_approved"
+    assert context["clinical_input_mapping"]["clinical_draft_generation_enabled"] is False
+    observation = context["timeline"][0]
+    assert observation["resource_type"] == "Observation"
+    assert observation["provenance"]["source_record_id_external"] == "obs-1"
+    assert observation["provenance"]["payload_sha256"]
+
+
+def test_synthetic_decision_context_requires_explicit_patient_grant(client, tenant_id):
+    """The context preview must not widen existing M5 patient-access grants."""
+    db = admin_session()
+    try:
+        db.add(
+            UserMembership(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                subject="test-user-001",
+                role="integration_service",
+                status="active",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _integration(tenant_id)
+    imported = client.post(
+        "/api/v1/patient-context/imports/json",
+        headers={"X-Tenant-ID": tenant_id, "Idempotency-Key": "decision-context-no-grant"},
+        json=_envelope(),
+    )
+    assert imported.status_code == 200, imported.text
+    db = admin_session()
+    try:
+        patient_id = (
+            db.query(Patient)
+            .filter(
+                Patient.tenant_id == tenant_id,
+                Patient.source_system == "synthetic-fixture",
+                Patient.source_patient_id == "p-1",
+            )
+            .one()
+            .id
+        )
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    listed = client.get(
+        "/api/v1/patient-context/patients",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["items"] == []
+    denied = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-context",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert denied.status_code == 404
