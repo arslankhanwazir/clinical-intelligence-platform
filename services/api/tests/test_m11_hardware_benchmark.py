@@ -101,7 +101,9 @@ def test_linux_cpu_counters_exclude_guest_time(monkeypatch, tmp_path) -> None:
         encoding="utf-8",
     )
     monkeypatch.setattr(benchmark.platform, "system", lambda: "Linux")
-    monkeypatch.setattr(benchmark, "Path", lambda value: stat_file if value == "/proc/stat" else tmp_path)
+    monkeypatch.setattr(
+        benchmark, "Path", lambda value: stat_file if value == "/proc/stat" else tmp_path
+    )
     counters = benchmark._read_cpu_counters()
     assert counters == (630.0, 450.0)
 
