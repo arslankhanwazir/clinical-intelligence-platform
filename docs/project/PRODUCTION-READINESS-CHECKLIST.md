@@ -1,4 +1,4 @@
-# Production readiness checklist (11 Dec 2026)
+# Production readiness checklist (12 Dec 2026)
 
 Status key: **DONE** = verified in the repository or CI. **OPEN** = engineering can still do it. **BLOCKED-OWNER** = needs the owner's machine, host or decision. **BLOCKED-EXTERNAL** = needs an outside person or authority. **NOT CLAIMED** = must not be stated as true.
 
@@ -30,6 +30,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.20 | Compare immutable replay with current source records and persist the comparison in the tenant audit ledger | DONE (synthetic-only) | PR #69–#70; added/changed/missing/ambiguous/unchanged classifications, source version and SHA-256 descriptors, comparison payload digest, audit-chain hashes and grant-checked readback. |
 | 1.21 | Discover and reopen saved comparison history after reopening a replay | DONE (synthetic-only) | PR #73; comparison-history API returns receipt/count metadata only, rechecks grant and replay hash, verifies saved payload digests; patient explorer reopens a selected saved comparison; API and Playwright/axe CI pass. |
 | 1.22 | Browser OIDC Authorization Code + PKCE S256 client with state/nonce validation, in-memory tokens and signed callback verification | DONE (client implementation and mocked-provider test). Live Keycloak OPEN. | `oidc-client-ts` 3.5.0; `web/src/lib/session-context.tsx`; `web/tests/oidc-pkce.spec.ts`. Real realm registration, production HTTPS/CORS, live API token validation and exact MFA/ACR values remain BLOCKED-OWNER. |
+| 1.23 | Owner-run M11 target-laptop benchmark using fixed synthetic, non-clinical prompt | FIRST RUN CAPTURED; REPEATS OPEN | Raw v2 report `artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json`: 20/20 successful requests, concurrency 2, p50 6.17 s, p95 7.01 s, 0.33 requests/s, CPU mean 92.1%, minimum available RAM 511 MB. Hardware inventory and interpretation in `docs/operations/09-m11-target-hardware-benchmark-runbook.md`. One run does not establish repeatability or production/multi-user capacity. |
 
 ## 2. Release gates (from the milestone plan)
 
@@ -40,7 +41,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | G2 Security foundation | OIDC and MFA live, least privilege, tenant isolation, audit, backups | Partly DONE in code. Live identity provider and backups on target host: BLOCKED-OWNER |
 | G3 Synthetic functional validation | Reproducible synthetic cases through the full path | DONE for synthetic data (CI) |
 | G4 Safety and security assessment | Clinician benchmark, hazard analysis, pen test, accessibility review | BLOCKED-EXTERNAL; model suite llama3.2:3b 8 of 9, POS-CTRL-001 failing (see 1.16) |
-| G5 Deployment validation | Target hardware benchmark, restore drill, incident response, SOPs | BLOCKED-OWNER (no physical restore drill; no hardware benchmark) |
+| G5 Deployment validation | Target hardware benchmark, restore drill, incident response, SOPs | BLOCKED-OWNER (one target-laptop benchmark run captured; repeat runs and physical restore drill remain open) |
 | G6 Pilot authorisation | Written clinical, institutional, legal and regulatory permission | BLOCKED-EXTERNAL |
 
 ## 3. Owner actions
@@ -51,7 +52,7 @@ This checklist does not authorise clinical use. Production with patients needs e
 | O2 | Confirm branch protection on `main` | Rule created; owner to confirm it is active |
 | O3 | Live digest check: one draft against local Ollama | OPEN |
 | O4 | Restore drill on a clean Linux host, with RTO and RPO recorded | OPEN |
-| O5 | Performance benchmark on target hardware | OPEN |
+| O5 | Performance benchmark on target hardware | IN PROGRESS (first owner run captured; repeat same-configuration runs and capacity assessment remain open) |
 | O6 | Re-run the adversarial suite on a larger local model | OPEN (needs better hardware) |
 | O7 | Accept the S5 limitation record | OPEN (owner decision); see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md) |
 
