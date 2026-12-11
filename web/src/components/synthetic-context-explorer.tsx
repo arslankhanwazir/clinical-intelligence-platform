@@ -407,6 +407,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
               {comparison ? (
                 <div
                   className="mt-3 rounded-lg border border-slate-300/60 bg-white/70 p-3"
+                  role="region"
                   aria-label="Synthetic context comparison"
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
