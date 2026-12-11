@@ -223,7 +223,11 @@ export function SessionAuthProvider({ children }: { children: ReactNode }) {
   const beginOidcSignIn = useCallback(async () => {
     setAuthError(null);
     try {
-      await getOidcManager().signinRedirect();
+      // oidc-client-ts validates a nonce when one is supplied but does not
+      // generate one automatically. Bind a fresh CSPRNG nonce to this
+      // state/PKCE transaction so the signed ID token is checked on callback.
+      const nonce = window.crypto.randomUUID();
+      await getOidcManager().signinRedirect({ nonce });
     } catch (error) {
       setAuthError(readableError(error, "Unable to start organization sign-in."));
     }
