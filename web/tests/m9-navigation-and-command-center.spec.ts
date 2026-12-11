@@ -2,39 +2,41 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe("M9 Command Center & Global Shell", () => {
-  test("renders Command Center with dynamic metrics and verified health status", async ({ page }) => {
+  test("renders Glass V2 Command Center with real service probes and synthetic fixture metrics", async ({ page }) => {
     await page.goto("/");
 
-    // Verify Title & Brand
+    // Preserve the existing SYNTELIO brand and global shell.
     await expect(page.getByRole("img", { name: "SYNTELIO", exact: true })).toBeVisible();
     await expect(page.getByText("Clinical Intelligence Platform", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Clinical Command Center" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Trace every fact. Understand every source." })).toBeVisible();
 
-    // Verify 4 top operational metric cards
-    await expect(page.getByText("Ready or missing information")).toBeVisible();
-    await expect(page.getByText("Awaiting review")).toBeVisible();
-    await expect(page.getByText("Data quality flags")).toBeVisible();
-    await expect(page.getByText("Evidence updates")).toBeVisible();
+    // Metrics are computed from the repository's labelled synthetic fixture records.
+    await expect(page.getByText("Patient cohort", { exact: true })).toBeVisible();
+    await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
+    await expect(page.getByText("Data quality flags", { exact: true })).toBeVisible();
+    await expect(page.getByText("Evidence sources", { exact: true })).toBeVisible();
+    await expect(page.getByText("Synthetic patient records", { exact: true })).toBeVisible();
 
-    // Verify Active Work Queue
-    await expect(page.getByText("Active Work Queue")).toBeVisible();
+    // Operational queue, chart and sample event log are clearly labelled.
+    await expect(page.getByRole("heading", { name: "Active work queue" })).toBeVisible();
     await expect(page.getByText("SYNTH-E-104")).toBeVisible();
     await expect(page.getByText("SYNTH-E-107")).toBeVisible();
     await expect(page.getByText("SYNTH-E-112")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Activity trend" })).toBeVisible();
+    await expect(page.getByText("Illustrative values only · not measured clinical activity")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+    await expect(page.getByText("Fixture timestamps · not a live event stream")).toBeVisible();
 
-    // Verify Platform & Service Health
-    await expect(page.getByText("Platform & Service Health")).toBeVisible();
-    await expect(page.getByText("API Service Liveness")).toBeVisible();
-    await expect(
-      page.locator(".sx-checks li", { hasText: /API service liveness/i }).getByText("Not configured", { exact: true })
-    ).toBeVisible();
-    await expect(page.getByText("Tamper-Evident Audit Ledger")).toBeVisible();
-    await expect(
-      page.locator(".sx-checks li", { hasText: /Tamper-evident audit ledger/i }).getByText("Not verified in demo", { exact: true })
-    ).toBeVisible();
+    // Service states come from actual health / AI gateway probes; audit is not falsely shown as verified.
+    await expect(page.getByRole("heading", { name: "Platform & service health" })).toBeVisible();
+    await expect(page.getByText("API service", { exact: true })).toBeVisible();
+    await expect(page.getByText("Database readiness", { exact: true })).toBeVisible();
+    await expect(page.getByText("AI gateway", { exact: true })).toBeVisible();
+    await expect(page.getByText("Audit integrity", { exact: true })).toBeVisible();
+    await expect(page.getByText("Not verified here", { exact: true })).toBeVisible();
 
-    // Verify Command Palette triggers on Ctrl+K
+    // Command palette remains reachable from the global shell.
     const searchInput = page.getByPlaceholder("Search patients, encounters, evidence...");
     await expect(searchInput).toBeVisible();
     await searchInput.fill("Mira");
@@ -56,19 +58,16 @@ test.describe("M9 Command Center & Global Shell", () => {
       { name: "Administration", url: "/administration", heading: "Administration" }
     ];
 
-    for (const r of routes) {
-      await page.goto(r.url);
-      await expect(page.getByRole("heading", { name: r.heading })).toBeVisible();
+    for (const route of routes) {
+      await page.goto(route.url);
+      await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
     }
   });
 
-  test("accessibility check on Command Center", async ({ page }) => {
+  test("accessibility check on Glass V2 Command Center", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Clinical Command Center" })
-    ).toBeVisible();
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .analyze();
+    await expect(page.getByRole("heading", { level: 1, name: "Clinical Command Center" })).toBeVisible();
+    const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });
 
