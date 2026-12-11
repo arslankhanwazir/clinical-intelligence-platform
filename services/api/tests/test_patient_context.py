@@ -1945,3 +1945,283 @@ def test_synthetic_decision_context_requires_explicit_patient_grant(client, tena
         headers={"X-Tenant-ID": tenant_id},
     )
     assert denied.status_code == 404
+
+
+def _seed_patient_encounter_context(tenant_id: str):
+    from app.patient_context.models import Encounter, Observation
+
+    db = admin_session()
+    try:
+        batch_id = str(uuid4())
+        db.add(
+            ImportBatch(
+                id=batch_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                actor_sub="synthetic-replay-import",
+                source_system="synthetic-replay",
+                import_format="json",
+                schema_version="1.0",
+                transform_version="m12-replay-test",
+                idempotency_key=f"replay-{uuid4()}",
+                payload_sha256="a" * 64,
+                status="completed",
+                accepted_count=3,
+                duplicate_count=0,
+                rejected_count=0,
+                correlation_id="synthetic-replay-seed",
+            )
+        )
+        db.flush()
+
+        def source(kind: str, external_id: str, character: str) -> SourceRecord:
+            row = SourceRecord(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                import_batch_id=batch_id,
+                source_system="synthetic-replay",
+                source_resource_type=kind,
+                source_record_id=external_id,
+                source_version_id="v1",
+                payload_sha256=character * 64,
+                transform_version="m12-replay-test",
+                original_payload={"resourceType": kind, "id": external_id},
+            )
+            db.add(row)
+            db.flush()
+            return row
+
+        patient_source = source("Patient", "replay-patient-1", "b")
+        patient_id = str(uuid4())
+        db.add(
+            Patient(
+                id=patient_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-replay",
+                source_patient_id="replay-patient-1",
+                source_record_id=patient_source.id,
+                synthetic=True,
+                resource_data={"resourceType": "Patient", "id": "replay-patient-1"},
+            )
+        )
+        db.flush()
+
+        encounter_source = source("Encounter", "replay-encounter-1", "c")
+        encounter_id = str(uuid4())
+        db.add(
+            Encounter(
+                id=encounter_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-replay",
+                source_record_id=encounter_source.id,
+                patient_id=patient_id,
+                status="finished",
+                period_start="2026-12-01T09:00:00+00:00",
+                period_end="2026-12-01T09:30:00+00:00",
+                resource_data={"resourceType": "Encounter", "id": "replay-encounter-1"},
+            )
+        )
+        db.flush()
+
+        observation_source = source("Observation", "replay-observation-1", "d")
+        observation_id = str(uuid4())
+        db.add(
+            Observation(
+                id=observation_id,
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-replay",
+                source_record_id=observation_source.id,
+                patient_id=patient_id,
+                encounter_id=encounter_id,
+                code_system="urn:northstar:synthetic-test",
+                code="sample-observation",
+                effective_at="2026-12-01T09:10:00+00:00",
+                value_data={"value": 42, "unit": "synthetic-unit"},
+                original_unit="synthetic-unit",
+                normalized_value=None,
+                normalized_unit=None,
+                resource_data={
+                    "resourceType": "Observation",
+                    "id": "replay-observation-1",
+                    "valueQuantity": {"value": 42, "unit": "synthetic-unit"},
+                },
+            )
+        )
+        db.add(
+            PatientAccessGrant(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                patient_id=patient_id,
+                site_id=None,
+                subject="test-user-001",
+                status="active",
+            )
+        )
+        db.commit()
+        return patient_id, encounter_id, observation_id
+    finally:
+        db.close()
+
+
+def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(client, tenant_id):
+    import hashlib
+    import json
+
+    from sqlalchemy import select, text
+
+    from app.patient_context.models import Observation, PatientContextReplay
+
+    patient_id, encounter_id, observation_id = _seed_patient_encounter_context(tenant_id)
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id}
+
+    created = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+        json={"encounter_id": encounter_id},
+    )
+    assert created.status_code == 201, created.text
+    result = created.json()
+    assert result["patient_id"] == patient_id
+    assert result["encounter_id"] == encounter_id
+    assert result["scope"] == "synthetic_nonclinical_encounter_context_replay"
+    assert result["integrity_status"] == "verified"
+    assert result["clinical_draft_generation_enabled"] is False
+    assert result["snapshot"]["clinical_input_mapping"]["status"] == "not_approved"
+    assert result["snapshot"]["interpretation"] == "none_context_capture_only"
+    assert result["snapshot"]["synthetic_only"] is True
+    assert len(result["snapshot_sha256"]) == 64
+    assert (
+        hashlib.sha256(
+            json.dumps(
+                result["snapshot"],
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        == result["snapshot_sha256"]
+    )
+    assert {item["resource_type"] for item in result["snapshot"]["timeline"]} == {
+        "Encounter",
+        "Observation",
+    }
+    observation = next(
+        item for item in result["snapshot"]["timeline"] if item["resource_type"] == "Observation"
+    )
+    assert observation["encounter_id"] == encounter_id
+    assert observation["relationship_scope"] == "encounter"
+    assert observation["provenance"]["source_record_id_external"] == "replay-observation-1"
+
+    listed = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+    )
+    assert listed.status_code == 200, listed.text
+    assert [item["replay_id"] for item in listed.json()["items"]] == [result["replay_id"]]
+
+    # Later source changes must not change the captured replay.
+    db = admin_session()
+    try:
+        source_observation = db.scalar(select(Observation).where(Observation.id == observation_id))
+        source_observation.resource_data = {
+            "resourceType": "Observation",
+            "id": "replay-observation-1",
+            "valueQuantity": {"value": 99, "unit": "changed-after-capture"},
+        }
+        db.commit()
+    finally:
+        db.close()
+
+    replayed = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{result['replay_id']}",
+        headers=headers,
+    )
+    assert replayed.status_code == 200, replayed.text
+    assert replayed.json()["snapshot"] == result["snapshot"]
+    assert replayed.json()["snapshot_sha256"] == result["snapshot_sha256"]
+
+    db = admin_session()
+    try:
+        stored = db.scalar(
+            select(PatientContextReplay).where(PatientContextReplay.id == result["replay_id"])
+        )
+        assert stored is not None
+        with pytest.raises(Exception, match="immutable|northstar_prevent"):
+            stored.snapshot_json = {"tampered": True}
+            db.commit()
+        db.rollback()
+        with pytest.raises(Exception, match="immutable|northstar_prevent"):
+            db.execute(
+                text("DELETE FROM patient_context_replays WHERE id = :replay_id"),
+                {"replay_id": result["replay_id"]},
+            )
+            db.commit()
+        db.rollback()
+        actions = {
+            row.action
+            for row in db.scalars(
+                select(AuditEvent).where(
+                    AuditEvent.tenant_id == tenant_id,
+                    AuditEvent.resource_id == result["replay_id"],
+                )
+            ).all()
+        }
+        assert "patient_context.decision_replay.created" in actions
+        assert "patient_context.decision_replay.read" in actions
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_synthetic_context_replay_requires_current_patient_grant_and_matching_encounter(
+    client, tenant_id
+):
+    patient_id, encounter_id, _ = _seed_patient_encounter_context(tenant_id)
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id}
+
+    missing_encounter = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+        json={"encounter_id": str(uuid4())},
+    )
+    assert missing_encounter.status_code == 404
+
+    created = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+        json={"encounter_id": encounter_id},
+    )
+    assert created.status_code == 201, created.text
+
+    db = admin_session()
+    try:
+        grant = (
+            db.query(PatientAccessGrant)
+            .filter(
+                PatientAccessGrant.tenant_id == tenant_id,
+                PatientAccessGrant.patient_id == patient_id,
+                PatientAccessGrant.subject == "test-user-001",
+            )
+            .one()
+        )
+        grant.status = "revoked"
+        db.commit()
+    finally:
+        db.close()
+
+    replay_id = created.json()["replay_id"]
+    denied = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}",
+        headers=headers,
+    )
+    assert denied.status_code == 404
+    denied_list = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+    )
+    assert denied_list.status_code == 404

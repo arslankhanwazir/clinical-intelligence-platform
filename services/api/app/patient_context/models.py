@@ -462,3 +462,48 @@ M5_TABLES = [
     DataQualityFlag.__table__,
     SourceFreshnessPolicy.__table__,
 ]
+
+
+class PatientContextReplay(Base):
+    """Immutable, tenant-scoped capture of a synthetic encounter context for later review."""
+
+    __tablename__ = "patient_context_replays"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_patient_context_replays_tenant_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "patient_id"],
+            ["patients.tenant_id", "patients.id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "encounter_id"],
+            ["encounters.tenant_id", "encounters.id"],
+            ondelete="RESTRICT",
+        ),
+        Index(
+            "ix_patient_context_replays_tenant_patient_created",
+            "tenant_id",
+            "patient_id",
+            "created_at",
+        ),
+        Index(
+            "ix_patient_context_replays_tenant_encounter",
+            "tenant_id",
+            "encounter_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    encounter_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    actor_sub: Mapped[str] = mapped_column(String(255), nullable=False)
+    request_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    scope: Mapped[str] = mapped_column(String(80), nullable=False)
+    snapshot_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    snapshot_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    resource_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

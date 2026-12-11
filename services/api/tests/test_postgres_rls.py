@@ -24,6 +24,7 @@ from app.patient_context.models import (
     Observation,
     Patient,
     PatientAccessGrant,
+    PatientContextReplay,
     SourceFreshnessPolicy,
     SourceRecord,
 )
@@ -1053,3 +1054,103 @@ def test_ai_draft_reviews_are_invisible_across_tenants_for_application_role(
     finally:
         own.close()
         other.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL patient-context replay RLS test"
+)
+def test_patient_context_replays_have_forced_row_level_security():
+    db = SessionLocal()
+    try:
+        enabled, forced = db.execute(
+            text(
+                "SELECT relrowsecurity, relforcerowsecurity "
+                "FROM pg_class WHERE relname = 'patient_context_replays'"
+            )
+        ).one()
+        assert enabled is True
+        assert forced is True
+    finally:
+        db.close()
+
+
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql", reason="PostgreSQL patient-context replay RLS test"
+)
+def test_patient_context_replays_are_tenant_isolated(tenant_id, other_tenant_id):
+    db = admin_session()
+    try:
+        first_patient_id = _seed_complete_m5_context(db, tenant_id, "replay-a")
+        second_patient_id = _seed_complete_m5_context(db, other_tenant_id, "replay-b")
+        first_encounter_id = db.scalar(
+            select(Encounter.id).where(
+                Encounter.tenant_id == tenant_id,
+                Encounter.patient_id == first_patient_id,
+            )
+        )
+        second_encounter_id = db.scalar(
+            select(Encounter.id).where(
+                Encounter.tenant_id == other_tenant_id,
+                Encounter.patient_id == second_patient_id,
+            )
+        )
+        for current_tenant, patient_id, encounter_id, suffix in (
+            (tenant_id, first_patient_id, first_encounter_id, "a"),
+            (other_tenant_id, second_patient_id, second_encounter_id, "b"),
+        ):
+            snapshot = {
+                "schema_version": "northstar.synthetic-patient-context-replay.v1",
+                "synthetic_only": True,
+                "patient_id": patient_id,
+                "encounter_id": encounter_id,
+                "timeline": [],
+            }
+            snapshot_sha256 = hashlib.sha256(
+                json.dumps(
+                    snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+                ).encode("utf-8")
+            ).hexdigest()
+            db.add(
+                PatientContextReplay(
+                    id=str(uuid4()),
+                    tenant_id=current_tenant,
+                    patient_id=patient_id,
+                    encounter_id=encounter_id,
+                    actor_sub=f"replay-{suffix}",
+                    request_id=f"replay-request-{suffix}",
+                    scope="synthetic_nonclinical_encounter_context_replay",
+                    snapshot_version="northstar.synthetic-patient-context-replay.v1",
+                    snapshot_sha256=snapshot_sha256,
+                    snapshot_json=snapshot,
+                    resource_count=0,
+                )
+            )
+        db.commit()
+    finally:
+        db.close()
+
+    scoped = tenant_scoped_session(tenant_id)
+    try:
+        visible = scoped.scalars(select(PatientContextReplay)).all()
+        assert len(visible) == 1
+        assert visible[0].tenant_id == tenant_id
+        assert visible[0].patient_id == first_patient_id
+        denied_insert = PatientContextReplay(
+            id=str(uuid4()),
+            tenant_id=other_tenant_id,
+            patient_id=second_patient_id,
+            encounter_id=second_encounter_id,
+            actor_sub="cross-tenant",
+            request_id="cross-tenant-replay",
+            scope="synthetic_nonclinical_encounter_context_replay",
+            snapshot_version="northstar.synthetic-patient-context-replay.v1",
+            snapshot_sha256="e" * 64,
+            snapshot_json={"synthetic_only": True},
+            resource_count=0,
+        )
+        scoped.add(denied_insert)
+        with pytest.raises(DBAPIError):
+            scoped.commit()
+        scoped.rollback()
+    finally:
+        scoped.close()

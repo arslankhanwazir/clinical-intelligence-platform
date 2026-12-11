@@ -1,8 +1,10 @@
+import hashlib
+import hmac
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from pydantic import ValidationError
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,7 @@ from app.db.dependencies import active_memberships, get_tenant_db_session
 from app.patient_context.models import (
     Patient,
     PatientAccessGrant,
+    PatientContextReplay,
     SourceFreshnessPolicy,
     SourceRecord,
 )
@@ -29,6 +32,7 @@ from app.patient_context.schemas import (
     ImportEnvelope,
 )
 from app.patient_context.service import (
+    canonical_json,
     csv_envelope,
     fhir_envelope,
     import_envelope,
@@ -775,3 +779,305 @@ def revoke_patient_access_grant(
     )
     db.commit()
     return {"grant_id": grant.id, "status": grant.status}
+
+
+REPLAY_SNAPSHOT_VERSION = "northstar.synthetic-patient-context-replay.v1"
+REPLAY_SCOPE = "synthetic_nonclinical_encounter_context_replay"
+MAX_REPLAY_SNAPSHOT_BYTES = 1_000_000
+
+
+class CreateSyntheticContextReplayRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    encounter_id: UUID
+
+
+def _replay_snapshot_sha256(snapshot: dict[str, Any]) -> str:
+    return hashlib.sha256(canonical_json(snapshot)).hexdigest()
+
+
+def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
+    calculated = _replay_snapshot_sha256(row.snapshot_json)
+    integrity_status = (
+        "verified" if hmac.compare_digest(calculated, row.snapshot_sha256) else "failed"
+    )
+    return {
+        "replay_id": row.id,
+        "patient_id": row.patient_id,
+        "encounter_id": row.encounter_id,
+        "created_at": row.created_at.isoformat(),
+        "snapshot_version": row.snapshot_version,
+        "snapshot_sha256": row.snapshot_sha256,
+        "resource_count": row.resource_count,
+        "scope": row.scope,
+        "integrity_status": integrity_status,
+        "clinical_draft_generation_enabled": False,
+    }
+
+
+def _replay_detail(row: PatientContextReplay) -> dict[str, Any]:
+    return {
+        **_replay_summary(row),
+        "snapshot": row.snapshot_json,
+    }
+
+
+def _require_replay_snapshot_access(
+    db: Session,
+    *,
+    tenant: TenantContext,
+    principal: Principal,
+    patient_id: str,
+) -> None:
+    from app.patient_context.service import read_patient_context
+
+    read_patient_context(
+        db,
+        tenant_id=tenant.tenant_id,
+        patient_id=patient_id,
+        subject=principal.subject,
+        site_id=tenant.site_id,
+    )
+
+
+@router.post("/patients/{patient_id}/decision-replays", status_code=201)
+def create_synthetic_context_replay(
+    patient_id: UUID,
+    body: CreateSyntheticContextReplayRequest,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """Freeze an encounter-scoped synthetic context; this is not an AI or clinical decision."""
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.decision_replay.create"
+    )
+    try:
+        context = read_synthetic_decision_context(
+            db,
+            tenant_id=tenant.tenant_id,
+            patient_id=str(patient_id),
+            subject=principal.subject,
+            site_id=tenant.site_id,
+            encounter_id=str(body.encounter_id),
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.decision_replay.create",
+        )
+        raise
+
+    snapshot: dict[str, Any] = {
+        "schema_version": REPLAY_SNAPSHOT_VERSION,
+        "scope": REPLAY_SCOPE,
+        "synthetic_only": True,
+        "patient_id": str(patient_id),
+        "encounter_id": str(body.encounter_id),
+        "patient": context["patient"],
+        "timeline": context["timeline"],
+        "resource_counts": context["resource_counts"],
+        "quality_flag_count": context["quality_flag_count"],
+        "clinical_input_mapping": {
+            "status": "not_approved",
+            "version": None,
+            "clinical_draft_generation_enabled": False,
+            "reason_code": "clinician_input_mapping_not_approved",
+        },
+        "clinical_draft_generation_enabled": False,
+        "interpretation": "none_context_capture_only",
+    }
+    encoded_snapshot = canonical_json(snapshot)
+    if len(encoded_snapshot) > MAX_REPLAY_SNAPSHOT_BYTES:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.decision_replay.rejected",
+            resource_type="PatientContextReplay",
+            resource_id=None,
+            outcome="rejected",
+            correlation_id=request.state.request_id,
+            metadata={"reason": "snapshot_size_limit", "max_bytes": MAX_REPLAY_SNAPSHOT_BYTES},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=413,
+            detail="The synthetic encounter context is too large to capture as one replay",
+        )
+
+    snapshot_sha256 = hashlib.sha256(encoded_snapshot).hexdigest()
+    row = PatientContextReplay(
+        id=str(uuid4()),
+        tenant_id=tenant.tenant_id,
+        patient_id=str(patient_id),
+        encounter_id=str(body.encounter_id),
+        actor_sub=principal.subject,
+        request_id=request.state.request_id,
+        scope=REPLAY_SCOPE,
+        snapshot_version=REPLAY_SNAPSHOT_VERSION,
+        snapshot_sha256=snapshot_sha256,
+        snapshot_json=snapshot,
+        resource_count=len(context["timeline"]),
+    )
+    try:
+        db.add(row)
+        db.flush()
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.decision_replay.created",
+            resource_type="PatientContextReplay",
+            resource_id=row.id,
+            outcome="success",
+            correlation_id=request.state.request_id,
+            metadata={
+                "synthetic_only": True,
+                "patient_id": str(patient_id),
+                "encounter_id": str(body.encounter_id),
+                "snapshot_sha256": snapshot_sha256,
+                "resource_count": row.resource_count,
+                "clinical_draft_generation_enabled": False,
+            },
+        )
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail="The replay and its audit record could not be committed together",
+        ) from exc
+    return _replay_detail(row)
+
+
+@router.get("/patients/{patient_id}/decision-replays")
+def list_synthetic_context_replays(
+    patient_id: UUID,
+    request: Request,
+    limit: int = Query(default=20, ge=1, le=100),
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """List immutable synthetic context captures visible under the current patient grant."""
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.decision_replay.list"
+    )
+    try:
+        _require_replay_snapshot_access(
+            db, tenant=tenant, principal=principal, patient_id=str(patient_id)
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.decision_replay.list",
+        )
+        raise
+
+    rows = db.scalars(
+        select(PatientContextReplay)
+        .where(
+            PatientContextReplay.tenant_id == tenant.tenant_id,
+            PatientContextReplay.patient_id == str(patient_id),
+        )
+        .order_by(PatientContextReplay.created_at.desc(), PatientContextReplay.id.desc())
+        .limit(limit)
+    ).all()
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.decision_replay.list",
+        resource_type="PatientContextReplayCollection",
+        resource_id=str(patient_id),
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={"returned_count": len(rows), "synthetic_only": True},
+    )
+    db.commit()
+    return {"items": [_replay_summary(row) for row in rows], "synthetic_only": True}
+
+
+@router.get("/patients/{patient_id}/decision-replays/{replay_id}")
+def get_synthetic_context_replay(
+    patient_id: UUID,
+    replay_id: UUID,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """Return the exact stored snapshot after rechecking current patient access and its digest."""
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.decision_replay.read"
+    )
+    try:
+        _require_replay_snapshot_access(
+            db, tenant=tenant, principal=principal, patient_id=str(patient_id)
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.decision_replay.read",
+        )
+        raise
+
+    row = db.scalar(
+        select(PatientContextReplay).where(
+            PatientContextReplay.id == str(replay_id),
+            PatientContextReplay.tenant_id == tenant.tenant_id,
+            PatientContextReplay.patient_id == str(patient_id),
+        )
+    )
+    if row is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action="patient_context.decision_replay.read",
+        )
+        raise HTTPException(status_code=404, detail="Context replay is unavailable")
+
+    calculated = _replay_snapshot_sha256(row.snapshot_json)
+    if not hmac.compare_digest(calculated, row.snapshot_sha256):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.decision_replay.integrity_failed",
+            resource_type="PatientContextReplay",
+            resource_id=row.id,
+            outcome="error",
+            correlation_id=request.state.request_id,
+            metadata={"stored_snapshot_sha256": row.snapshot_sha256},
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409, detail="Stored context replay failed integrity verification"
+        )
+
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.decision_replay.read",
+        resource_type="PatientContextReplay",
+        resource_id=row.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={"snapshot_sha256": row.snapshot_sha256, "integrity_status": "verified"},
+    )
+    db.commit()
+    return _replay_detail(row)
