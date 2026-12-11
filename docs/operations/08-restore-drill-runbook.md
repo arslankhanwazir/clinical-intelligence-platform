@@ -24,21 +24,35 @@ These are targets to test against, not results. The measured values are what the
 5. Restore the evidence files from the separate off-host copy. Verify each document hash against the recorded value. Record any mismatch.
 6. Note the end time. Calculate RTO (start to service usable) and RPO (time of the last restorable transaction against the failure time).
 
-## Automated CI integrity verification
+## Automated CI verification
 
-The M11 GitHub Actions workflow also runs the post-restore integrity verifier against an isolated PostgreSQL 16 test database as the restricted application role. It seeds two synthetic tenants with separate audit ledgers and a separately stored synthetic evidence PDF plus checksum manifest. The verifier must confirm database/schema/foreign-key integrity, restricted-role tenant isolation, both audit hash chains and the evidence file/database blob digests.
+The M11 workflow retains a PostgreSQL 16 verifier integration job. It seeds two synthetic tenants, separate audit chains and a synthetic evidence PDF with a checksum manifest, then runs the comprehensive restore verifier as a restricted, non-superuser application role. It verifies the restored schema, foreign keys, tenant isolation, audit chains and evidence digests.
 
-This is **automated verifier coverage, not a physical pgBackRest restore**. It does not produce the owner's target-host RTO/RPO or replace the physical restore runbook above. The owner/operations team must still run `restore_drill.sh` against a real isolated restore and record the target-host evidence.
-## Latest automated CI integrity verification (11 December 2026)
+## Automated physical pgBackRest restore CI (11 December 2026)
 
-PR #64 adds a repeatable PostgreSQL 16 verifier fixture with:
-- Two synthetic tenants, each with application-written audit history.
-- Both tenant audit hash chains checked independently.
-- Restricted application role with row-level security enabled.
-- A synthetic evidence PDF and checksum manifest stored and verified.
-- Zero cross-tenant rows visible to the restricted role.
+PR #77 adds a separate disposable Ubuntu 24.04 job that exercises the same `deploy/linux/backup/restore_drill.sh` used by the operations runbook:
 
-The M11 CI workflow passed these checks. This proves the verifier and its isolation/integrity checks under the test fixture. It **does not** prove that a physical pgBackRest backup was restored on the target host, that the restored service became usable within the proposed RTO, or that the target host met the proposed RPO. The incomplete sandbox drill recorded in [08a-restore-drill-evidence-2026-12-10.md](08a-restore-drill-evidence-2026-12-10.md) remains an incomplete physical-drill record; it is not upgraded to PASS by CI.
+1. Installs PostgreSQL 16 and pgBackRest on an ephemeral GitHub-hosted runner.
+2. Configures a local encrypted pgBackRest repository using a CI-only passphrase.
+3. Creates a synthetic PostgreSQL database, two tenant audit ledgers and a database-linked synthetic evidence PDF plus checksum manifest.
+4. Takes an encrypted full physical backup and archives WAL.
+5. Runs the real restore-drill script to restore into a fresh, separate PostgreSQL data directory on port 5433.
+6. Starts the restored cluster with an isolated PID file/socket and verifies the restored data through the restricted application role.
+7. Uploads the raw restore log and machine-readable CI summary as a GitHub Actions artifact.
+
+**Latest successful PR #77 run (11 December 2026):**
+
+- Physical backup completed successfully; backup data was 31.4 MB with 1,434 files.
+- Physical restore completed successfully in 0.582 seconds in the latest run.
+- The entire disposable CI drill completed in 19 seconds. This is a hosted-runner measurement only.
+- Post-restore verifier returned `status: passed` in 0.121 seconds.
+- All 47 foreign-key constraints were validated.
+- The connecting application role was neither a superuser nor permitted to bypass RLS.
+- Two tenants and both audit chains were verified; one event per tenant was valid.
+- Cross-tenant leaked rows: zero.
+- Evidence manifest and database blob digest checks passed; two evidence files were verified.
+
+This proves the scripted encrypted backup/physical restore and restored-data integrity path in the disposable CI environment. It **does not** measure performance on the customer's target host, establish the site's actual recovery point, or close the owner-run RTO/RPO drill. The proposed RPO (<15 minutes) and RTO (<1 hour) remain unaccepted test targets until the owner runs the procedure on the intended clean host and records the actual values.
 
 ## Evidence to keep
 | Field | Value |
