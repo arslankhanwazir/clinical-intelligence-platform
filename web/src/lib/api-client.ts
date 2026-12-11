@@ -861,7 +861,7 @@ export interface SyntheticContextReplayComparison {
   comparison_sha256: string;
   audit_event_hash: string;
   audit_event_previous_hash: string;
-  integrity_status: "verified";
+  integrity_status: "recorded" | "verified";
   comparison_version: "northstar.synthetic-context-replay-comparison.v1";
   scope: "synthetic_nonclinical_context_change_comparison";
   synthetic_only: true;
@@ -961,7 +961,7 @@ function assertSyntheticContextComparisonSafety(
     || response.scope !== "synthetic_nonclinical_context_change_comparison"
     || response.clinical_draft_generation_enabled !== false
     || response.clinical_input_mapping.status !== "not_approved"
-    || response.integrity_status !== "verified"
+    || !["recorded", "verified"].includes(response.integrity_status)
     || !response.comparison_id
     || !/^[a-f0-9]{64}$/i.test(response.comparison_sha256)
     || !/^[a-f0-9]{64}$/i.test(response.audit_event_hash)
