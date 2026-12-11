@@ -1,0 +1,50 @@
+"""Read-only decision lineage: record, clinician review and finalisation, with an explicit not_linked patient link."""
+
+from test_draft_review import _as, _clear, _insert_draft_run, _post_review
+
+
+def _lineage(client, tenant_id, run_id):
+    return client.get(f"/api/v1/ai/drafts/{run_id}/lineage", headers={"X-Tenant-ID": tenant_id})
+
+
+def test_lineage_before_review_shows_no_review_and_not_linked(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        response = _lineage(client, tenant_id, run_id)
+        assert response.status_code == 200
+        body = response.json()
+        assert body["run"]["id"] == run_id
+        assert body["review"] is None
+        assert body["finalisation"] is None
+        assert body["patient_link"]["status"] == "not_linked"
+    finally:
+        _clear()
+
+
+def test_lineage_after_review_shows_the_recorded_decision(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        review = _post_review(
+            client,
+            tenant_id,
+            run_id,
+            {"decision": "accepted", "rationale": "Reviewed synthetic draft."},
+        )
+        assert review.status_code in (200, 201)
+        body = _lineage(client, tenant_id, run_id).json()
+        assert body["review"]["decision"] == "accepted"
+        assert body["review"]["run_id"] == run_id
+        assert body["finalisation"] is None
+    finally:
+        _clear()
+
+
+def test_lineage_unknown_run_returns_404(client, tenant_id):
+    _as(tenant_id)
+    try:
+        response = _lineage(client, tenant_id, "00000000-0000-4000-8000-000000000000")
+        assert response.status_code == 404
+    finally:
+        _clear()
