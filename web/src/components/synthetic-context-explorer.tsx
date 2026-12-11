@@ -486,6 +486,78 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
               <p className="mt-2 text-[11px] text-emerald-900">
                 This view is loaded from the immutable stored snapshot, not reconstructed from the current patient record.
               </p>
+              <div
+                className="mt-3 rounded-lg border border-slate-300/60 bg-white/70 p-3"
+                role="region"
+                aria-label="Patient-specific decision replay envelope"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold text-ink">Patient-specific decision replay envelope</h4>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill tone={activeReplay.decision_replay_envelope.context_integrity_status === "verified" ? "success" : "danger"}>
+                      Context {activeReplay.decision_replay_envelope.context_integrity_status}
+                    </StatusPill>
+                    <StatusPill tone="warning">AI decision not linked</StatusPill>
+                  </div>
+                </div>
+                <div className="grid gap-2 text-[10px] text-muted sm:grid-cols-2">
+                  <div className="break-all">Patient: {activeReplay.decision_replay_envelope.patient_id}</div>
+                  <div className="break-all">Encounter: {activeReplay.decision_replay_envelope.encounter_id}</div>
+                  <div className="break-all">Replay: {activeReplay.decision_replay_envelope.replay_id}</div>
+                  <div>Captured: {new Date(activeReplay.decision_replay_envelope.captured_at).toLocaleString()}</div>
+                  <div>Source record references: {activeReplay.decision_replay_envelope.source_record_count}</div>
+                  <div>Data-quality flags: {activeReplay.decision_replay_envelope.data_quality_flag_count}</div>
+                </div>
+                <div className="mt-2 space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Context snapshot SHA-256</div>
+                  <code className="block break-all text-[10px] text-muted">{activeReplay.decision_replay_envelope.context_snapshot_sha256}</code>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Envelope SHA-256</div>
+                  <code className="block break-all text-[10px] text-muted">{activeReplay.decision_replay_envelope.envelope_sha256}</code>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-ink">
+                  No patient-specific AI decision is linked. The existing AI route remains the separate fixed regression case SYNTH-CASE-001; this patient replay is not passed into that route.
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                  Clinical input mapping is not approved. This envelope preserves source provenance and data-quality flags only; clinical draft generation remains disabled.
+                </p>
+                <details className="mt-3 rounded-md bg-surface-secondary p-2">
+                  <summary className="cursor-pointer text-[11px] font-semibold text-ink">
+                    Source record provenance manifest ({activeReplay.decision_replay_envelope.source_record_manifest.length})
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {activeReplay.decision_replay_envelope.source_record_manifest.map((source, index) => (
+                      <div key={source.source_record_id ?? source.resource_id ?? index} className="rounded border border-slate-300/50 bg-white/60 p-2">
+                        <div className="text-[11px] font-semibold text-ink">
+                          {(source.resource_type ?? "Resource") + " · " + (source.source_system ?? "Unknown source")}
+                        </div>
+                        <div className="break-all text-[10px] text-muted">
+                          {(source.source_record_id_external ?? source.source_record_id ?? source.resource_id ?? "Source ID unavailable")}
+                          {" · version " + (source.source_version_id ?? "not recorded")}
+                        </div>
+                        <div className="break-all text-[10px] text-muted">
+                          {"Payload SHA-256: " + (source.source_payload_sha256 ?? "not recorded")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+                <details className="mt-2 rounded-md bg-surface-secondary p-2">
+                  <summary className="cursor-pointer text-[11px] font-semibold text-ink">
+                    Data-quality flags ({activeReplay.decision_replay_envelope.data_quality_flags.length})
+                  </summary>
+                  {activeReplay.decision_replay_envelope.data_quality_flags.length === 0 ? (
+                    <p className="mt-2 text-[10px] text-muted">No data-quality flags were stored with this synthetic patient snapshot.</p>
+                  ) : (
+                    <ul className="mt-2 space-y-1">
+                      {activeReplay.decision_replay_envelope.data_quality_flags.map((flag, index) => (
+                        <li key={flag.code + ":" + flag.field_path + ":" + index} className="text-[10px] text-muted">
+                          {flag.code + " · " + flag.field_path + " · " + flag.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
