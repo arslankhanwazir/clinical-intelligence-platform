@@ -51,7 +51,7 @@ No rights to competitor code, confidential material, third-party guidelines or v
 | Clinical rule content | Generic engine implemented; no clinician-approved rule pack | “Rule-engine infrastructure is present; no clinical rules are approved.” |
 | Evidence | Registry and ingestion/citation infrastructure implemented with synthetic fixtures | “Evidence governance framework implemented; clinical source rights and clinical approval remain open.” |
 | Model benchmark | Current recorded `llama3.2:3b` synthetic adversarial result: 8/9; `POS-CTRL-001` fails; safety scenarios passed in that run | Publish the 8/9 result and failure. Do not call the model fully passing, clinically validated or accurate. |
-| Live identity | Role/authorization and step-up logic tested; live Keycloak/OIDC PKCE/MFA not complete | “Authorization foundation implemented; live enterprise identity provider remains an integration task.” |
+| Live identity | OIDC Authorization Code + PKCE S256 browser client and mocked-provider callback test implemented; API still verifies signature/issuer/audience/ACR. No real Keycloak realm or live MFA/ACR mapping is configured. | “OIDC PKCE client implemented and mocked in CI; live enterprise identity-provider deployment and MFA verification remain an integration task.” |
 | Interoperability | Read-only FHIR R4 adapter and tests; no verified production EHR connection | “FHIR R4 read adapter; live customer integration not proven.” |
 | Security | Automated code/dependency/API scans and PostgreSQL RLS tests pass in the tested CI scope | “Automated security checks run in CI; independent penetration test and certification are not complete.” |
 | Performance | PR #63 adds controlled concurrency, throughput, latency percentiles and CPU/memory sampling to the benchmark script | “Benchmark tooling exists; no current target-PC result is published.” |
@@ -113,7 +113,7 @@ The demonstration should contain synthetic fixtures only. No fabricated clinical
 | Qualified clinician's signed intended use and E8 input mapping | Determines whether any stored patient fields can become clinical inputs; engineering must not invent it |
 | Clinician-approved, rights-cleared guideline and rule content | Needed before real clinical evidence selection or rules are enabled |
 | Clinician-adjudicated evaluation and hazard review | Measures omissions, unsupported claims, contradictions, abstentions, dangerous misses and reviewer edits on defined cases |
-| Live OIDC/PKCE/MFA and institutional identity integration | Current role/step-up logic is not the same as a deployed enterprise IdP |
+| Live OIDC/PKCE/MFA and institutional identity integration | Browser PKCE client is implemented; a real Keycloak realm, audience/tenant/role mappers, MFA/ACR values, deployed HTTPS/CORS and live API end-to-end evidence remain outstanding |
 | Independent penetration test | Automated ZAP/semgrep/scanner jobs do not replace authenticated, deployment-aware external testing |
 | Real FHIR/HIS integration proof | Read-only adapter tests do not prove successful mapping, identity matching, data quality or operational integration at a customer |
 | Jurisdiction-specific legal/regulatory/privacy assessment | Requirements depend on intended use, market, deployment and data flows; no approval is claimed |
