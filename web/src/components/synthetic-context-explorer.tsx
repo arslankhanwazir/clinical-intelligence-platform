@@ -140,6 +140,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
       const replay = await createSyntheticContextReplay(auth, selectedPatientId, selectedEncounterId);
       setActiveReplay(replay);
       setComparison(null);
+      setSavedComparisons([]);
       setReplays((current) => [
         replay,
         ...current.filter((item) => item.replay_id !== replay.replay_id)
