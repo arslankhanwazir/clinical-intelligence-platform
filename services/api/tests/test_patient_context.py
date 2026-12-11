@@ -2184,7 +2184,8 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
 ):
     from sqlalchemy import select
 
-    from app.patient_context.models import ImportBatch, Observation, SourceRecord
+    from app.db.models import ImportBatch
+    from app.patient_context.models import Observation, SourceRecord
 
     patient_id, encounter_id, observation_id = _seed_patient_encounter_context(tenant_id)
     db = admin_session()
