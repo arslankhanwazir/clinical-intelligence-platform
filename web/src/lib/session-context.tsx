@@ -183,8 +183,12 @@ export function SessionAuthProvider({ children }: { children: ReactNode }) {
   const [pendingAccessToken, setPendingAccessToken] = useState<string | null>(null);
   const [pendingTenants, setPendingTenants] = useState<string[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
-  const oidcConfigured = useMemo(() => readOidcConfig() !== null, []);
+  const [oidcConfigured, setOidcConfigured] = useState(false);
   const manualTokenAllowed = process.env.NEXT_PUBLIC_ALLOW_MANUAL_TOKEN === "true";
+
+  useEffect(() => {
+    setOidcConfigured(readOidcConfig() !== null);
+  }, []);
 
   const signIn = useCallback((accessToken: string, tenantId: string) => {
     const token = accessToken.trim();
