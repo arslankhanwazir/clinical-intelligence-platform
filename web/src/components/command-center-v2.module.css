@@ -378,6 +378,8 @@
 }
 
 .metricCard {
+  perspective: 900px;
+  transform-style: preserve-3d;
   min-width: 0;
   overflow: hidden;
   border: 1px solid #e4e9f3;
