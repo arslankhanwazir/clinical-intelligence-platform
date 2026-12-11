@@ -2566,6 +2566,22 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     assert result["interpretation"] == "none_nonclinical_record_comparison_only"
     assert "resource_data" not in str(result)
 
+    history = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/comparisons",
+        headers=headers,
+    )
+    assert history.status_code == 200, history.text
+    history_result = history.json()
+    assert history_result["synthetic_only"] is True
+    assert len(history_result["items"]) == 1
+    history_item = history_result["items"][0]
+    assert history_item["comparison_id"] == result["comparison_id"]
+    assert history_item["comparison_sha256"] == result["comparison_sha256"]
+    assert history_item["integrity_status"] == "verified"
+    assert history_item["counts"] == result["counts"]
+    assert "changes" not in history_item
+    assert "resource_data" not in history.text
+
     reopened = client.get(
         f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{result['comparison_id']}",
         headers=headers,
@@ -2665,3 +2681,8 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
         headers=headers,
     )
     assert denied_saved_comparison.status_code == 404
+    denied_comparison_history = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/comparisons",
+        headers=headers,
+    )
+    assert denied_comparison_history.status_code == 404
