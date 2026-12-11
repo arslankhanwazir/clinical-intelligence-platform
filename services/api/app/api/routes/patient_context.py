@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.identity import Principal
 from app.core.security import get_current_principal
 from app.db.audit import append_audit_event
-from app.db.models import UserMembership
+from app.db.models import AuditEvent, UserMembership
 from app.db.dependencies import active_memberships, get_tenant_db_session
 from app.patient_context.models import (
     Patient,
@@ -1087,6 +1087,8 @@ def get_synthetic_context_replay(
 CONTEXT_COMPARISON_VERSION = "northstar.synthetic-context-replay-comparison.v1"
 CONTEXT_COMPARISON_SCOPE = "synthetic_nonclinical_context_change_comparison"
 MAX_CONTEXT_COMPARISON_RECORDS = 2000
+MAX_CONTEXT_COMPARISON_RESULT_BYTES = 1_000_000
+CONTEXT_COMPARISON_CREATED_ACTION = "patient_context.decision_replay.comparison.created"
 
 
 def _comparison_record_identity(item: dict[str, Any]) -> dict[str, str]:
@@ -1256,7 +1258,7 @@ def _compare_context_record_sets(
     return counts, changes
 
 
-@router.get("/patients/{patient_id}/decision-replays/{replay_id}/compare-current")
+@router.post("/patients/{patient_id}/decision-replays/{replay_id}/compare-current", status_code=201)
 def compare_synthetic_context_replay_to_current(
     patient_id: UUID,
     replay_id: UUID,
@@ -1385,29 +1387,7 @@ def compare_synthetic_context_replay_to_current(
         raise HTTPException(status_code=413, detail="Context comparison record limit exceeded")
 
     compared_at = datetime.now(timezone.utc).isoformat()
-    append_audit_event(
-        db,
-        tenant_id=tenant.tenant_id,
-        actor_sub=principal.subject,
-        action=action,
-        resource_type="PatientContextReplay",
-        resource_id=row.id,
-        outcome="success",
-        correlation_id=request.state.request_id,
-        metadata={
-            "baseline_snapshot_sha256": row.snapshot_sha256,
-            "current_context_sha256": current_context["snapshot_sha256"],
-            "added_count": counts["added"],
-            "changed_count": counts["changed"],
-            "missing_count": counts["missing"],
-            "ambiguous_count": counts["ambiguous"],
-            "unchanged_count": counts["unchanged"],
-            "synthetic_only": True,
-            "clinical_draft_generation_enabled": False,
-        },
-    )
-    db.commit()
-    return {
+    comparison_payload = {
         "comparison_version": CONTEXT_COMPARISON_VERSION,
         "scope": CONTEXT_COMPARISON_SCOPE,
         "synthetic_only": True,
@@ -1430,4 +1410,205 @@ def compare_synthetic_context_replay_to_current(
         },
         "clinical_draft_generation_enabled": False,
         "interpretation": "none_nonclinical_record_comparison_only",
+    }
+    encoded_comparison = canonical_json(comparison_payload)
+    if len(encoded_comparison) > MAX_CONTEXT_COMPARISON_RESULT_BYTES:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.rejected",
+            resource_type="PatientContextReplayComparison",
+            resource_id=row.id,
+            outcome="rejected",
+            correlation_id=request.state.request_id,
+            metadata={
+                "reason": "comparison_result_size_limit",
+                "max_bytes": MAX_CONTEXT_COMPARISON_RESULT_BYTES,
+                "baseline_snapshot_sha256": row.snapshot_sha256,
+                "current_context_sha256": current_context["snapshot_sha256"],
+            },
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=413,
+            detail="The synthetic context comparison is too large to preserve as one audit artifact",
+        )
+
+    comparison_sha256 = hashlib.sha256(encoded_comparison).hexdigest()
+    event = append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action=CONTEXT_COMPARISON_CREATED_ACTION,
+        resource_type="PatientContextReplayComparison",
+        resource_id=row.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={
+            "comparison_sha256": comparison_sha256,
+            "comparison_payload": comparison_payload,
+            "synthetic_only": True,
+            "clinical_draft_generation_enabled": False,
+        },
+    )
+    db.commit()
+    return {
+        **comparison_payload,
+        "comparison_id": event.id,
+        "comparison_sha256": comparison_sha256,
+        "audit_event_hash": event.event_hash,
+        "integrity_status": "verified",
+    }
+
+
+@router.get(
+    "/patients/{patient_id}/decision-replays/{replay_id}/comparisons/{comparison_id}"
+)
+def get_synthetic_context_replay_comparison(
+    patient_id: UUID,
+    replay_id: UUID,
+    comparison_id: UUID,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """Reopen a saved comparison artifact after rechecking current access and its digest."""
+    action = "patient_context.decision_replay.comparison.read"
+    _require_synthetic_purpose(principal, db, tenant, request, action)
+    try:
+        _require_replay_snapshot_access(
+            db, tenant=tenant, principal=principal, patient_id=str(patient_id)
+        )
+    except HTTPException:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise
+
+    replay = db.scalar(
+        select(PatientContextReplay).where(
+            PatientContextReplay.id == str(replay_id),
+            PatientContextReplay.tenant_id == tenant.tenant_id,
+            PatientContextReplay.patient_id == str(patient_id),
+        )
+    )
+    if replay is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise HTTPException(status_code=404, detail="Context replay is unavailable")
+
+    replay_hash = _replay_snapshot_sha256(replay.snapshot_json)
+    if not hmac.compare_digest(replay_hash, replay.snapshot_sha256):
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.replay_integrity_failed",
+            resource_type="PatientContextReplay",
+            resource_id=replay.id,
+            outcome="error",
+            correlation_id=request.state.request_id,
+            metadata={"stored_snapshot_sha256": replay.snapshot_sha256},
+        )
+        db.commit()
+        raise HTTPException(status_code=409, detail="Stored context replay failed integrity verification")
+
+    event = db.scalar(
+        select(AuditEvent).where(
+            AuditEvent.id == str(comparison_id),
+            AuditEvent.tenant_id == tenant.tenant_id,
+            AuditEvent.action == CONTEXT_COMPARISON_CREATED_ACTION,
+            AuditEvent.resource_type == "PatientContextReplayComparison",
+            AuditEvent.resource_id == replay.id,
+            AuditEvent.outcome == "success",
+        )
+    )
+    if event is None:
+        _audit_denial(
+            db,
+            tenant_id=tenant.tenant_id,
+            principal=principal,
+            request=request,
+            action=action,
+        )
+        raise HTTPException(status_code=404, detail="Saved context comparison is unavailable")
+
+    metadata = event.metadata_json if isinstance(event.metadata_json, dict) else {}
+    comparison_payload = metadata.get("comparison_payload")
+    stored_comparison_sha256 = metadata.get("comparison_sha256")
+    payload_is_valid = (
+        isinstance(comparison_payload, dict)
+        and isinstance(stored_comparison_sha256, str)
+        and comparison_payload.get("scope") == CONTEXT_COMPARISON_SCOPE
+        and comparison_payload.get("synthetic_only") is True
+        and comparison_payload.get("patient_id") == str(patient_id)
+        and comparison_payload.get("encounter_id") == replay.encounter_id
+        and (comparison_payload.get("baseline") or {}).get("replay_id") == replay.id
+        and (comparison_payload.get("baseline") or {}).get("snapshot_sha256")
+        == replay.snapshot_sha256
+        and comparison_payload.get("clinical_draft_generation_enabled") is False
+        and (
+            comparison_payload.get("clinical_input_mapping") or {}
+        ).get("status") == "not_approved"
+        and hmac.compare_digest(
+            hashlib.sha256(canonical_json(comparison_payload)).hexdigest(),
+            stored_comparison_sha256,
+        )
+    )
+    if not payload_is_valid:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action=f"{action}.integrity_failed",
+            resource_type="PatientContextReplayComparison",
+            resource_id=replay.id,
+            outcome="error",
+            correlation_id=request.state.request_id,
+            metadata={
+                "comparison_id": event.id,
+                "stored_comparison_sha256": (
+                    stored_comparison_sha256 if isinstance(stored_comparison_sha256, str) else None
+                ),
+            },
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="Saved context comparison failed integrity or synthetic-scope verification",
+        )
+
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action=action,
+        resource_type="PatientContextReplayComparison",
+        resource_id=replay.id,
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={
+            "comparison_id": event.id,
+            "comparison_sha256": stored_comparison_sha256,
+            "integrity_status": "verified",
+        },
+    )
+    db.commit()
+    return {
+        **comparison_payload,
+        "comparison_id": event.id,
+        "comparison_sha256": stored_comparison_sha256,
+        "audit_event_hash": event.event_hash,
+        "integrity_status": "verified",
     }
