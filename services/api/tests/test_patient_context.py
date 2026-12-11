@@ -2177,6 +2177,198 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
         db.close()
 
 
+
+
+def test_synthetic_context_replay_compare_current_reports_added_changed_missing_and_audit(
+    client, tenant_id
+):
+    from sqlalchemy import select
+
+    from app.patient_context.models import ImportBatch, Observation, SourceRecord
+
+    patient_id, encounter_id, observation_id = _seed_patient_encounter_context(tenant_id)
+    db = admin_session()
+    try:
+        original = db.scalar(select(Observation).where(Observation.id == observation_id))
+        original_source = db.get(SourceRecord, original.source_record_id)
+        batch_id = original_source.import_batch_id
+
+        missing_source = SourceRecord(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=batch_id,
+            source_system="synthetic-replay",
+            source_resource_type="Observation",
+            source_record_id="replay-observation-missing",
+            source_version_id="v1",
+            payload_sha256="e" * 64,
+            transform_version="m12-replay-test",
+            original_payload={
+                "resourceType": "Observation",
+                "id": "replay-observation-missing",
+            },
+        )
+        db.add(missing_source)
+        db.flush()
+        missing_observation = Observation(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            site_id=None,
+            source_system="synthetic-replay",
+            source_record_id=missing_source.id,
+            patient_id=patient_id,
+            encounter_id=encounter_id,
+            code_system="urn:northstar:synthetic-test",
+            code="missing-observation",
+            effective_at="2026-12-01T09:12:00+00:00",
+            value_data={"value": 10, "unit": "synthetic-unit"},
+            original_unit="synthetic-unit",
+            normalized_value=None,
+            normalized_unit=None,
+            resource_data={
+                "resourceType": "Observation",
+                "id": "replay-observation-missing",
+                "valueQuantity": {"value": 10, "unit": "synthetic-unit"},
+            },
+        )
+        db.add(missing_observation)
+        missing_observation_id = missing_observation.id
+        db.commit()
+    finally:
+        db.close()
+
+    app.dependency_overrides[get_current_principal] = lambda: _clinician(tenant_id)
+    headers = {"X-Tenant-ID": tenant_id}
+    created = client.post(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays",
+        headers=headers,
+        json={"encounter_id": encounter_id},
+    )
+    assert created.status_code == 201, created.text
+    replay_id = created.json()["replay_id"]
+
+    db = admin_session()
+    try:
+        original = db.scalar(select(Observation).where(Observation.id == observation_id))
+        original.resource_data = {
+            "resourceType": "Observation",
+            "id": "replay-observation-1",
+            "valueQuantity": {"value": 99, "unit": "changed-after-capture"},
+        }
+        original.value_data = {"value": 99, "unit": "changed-after-capture"}
+        original_source = db.get(SourceRecord, original.source_record_id)
+        original_source.source_version_id = "v2"
+        original_source.payload_sha256 = "f" * 64
+        original_source.original_payload = original.resource_data
+
+        missing = db.scalar(select(Observation).where(Observation.id == missing_observation_id))
+        db.delete(missing)
+
+        batch = db.scalar(
+            select(ImportBatch).where(
+                ImportBatch.tenant_id == tenant_id,
+                ImportBatch.id == original_source.import_batch_id,
+            )
+        )
+        added_external_id = "replay-observation-added"
+        added_source = SourceRecord(
+            id=str(uuid4()),
+            tenant_id=tenant_id,
+            import_batch_id=batch.id,
+            source_system="synthetic-replay",
+            source_resource_type="Observation",
+            source_record_id=added_external_id,
+            source_version_id="v1",
+            payload_sha256="9" * 64,
+            transform_version="m12-replay-test",
+            original_payload={
+                "resourceType": "Observation",
+                "id": added_external_id,
+                "valueQuantity": {"value": 15, "unit": "synthetic-unit"},
+            },
+        )
+        db.add(added_source)
+        db.flush()
+        db.add(
+            Observation(
+                id=str(uuid4()),
+                tenant_id=tenant_id,
+                site_id=None,
+                source_system="synthetic-replay",
+                source_record_id=added_source.id,
+                patient_id=patient_id,
+                encounter_id=encounter_id,
+                code_system="urn:northstar:synthetic-test",
+                code="added-observation",
+                effective_at="2026-12-01T09:14:00+00:00",
+                value_data={"value": 15, "unit": "synthetic-unit"},
+                original_unit="synthetic-unit",
+                normalized_value=None,
+                normalized_unit=None,
+                resource_data={
+                    "resourceType": "Observation",
+                    "id": added_external_id,
+                    "valueQuantity": {"value": 15, "unit": "synthetic-unit"},
+                },
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    compared = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/compare-current",
+        headers=headers,
+    )
+    assert compared.status_code == 200, compared.text
+    result = compared.json()
+    assert result["scope"] == "synthetic_nonclinical_context_change_comparison"
+    assert result["synthetic_only"] is True
+    assert result["baseline"]["replay_id"] == replay_id
+    assert result["current"]["snapshot_sha256"]
+    assert result["counts"] == {
+        "baseline_records": 4,
+        "current_records": 4,
+        "added": 1,
+        "changed": 1,
+        "missing": 1,
+        "ambiguous": 0,
+        "unchanged": 2,
+    }
+    assert {item["status"] for item in result["changes"]} == {
+        "added",
+        "changed",
+        "missing",
+    }
+    changed = next(item for item in result["changes"] if item["status"] == "changed")
+    assert changed["identity"]["source_record_id_external"] == "replay-observation-1"
+    assert changed["baseline"]["source_version_id"] == "v1"
+    assert changed["current"]["source_version_id"] == "v2"
+    assert result["clinical_input_mapping"]["status"] == "not_approved"
+    assert result["clinical_draft_generation_enabled"] is False
+    assert result["interpretation"] == "none_nonclinical_record_comparison_only"
+    assert "resource_data" not in str(result)
+
+    db = admin_session()
+    try:
+        event = db.scalar(
+            select(AuditEvent).where(
+                AuditEvent.tenant_id == tenant_id,
+                AuditEvent.action == "patient_context.decision_replay.compare_current",
+                AuditEvent.resource_id == replay_id,
+                AuditEvent.outcome == "success",
+            )
+        )
+        assert event is not None
+        assert event.metadata_json["added_count"] == 1
+        assert event.metadata_json["changed_count"] == 1
+        assert event.metadata_json["missing_count"] == 1
+        assert "resource_data" not in event.metadata_json
+    finally:
+        db.close()
+
+
+
 def test_synthetic_context_replay_requires_current_patient_grant_and_matching_encounter(
     client, tenant_id
 ):
@@ -2225,3 +2417,8 @@ def test_synthetic_context_replay_requires_current_patient_grant_and_matching_en
         headers=headers,
     )
     assert denied_list.status_code == 404
+    denied_compare = client.get(
+        f"/api/v1/patient-context/patients/{patient_id}/decision-replays/{replay_id}/compare-current",
+        headers=headers,
+    )
+    assert denied_compare.status_code == 404
