@@ -2,6 +2,12 @@
 
 This register is for independent product research, not copying. Research claims must be traceable and dated.
 
+## Current benchmark
+- [11 Dec 2026 — ChironAI and leading clinical-AI benchmark](2026-12-11-chiron-and-clinical-ai-benchmark.md): updated public-market comparison of ChironAI, Ambience, Abridge and OpenEvidence; NORTHSTAR's verified feature boundary and differentiation thesis.
+- [30 Nov 2026 — Clinical AI market landscape](2026-11-30-clinical-ai-market-landscape.md): earlier market and strategic overview.
+- [30 Nov 2026 — MindHYVE / ChironAI and Pakistan benchmark](2026-11-30-mindhyve-chiron-pakistan-benchmark.md): earlier ChironAI and Pakistan market desk research.
+- [Acquisition readiness and technical due diligence](../acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md): asset inventory, maturity boundary, risk/gap register and transfer checklist.
+
 ## References to study
 - ChironAI / MindHYVE: public product pages, demonstrations, feature descriptions, integrations, deployment, security/privacy disclosures and published evidence.
 - IHS Smart Clinic / SEHAT PLUS: public website, public demonstrations, clinic/patient/doctor workflows, integrations and publicly disclosed deployment details.
