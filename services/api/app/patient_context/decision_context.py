@@ -12,7 +12,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.patient_context.models import (
@@ -65,8 +65,8 @@ def list_accessible_synthetic_patients(
 ) -> list[dict[str, Any]]:
     """List only synthetic patients with a current explicit grant for this actor/site."""
     now = datetime.now(timezone.utc)
-    grant_scope = and_(
-        PatientAccessGrant.tenant_id == tenant_id,
+    grant_scope = select(PatientAccessGrant.id).where(
+        PatientAccessGrant.tenant_id == Patient.tenant_id,
         PatientAccessGrant.patient_id == Patient.id,
         PatientAccessGrant.subject == subject,
         PatientAccessGrant.status == "active",
@@ -86,13 +86,12 @@ def list_accessible_synthetic_patients(
     )
     rows = db.scalars(
         select(Patient)
-        .join(PatientAccessGrant, grant_scope)
         .where(
             Patient.tenant_id == tenant_id,
             Patient.synthetic.is_(True),
             Patient.site_id == site_id if site_id else Patient.site_id.is_(None),
+            grant_scope.exists(),
         )
-        .distinct()
         .order_by(Patient.updated_at.desc(), Patient.id)
         .limit(max(1, min(limit, 100)))
     ).all()
