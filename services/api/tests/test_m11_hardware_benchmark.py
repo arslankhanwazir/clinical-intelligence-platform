@@ -43,8 +43,10 @@ def test_measure_counts_completed_timeouts_and_errors() -> None:
     assert result["runs_completed"] == 2
     assert result["timeouts"] == 1
     assert result["errors"] == 1
-    assert result["cold_start_status"] == "success"
-    assert result["first_call_ms"] is not None
+    assert result["first_request_status"] == "success"
+    assert result["first_request_model_load_state"] == "unknown"
+    assert result["first_request_ms"] is not None
+    assert result["first_call_ms"] == result["first_request_ms"]
     assert result["concurrency"] == 1
     assert "p95_ms" in result
     assert "resource_utilization" in result
@@ -82,8 +84,24 @@ def test_measure_runs_concurrent_requests_and_reports_throughput() -> None:
     assert result["runs_completed"] == 4
     assert result["concurrency"] == 2
     assert result["requests_per_second"] > 0
+    assert result["successful_requests_per_second"] > 0
     assert max_active >= 2
     assert calls == 5  # one cold first-call request plus four measured requests
+
+
+
+def test_linux_cpu_counters_exclude_guest_time(monkeypatch, tmp_path) -> None:
+    from scripts import run_m11_hardware_benchmark as benchmark
+
+    stat_file = tmp_path / "stat"
+    stat_file.write_text(
+        "cpu 100 20 30 400 50 10 15 5 999 888\\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(benchmark, "platform", type("Platform", (), {"system": lambda: "Linux"})())
+    monkeypatch.setattr(benchmark, "Path", lambda value: stat_file if value == "/proc/stat" else tmp_path)
+    counters = benchmark._read_cpu_counters()
+    assert counters == (630.0, 450.0)
 
 
 @pytest.mark.parametrize("pct", [50, 90, 95, 99])

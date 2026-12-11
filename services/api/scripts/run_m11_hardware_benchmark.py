@@ -4,7 +4,7 @@ Writes one JSON report. Values that cannot be read on the host are recorded as
 "not_determined", never guessed. Uses only fixed, non-clinical synthetic prompts.
 
 Usage (from services/api):
-    python scripts/run_m11_hardware_benchmark.py --model llama3.2:3b --runs 20 --concurrency 4 --output ../../artifacts/m11-hardware-benchmark.json
+    python scripts/run_m11_hardware_benchmark.py --model llama3.2:3b --runs 20 --concurrency 2 --output ../../artifacts/m11-hardware-benchmark.json
 """
 
 from __future__ import annotations
@@ -133,12 +133,18 @@ def _read_cpu_counters() -> tuple[float, float] | None:
     stat_path = Path("/proc/stat")
     if stat_path.exists():
         try:
-            fields = stat_path.read_text(encoding="utf-8").splitlines()[0].split()
-            values = [int(value) for value in fields[1:]]
-            if len(values) < 5:
+            cpu_line = next(
+                line for line in stat_path.read_text(encoding="utf-8").splitlines()
+                if line.startswith("cpu ")
+            )
+            values = [int(value) for value in cpu_line.split()[1:]]
+            if len(values) < 8:
                 return None
-            return float(sum(values)), float(values[3] + values[4])
-        except (OSError, ValueError, IndexError):
+            # guest and guest_nice are already included in user/nice; exclude them.
+            total_ticks = sum(values[:8])
+            idle_ticks = values[3] + values[4]
+            return float(total_ticks), float(idle_ticks)
+        except (OSError, ValueError, IndexError, StopIteration):
             return None
     return None
 
@@ -180,7 +186,12 @@ class ResourceSampler:
             {
                 "cpu_percent": cpu_percent,
                 "available_memory_mb": (
-                    float(available) if isinstance(available, int | float) else None
+                    float(available) if isinstance(available, (int, float)) else None
+                ),
+                "memory_load_percent": (
+                    float(memory["memory_load_percent"])
+                    if isinstance(memory.get("memory_load_percent"), (int, float))
+                    else None
                 ),
             }
         )
@@ -201,6 +212,11 @@ class ResourceSampler:
             for item in self.samples
             if item["available_memory_mb"] is not None
         ]
+        memory_load_values = [
+            item["memory_load_percent"]
+            for item in self.samples
+            if item["memory_load_percent"] is not None
+        ]
         return {
             "sample_count": len(self.samples),
             "sampling_interval_ms": round(self.interval_seconds * 1000),
@@ -213,6 +229,11 @@ class ResourceSampler:
                 round(max(cpu_values), 1)
                 if cpu_values
                 else not_determined("CPU counters unavailable on this host")
+            ),
+            "memory_load_percent_max": (
+                round(max(memory_load_values), 1)
+                if memory_load_values
+                else not_determined("memory load could not be sampled")
             ),
             "available_memory_mb_min": (
                 round(min(memory_values), 1)
@@ -304,8 +325,9 @@ def measure(
     sampler = ResourceSampler(sample_interval_seconds)
     sampler.start()
 
-    # Preserve a separate cold first-call measurement before the concurrent warm workload.
-    cold_start = _generate_once(client, model)
+    # The first request may load a model or reuse an already-resident model. Do not label
+    # it a cold start because the runtime's prior model residency is not controlled here.
+    first_request = _generate_once(client, model)
     workload_start = time.perf_counter()
     with ThreadPoolExecutor(max_workers=actual_concurrency) as executor:
         results = list(executor.map(lambda _index: _generate_once(client, model), range(runs)))
@@ -323,10 +345,14 @@ def measure(
         "timeouts": timeouts,
         "errors": errors,
         "concurrency": actual_concurrency,
-        "cold_start_status": cold_start["outcome"],
-        "cold_start_ms": cold_start["elapsed_ms"],
-        "first_call_ms": cold_start["elapsed_ms"],
+        "first_request_status": first_request["outcome"],
+        "first_request_ms": first_request["elapsed_ms"],
+        "first_request_model_load_state": "unknown",
+        "first_call_ms": first_request["elapsed_ms"],
         "workload_elapsed_seconds": round(workload_elapsed, 3),
+        "successful_requests_per_second": (
+            round(len(durations) / workload_elapsed, 2) if workload_elapsed > 0 else None
+        ),
         "requests_per_second": (
             round(len(durations) / workload_elapsed, 2) if workload_elapsed > 0 else None
         ),
