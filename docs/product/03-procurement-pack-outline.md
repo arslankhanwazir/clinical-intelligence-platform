@@ -10,7 +10,7 @@
 5. Data retention, deletion and export.
 6. Incident response and breach notification (see document 06).
 7. Backup and restore: evidence to be produced by a physical drill (not yet done).
-8. Implementation scope, support hours and cost (to be priced from real hosting, support and integration costs).
+8. Implementation scope, support hours and service assumptions.
 9. What is not claimed: no certification, no clinical validation, no regulator approval.
 
 **Approval:** [TO FILL: product owner, date] (not yet approved)

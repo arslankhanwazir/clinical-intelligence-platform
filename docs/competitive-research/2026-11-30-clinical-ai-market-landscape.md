@@ -56,11 +56,11 @@ The CI versions selected for this branch are pinned in the workflow or package r
 
 - Annual clinic/site subscription for the clinical intelligence workspace and governance functions.
 - One-time onboarding and approved HIS/FHIR integration fee.
-- Private/on-premises deployment and support tier priced from actual installation and support cost.
+- Private/on-premises deployment and support scope validated against actual installation requirements.
 - Annual evidence/source governance and benchmark-report service where customers require it.
 - Paid controlled evaluation with a clinic/health system before any production deployment.
 
-Do not publish price, time-saved, accuracy, safety or outcome claims until unit economics and the relevant measures have been established. No market-size or revenue projection is asserted in this research note.
+Do not publish financial, time-saving, accuracy, safety or outcome claims until the corresponding evidence and internal approvals exist. No market-size or revenue projection is asserted in this research note.
 
 ## Sources
 
@@ -113,7 +113,7 @@ Pakistan-first localization (including Urdu/Pashto workflow language), a clinic'
 
 A defensible route to visibility is to publish (after clinical and legal review) the synthetic benchmark schema, threat model summary, evaluation method, limitations, software bill of materials and independently reviewed results. Invite local clinical informatics groups and health systems to critique the method before making clinical claims.
 
-Commercial packages can then be tested as a clinic/site subscription plus paid onboarding and approved integration; a customer-controlled deployment/support tier; and recurring source-governance/evaluation reporting for institutions. Pricing must follow actual hosting, support, integration and maintenance costs. No accuracy, outcome, time-saving, market-share or revenue claim should be published until independently measured and approved.
+Deployment options and support requirements should be validated with clinics and health systems only after engineering and clinical evidence exists. Do not make accuracy, outcome, time-saving, market-share or revenue claims without the corresponding measurements and approvals.
 
 
 ## Modern clinical evaluation and AI-security tooling
@@ -140,17 +140,10 @@ This addition matters because NORTHSTAR is entering a market where some products
 
 ### Pak Health — direct Pakistan clinic-software competition
 
-Pak Health publicly markets a Pakistan-focused clinic portal spanning patient records, appointments/queues, prescriptions, visit history and billing, with an AI co-pilot inside the consultation screen. Its site says the co-pilot considers complaint, vitals, allergies, chronic conditions, visit history, draft medicines and notes; it advertises differential suggestions, drug/allergy checks, age/weight/renal/hepatic dosing flags, investigation suggestions and red-flag alerts. It also states that the doctor can pause, regenerate or ignore suggestions, with nothing prescribed or saved automatically. The site advertises public monthly per-clinic prices of PKR 4,999, 9,999 and 29,999, plus a custom enterprise plan. Treat all of these as Pak Health's own public descriptions and offers, not independently tested performance, security or realized sales.
+Pak Health publicly markets a Pakistan-focused clinic portal spanning patient records, appointments/queues, prescriptions, visit history and billing, with an AI co-pilot inside the consultation screen. Its site says the co-pilot considers complaint, vitals, allergies, chronic conditions, visit history, draft medicines and notes; it advertises differential suggestions, drug/allergy checks, age/weight/renal/hepatic dosing flags, investigation suggestions and red-flag alerts. It also states that the doctor can pause, regenerate or ignore suggestions, with nothing prescribed or saved automatically. Treat these as Pak Health's own public product descriptions, not independently tested performance, security or realized sales.
 
-**Implication:** the local market already has a low-price clinic-operations product with an AI co-pilot. NORTHSTAR should not try to win by reproducing appointments, queues, billing or prescription printing. Its offer must be a higher-trust clinical intelligence layer that integrates with the clinic's system of record, with deeper source/rule governance and reproducible review evidence. Institutional deployment and integration economics differ from the local per-clinic SaaS price anchor; willingness to pay must be tested, not assumed.
+**Implication:** the local market already has a clinic-operations product with an AI co-pilot. NORTHSTAR should not try to win by reproducing appointments, queues, billing or prescription printing. Its offer must be a higher-trust clinical intelligence layer that integrates with the clinic's system of record, with deeper source/rule governance and reproducible review evidence. Institutional deployment and integration requirements differ; commercial assumptions must be validated with actual buyers.
 
-### ChironAI / MindHYVE — closest public CDSS reference
-
-ChironAI publicly describes a broader clinical decision-support product with Bayesian differential reasoning, guideline/literature synthesis, risk-stratification frameworks, chart-field source grounding, multilingual output, medication interaction reasoning, mandatory clinician review banners, immutable document hashes and HMAC/hash-linked audit trails. Its website also claims row-level tenant isolation and a five-model architecture using named model slots. These are vendor claims; the internal implementation, effectiveness and deployment quality cannot be independently inferred from its marketing pages.
-
-Its public site describes a December 2025 memorandum with KPSIAJ/Fatimiyah Hospital Karachi for **non-clinical readiness evaluation**, including workflow review, de-identified case simulation, Pakistan-context localization and readiness-criteria definition. That is not evidence of a clinically approved live deployment.
-
-**Implication:** audit trails, source citations, clinician review, tenant RLS and multi-model orchestration are not defensible as unique features on their own. NORTHSTAR must earn differentiation through a narrower, independently reviewable workflow: clinician-approved local source/rule versions, explicit applicability and abstention, exact input/evidence/model/verifier lineage, and published evaluation methodology with failure analysis.
 
 ### IHS / SEHAT PLUS — ecosystem and distribution reference
 
@@ -173,12 +166,11 @@ The credible NORTHSTAR position is not “an AI doctor,” “the most agents,�
 
 The proof package should connect every displayed draft to: (1) a minimized, hashed input snapshot; (2) the exact approved rule-pack version and result or abstention reason; (3) exact source/document/version/page/section/chunk and rights/review state; (4) prompt/schema/model/verifier versions; and (5) a clinician review event. These components are not individually unique; the moat is their complete, reproducible, locally governed implementation and independently reviewed performance.
 
-Potential revenue packaging should be tested with real clinics and health systems after engineering and clinical evidence exists: institutional/site subscription, paid onboarding and FHIR integration, customer-controlled deployment/support, and recurring source/rule governance plus evaluation reporting. Do not price NORTHSTAR as a commodity clinic-management portal without understanding service, support, security and deployment costs. Do not advertise accuracy, time savings, safety outcomes or superiority without independent measurement.
+Deployment and integration models should be validated with real clinics and health systems only after engineering and clinical evidence exists. Do not advertise accuracy, time savings, safety outcomes or superiority without independent measurement.
 
 ### Additional source register
 
-- Pak Health product, AI co-pilot, security descriptions and published price offers: https://pakhealth.pk/
-- ChironAI CDS product capabilities, architecture and claimed Pakistan readiness evaluation: https://chirongrid.ai/cds/
+- Pak Health product, AI co-pilot and security descriptions: https://pakhealth.pk/
 - IHS / SEHAT PLUS public roadmap and ecosystem claims (LinkedIn company post): https://pk.linkedin.com/company/ihs-sehatplus
 - IHS public blueprint post: https://www.linkedin.com/posts/smart-e-health_ihs-sehatplus-smartclinic-activity-7471152262136950784-AstS
 - Microsoft Dragon Copilot: https://learn.microsoft.com/en-us/industry/healthcare/dragon-copilot/about/

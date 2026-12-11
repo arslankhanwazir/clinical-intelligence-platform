@@ -3,14 +3,13 @@
 This register is for independent product research, not copying. Research claims must be traceable and dated.
 
 ## References to study
-- ChironAI / MindHYVE: public product pages, demonstrations, feature descriptions, integrations, deployment, security/privacy disclosures and published evidence.
 - IHS Smart Clinic / SEHAT PLUS: public website, public demonstrations, clinic/patient/doctor workflows, integrations and publicly disclosed deployment details.
 - Pakistan digital-health ecosystem: official federal/provincial strategy, public procurement documents, interoperability requirements, and regulator publications.
 
 ## Completed research
 
-- **11 December 2026:** 2026-12-11-product-benchmark.md — feature-level public comparison of ChironAI, Ambience, Abridge, Suki, Nabla and NORTHSTAR; vendor claims separated from independent literature; acquisition positioning and known gaps documented.
-- **11 December 2026:** [Acquisition readiness and technical due diligence](../acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md) — engineering asset inventory, maturity boundaries, priority P0/P1 gaps, buyer demo plan, price discipline and transfer checklist.
+- **11 December 2026:** 2026-12-11-product-benchmark.md — feature-level public comparison of Ambience, Abridge, Suki, Nabla and NORTHSTAR; vendor claims separated from independent literature; acquisition positioning and known gaps documented.
+- **11 December 2026:** [Acquisition readiness and technical due diligence](../acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md) — engineering asset inventory, maturity boundaries, priority P0/P1 gaps, buyer demo plan, commercial-claims discipline and transfer checklist.
 
 ## Evidence rules
 For every observation record: source URL, access date, exact public claim, claim owner (vendor/independent/official), evidence type (marketing page, demo, documentation, procurement, independent study), confidence, and unanswered question.
@@ -18,7 +17,7 @@ For every observation record: source URL, access date, exact public claim, claim
 Separate vendor claims from independently verified performance. A demo is not proof of production adoption, clinical accuracy, uptime, security assurance or regulatory approval. A product feature list is not proof the feature works as described.
 
 ## Comparison dimensions
-Workflow coverage; clinician control; provenance/citation; deterministic decision logic; missing/conflicting data; FHIR/HL7 interoperability; deployment choices; tenant isolation; authentication/authorization; auditability; privacy/security disclosures; clinical validation; usability/accessibility; localization/RTL; implementation effort; published pricing and procurement model.
+Workflow coverage; clinician control; provenance/citation; deterministic decision logic; missing/conflicting data; FHIR/HL7 interoperability; deployment choices; tenant isolation; authentication/authorization; auditability; privacy/security disclosures; clinical validation; usability/accessibility; localization/RTL; implementation effort; procurement model.
 
 ## Our response
 Build an independently specified, focused workflow. Compete on measurable evidence traceability, safe abstention, human review, verifiable security, interoperability and customer-controlled deployment. Do not make superiority claims without a fair, reproducible comparison using equivalent test conditions.

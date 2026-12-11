@@ -1,9 +1,8 @@
 # NORTHSTAR acquisition readiness and technical due-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified baseline:** `main` — `d73ae2142d4354d82d82a24ad9ace317c3f4a070` (12 Dec 2026; PR #77 merged)  
+**Verified baseline:** `main` — `0759d89bf83f75b6a39d44dc4d7518ef49d906c2` (12 Dec 2026; PR #81 merged)  
 **Asset type:** Preclinical, synthetic-data clinical-intelligence engineering demonstrator and software/IP foundation.  
-**Commercial target discussed by the owner:** USD 39,000 asking-price target. This is **not** an independent valuation or a price supported by completed transactions, customer revenue or a buyer offer.
 
 ## 1. What is being offered
 
@@ -68,7 +67,7 @@ The current fixed-case synthetic AI workflow must remain separate. Do not remove
 
 The detailed benchmark is in [2026-12-11-product-benchmark.md](../competitive-research/2026-12-11-product-benchmark.md). The synthetic M12 comparison, immutable artifact and history work is in PRs #69, #70 and #73; multi-patient isolation is in PR #72.
 
-ChironAI, Ambience and Abridge publicly describe broader clinician-facing workflow and EHR integration than NORTHSTAR currently delivers. OpenEvidence has a more mature evidence-Q&A position and published evaluation literature. NORTHSTAR should therefore be sold on the potential value of its **governance, provenance, deterministic control and replay foundations**, not on feature parity or clinical outcomes.
+Ambience and Abridge publicly describe broader clinician-facing workflow and EHR integration than NORTHSTAR currently delivers. OpenEvidence has a more mature evidence-Q&A position and published evaluation literature. NORTHSTAR should therefore be sold on the potential value of its **governance, provenance, deterministic control and replay foundations**, not on feature parity or clinical outcomes.
 
 Likely strategic buyer profiles:
 - An existing HIS/EHR or digital-health software vendor that wants an auditable clinical-intelligence module.
@@ -121,21 +120,7 @@ The demonstration should contain synthetic fixtures only. No fabricated clinical
 
 A buyer may choose to fund P1 clinical, legal, regulatory and deployment work after acquiring the engineering asset. That does not permit NORTHSTAR to advertise those gates as already satisfied.
 
-## 6. USD 39,000 asking-price discipline
-
-USD 39,000 is an **owner-selected asking target**, not an independent valuation. The current record does not contain a comparable completed acquisition, recurring revenue, paying customer, clinical deployment, signed pilot, independent clinical validation or a buyer offer from which to substantiate that figure.
-
-A defensible sale process should therefore present:
-- The code/IP and engineering assets actually included.
-- The current verified commit and reproducible CI evidence.
-- The buyer's expected engineering work and external costs after transfer.
-- All limitations and excluded approvals.
-- The rights/ownership documents needed to establish clean title.
-- A buyer-specific rationale for why acquiring this foundation saves time or reduces implementation risk compared with building it.
-
-Do not represent the asking target as market value, pre-money valuation, guaranteed sale price or evidence of a $39k buyer demand. The price should be tested through qualified buyer conversations and independent valuation support where appropriate.
-
-## 7. Release and transfer checklist
+## 6. Release and transfer checklist
 
 - [ ] Confirm final IP title, assignments and contributor rights with counsel.
 - [ ] Complete dependency/model/source licence inventory and preserve the SBOM.
@@ -151,7 +136,7 @@ Do not represent the asking target as market value, pre-money valuation, guarant
 - [ ] Prepare asset purchase agreement, IP assignment, warranties/disclaimers and data-handling terms with counsel.
 - [ ] Ensure the buyer understands that clinical, regulatory, security and customer deployment gates remain open.
 
-## 8. Alignment to the approved M0–M13 milestone plan
+## 7. Alignment to the approved M0–M13 milestone plan
 
 The acquisition objective does not override the three approved project specifications. Milestones M12 and M13 are governance gates, not engineering-only checkboxes.
 
@@ -164,8 +149,8 @@ The acquisition objective does not override the three approved project specifica
 
 **Release invariant:** until the required written approvals exist, the product stays synthetic-only. The buyer may acquire and continue the software foundation, but the sale must disclose that clinical validation, regulatory review, external security testing and site deployment remain unfinished.
 
-## 9. Decision
+## 8. Decision
 
 As of this verified baseline, NORTHSTAR is a **substantial preclinical engineering demonstrator**, not a finished clinical product. PRs #61–#77 materially improve the synthetic multi-patient/encounter workflow, immutable replay, saved comparison history, regression coverage, the OIDC browser client, concurrent benchmark tooling and encrypted physical-restore CI verification. The first owner-run target-laptop benchmark is now preserved; repeat runs and clean target-host restore/RTO/RPO evidence remain open. The next value increase is proof and transferability: establish clean title, enforce repository controls, complete operational evidence and make the codebase exceptionally easy for a buyer to diligence and run.
 
-Do not build patient-specific clinical reasoning until the qualified E8 mapping exists. Do not spend the remaining effort imitating the breadth of ChironAI. Deliver a narrow, reproducible and honest transfer asset.
+Do not build patient-specific clinical reasoning until the qualified E8 mapping exists. Do not spend the remaining effort imitating the breadth of larger competitors. Deliver a narrow, reproducible and honest transfer asset.
