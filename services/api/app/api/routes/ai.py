@@ -31,6 +31,7 @@ from app.core.config import Settings, get_settings
 from app.core.identity import Principal
 from app.core.tenant import TenantContext, get_tenant_context
 from app.ai_gateway.decision_run import record_decision_run
+from app.ai_gateway.models import DecisionRun
 from app.ai_gateway.review import DraftReview, ReviewError, record_draft_review
 from app.ai_gateway.finalisation import DraftFinalisation, finalise_draft
 from app.db.audit import append_audit_event
@@ -615,3 +616,95 @@ def get_draft_finalisation(
             status_code=status.HTTP_404_NOT_FOUND, detail="No finalisation recorded"
         )
     return _finalisation_record(row)
+
+
+class DraftLineageRun(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    case_id: str
+    outcome: str
+    model: str | None
+    model_digest: str | None
+    prompt_version: str
+    verifier_version: str
+    verification_status: str
+    rule_pack_id: str | None
+    rule_pack_version: str | None
+    rule_pack_sha256: str | None
+    evidence_reference_count: int
+    draft_sha256: str
+    patient_context_snapshot_sha256: str
+    created_at: str
+
+
+class DraftLineagePatientLink(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal["not_linked"]
+    reason: str
+
+
+class DraftLineageRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    run: DraftLineageRun
+    review: DraftReviewRecord | None
+    finalisation: DraftFinalisationRecord | None
+    patient_link: DraftLineagePatientLink
+
+
+@router.get("/drafts/{run_id}/lineage", response_model=DraftLineageRecord)
+def get_draft_lineage(
+    run_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(require_roles("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+) -> DraftLineageRecord:
+    """Read-only history of one AI decision run: record, clinician review and finalisation.
+
+    The patient link is always reported as not_linked: the AI decision run processed the fixed
+    synthetic case only, not any stored patient's records.
+    """
+    run = db.scalars(
+        select(DecisionRun).where(
+            DecisionRun.tenant_id == tenant.tenant_id, DecisionRun.id == run_id
+        )
+    ).one_or_none()
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision run not found")
+    review_row = db.scalars(
+        select(DraftReview).where(
+            DraftReview.tenant_id == tenant.tenant_id, DraftReview.run_id == run_id
+        )
+    ).one_or_none()
+    final_row = db.scalars(
+        select(DraftFinalisation).where(
+            DraftFinalisation.tenant_id == tenant.tenant_id, DraftFinalisation.run_id == run_id
+        )
+    ).one_or_none()
+    return DraftLineageRecord(
+        run=DraftLineageRun(
+            id=run.id,
+            case_id=run.case_id,
+            outcome=run.outcome,
+            model=run.model,
+            model_digest=run.model_digest,
+            prompt_version=run.prompt_version,
+            verifier_version=run.verifier_version,
+            verification_status=run.verification_status,
+            rule_pack_id=run.rule_pack_id,
+            rule_pack_version=run.rule_pack_version,
+            rule_pack_sha256=run.rule_pack_sha256,
+            evidence_reference_count=len(run.evidence_refs or []),
+            draft_sha256=run.draft_sha256,
+            patient_context_snapshot_sha256=run.patient_context_snapshot_sha256,
+            created_at=run.created_at.isoformat(),
+        ),
+        review=_review_record(review_row) if review_row is not None else None,
+        finalisation=_finalisation_record(final_row) if final_row is not None else None,
+        patient_link=DraftLineagePatientLink(
+            status="not_linked",
+            reason="This decision run processed the fixed synthetic case, not a stored patient's records.",
+        ),
+    )
