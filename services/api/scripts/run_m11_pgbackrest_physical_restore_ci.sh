@@ -71,6 +71,7 @@ CREATE DATABASE ${DB_NAME} OWNER northstar_admin;
 SQL
 
 export PYTHONPATH="${API_DIR}"
+export APP_ENV=test
 export DATABASE_URL="postgresql+psycopg://northstar_admin:${ADMIN_PASSWORD}@127.0.0.1:5432/${DB_NAME}"
 "${PYTHON_BIN}" -m alembic -c "${API_DIR}/alembic.ini" upgrade head
 
@@ -91,6 +92,7 @@ APP_ENV=test NORTHSTAR_TEST_ADMIN_DATABASE_URL="${DATABASE_URL}" \
 # Create a WAL archive and a full encrypted physical backup of the synthetic database.
 sudo -u postgres pgbackrest --stanza=northstar stanza-create
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d postgres -c 'SELECT pg_switch_wal();'
+sleep 3
 sudo -u postgres pgbackrest --stanza=northstar check
 sudo -u postgres pgbackrest --stanza=northstar --type=full backup
 sudo -u postgres pgbackrest --stanza=northstar info
