@@ -451,7 +451,11 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-xs font-bold text-ink">Current stored context comparison</h4>
                     <StatusPill tone="neutral">Non-clinical · synthetic only</StatusPill>
-                    <StatusPill tone="success">Saved payload SHA-256 verified</StatusPill>
+                    <StatusPill tone={comparison.integrity_status === "verified" ? "success" : "neutral"}>
+                      {comparison.integrity_status === "verified"
+                        ? "Saved payload SHA-256 verified"
+                        : "Saved payload SHA-256 recorded"}
+                    </StatusPill>
                   </div>
                   <div className="mb-2 space-y-1 text-[10px] text-muted">
                     <div className="break-all">Saved comparison ID: {comparison.comparison_id}</div>
