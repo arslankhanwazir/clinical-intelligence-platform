@@ -19,6 +19,10 @@ from app.patient_context.models import (
     SourceFreshnessPolicy,
     SourceRecord,
 )
+from app.patient_context.decision_context import (
+    list_accessible_synthetic_patients,
+    read_synthetic_decision_context,
+)
 from app.patient_context.schemas import (
     AccessGrantRequest,
     FreshnessPolicyRequest,
@@ -310,6 +314,36 @@ async def import_csv(
     )
 
 
+@router.get("/patients")
+def list_patients(
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """List only synthetic patients with an active explicit access grant."""
+    _require_synthetic_purpose(principal, db, tenant, request, "patient_context.list")
+    items = list_accessible_synthetic_patients(
+        db,
+        tenant_id=tenant.tenant_id,
+        subject=principal.subject,
+        site_id=tenant.site_id,
+    )
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.list",
+        resource_type="PatientCohort",
+        resource_id=None,
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={"returned_count": len(items), "synthetic_only": True},
+    )
+    db.commit()
+    return {"items": items, "synthetic_only": True}
+
+
 @router.get("/patients/{patient_id}")
 def get_patient(
     patient_id: UUID,
@@ -351,6 +385,59 @@ def get_patient(
         resource_id=str(patient_id),
         outcome="success",
         correlation_id=request.state.request_id,
+    )
+    db.commit()
+    return result
+
+
+@router.get("/patients/{patient_id}/decision-context")
+def get_patient_decision_context(
+    patient_id: UUID,
+    request: Request,
+    tenant: TenantContext = Depends(get_tenant_context),
+    principal: Principal = Depends(_require_m5_role("clinician")),
+    db: Session = Depends(get_tenant_db_session),
+):
+    """Return a patient-specific synthetic context snapshot; this is not a clinical draft."""
+    _require_synthetic_purpose(
+        principal, db, tenant, request, "patient_context.decision_context.read"
+    )
+    try:
+        result = read_synthetic_decision_context(
+            db,
+            tenant_id=tenant.tenant_id,
+            patient_id=str(patient_id),
+            subject=principal.subject,
+            site_id=tenant.site_id,
+        )
+    except HTTPException:
+        append_audit_event(
+            db,
+            tenant_id=tenant.tenant_id,
+            actor_sub=principal.subject,
+            action="patient_context.decision_context.read",
+            resource_type="Patient",
+            resource_id=str(patient_id),
+            outcome="denied",
+            correlation_id=request.state.request_id,
+        )
+        db.commit()
+        raise
+    append_audit_event(
+        db,
+        tenant_id=tenant.tenant_id,
+        actor_sub=principal.subject,
+        action="patient_context.decision_context.read",
+        resource_type="Patient",
+        resource_id=str(patient_id),
+        outcome="success",
+        correlation_id=request.state.request_id,
+        metadata={
+            "synthetic_only": True,
+            "snapshot_sha256": result["snapshot_sha256"],
+            "resource_count": len(result["timeline"]),
+            "clinical_draft_generation_enabled": False,
+        },
     )
     db.commit()
     return result
