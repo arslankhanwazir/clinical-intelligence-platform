@@ -166,7 +166,7 @@ function ServiceDot({ tone }: { tone: ServiceTone }) {
 }
 
 export function CommandCenterV2() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion() ?? false;
   const { auth } = useSessionAuth();
   const [health, setHealth] = useState<HealthCheckResult | null>(null);
   const [aiStatus, setAiStatus] = useState<AiGatewayStatus | null>(null);
