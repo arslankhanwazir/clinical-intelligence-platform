@@ -2369,6 +2369,7 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     assert reopened_result["comparison_id"] == result["comparison_id"]
     assert reopened_result["comparison_sha256"] == result["comparison_sha256"]
     assert reopened_result["audit_event_hash"] == result["audit_event_hash"]
+    assert reopened_result["audit_event_previous_hash"] == result["audit_event_previous_hash"]
     assert reopened_result["counts"] == result["counts"]
     assert reopened_result["changes"] == result["changes"]
     assert "resource_data" not in reopened.text
