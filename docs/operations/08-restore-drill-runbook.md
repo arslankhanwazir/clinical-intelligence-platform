@@ -29,6 +29,17 @@ These are targets to test against, not results. The measured values are what the
 The M11 GitHub Actions workflow also runs the post-restore integrity verifier against an isolated PostgreSQL 16 test database as the restricted application role. It seeds two synthetic tenants with separate audit ledgers and a separately stored synthetic evidence PDF plus checksum manifest. The verifier must confirm database/schema/foreign-key integrity, restricted-role tenant isolation, both audit hash chains and the evidence file/database blob digests.
 
 This is **automated verifier coverage, not a physical pgBackRest restore**. It does not produce the owner's target-host RTO/RPO or replace the physical restore runbook above. The owner/operations team must still run `restore_drill.sh` against a real isolated restore and record the target-host evidence.
+## Latest automated CI integrity verification (11 December 2026)
+
+PR #64 adds a repeatable PostgreSQL 16 verifier fixture with:
+- Two synthetic tenants, each with application-written audit history.
+- Both tenant audit hash chains checked independently.
+- Restricted application role with row-level security enabled.
+- A synthetic evidence PDF and checksum manifest stored and verified.
+- Zero cross-tenant rows visible to the restricted role.
+
+The M11 CI workflow passed these checks. This proves the verifier and its isolation/integrity checks under the test fixture. It **does not** prove that a physical pgBackRest backup was restored on the target host, that the restored service became usable within the proposed RTO, or that the target host met the proposed RPO. The incomplete sandbox drill recorded in [08a-restore-drill-evidence-2026-12-10.md](08a-restore-drill-evidence-2026-12-10.md) remains an incomplete physical-drill record; it is not upgraded to PASS by CI.
+
 ## Evidence to keep
 | Field | Value |
 |---|---|

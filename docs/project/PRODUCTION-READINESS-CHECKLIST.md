@@ -1,4 +1,4 @@
-# Production readiness checklist (10 Dec 2026)
+# Production readiness checklist (11 Dec 2026)
 
 Status key: **DONE** = verified in the repository or CI. **OPEN** = engineering can still do it. **BLOCKED-OWNER** = needs the owner's machine, host or decision. **BLOCKED-EXTERNAL** = needs an outside person or authority. **NOT CLAIMED** = must not be stated as true.
 
@@ -26,6 +26,9 @@ This checklist does not authorise clinical use. Production with patients needs e
 | 1.16 | Local model passes the adversarial suite (`S5`) | NOT CLAIMED | Current model `llama3.2:3b`: `8 of 9` pass (prompt v1.1 and v1.3). `POS-CTRL-001` (valid case should draft) fails; all safety scenarios pass. Earlier `llama3.2:1b`: `7 of 9`. Accepted limitation, deferred; see [S5-accepted-limitation.md](evidence/S5-accepted-limitation.md). |
 | 1.17 | Independent security review and penetration test | BLOCKED-EXTERNAL | Not commissioned |
 | 1.18 | Core UI auth wiring (`T1`), newest-first audit window linkage (`T2`), Encounter live truthfulness and `SYNTH-CASE-001` disclosure (`T4`), patient and timeline reads with fixture labels (`T7`) | DONE | PR #40 (`m9-t1-auth-and-errors.spec.ts`, `m9-t2-audit-chain.spec.ts`, `m9-t4-encounter-truthfulness.spec.ts`); PR #42 (`m9-t7-patient-reads-and-labels.spec.ts`) |
+| 1.19 | Grant-scoped multi-patient and encounter-specific synthetic context replay | DONE (synthetic-only) | PR #61–#62; PR #72 regression seeds two patients and three encounters, verifies replay scope, cross-patient/encounter denial and independent grant revocation in SQLite and PostgreSQL 16. |
+| 1.20 | Compare immutable replay with current source records and persist the comparison in the tenant audit ledger | DONE (synthetic-only) | PR #69–#70; added/changed/missing/ambiguous/unchanged classifications, source version and SHA-256 descriptors, comparison payload digest, audit-chain hashes and grant-checked readback. |
+| 1.21 | Discover and reopen saved comparison history after reopening a replay | DONE (synthetic-only) | PR #73; comparison-history API returns receipt/count metadata only, rechecks grant and replay hash, verifies saved payload digests; patient explorer reopens a selected saved comparison; API and Playwright/axe CI pass. |
 
 ## 2. Release gates (from the milestone plan)
 
