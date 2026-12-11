@@ -248,7 +248,9 @@ def test_ci_physical_pgbackrest_restore_script_refuses_non_ci_execution():
     if not bash_bin:
         pytest.skip("Bash executable is not available in the test environment")
 
-    script = REPO_ROOT / "services" / "api" / "scripts" / "run_m11_pgbackrest_physical_restore_ci.sh"
+    script = (
+        REPO_ROOT / "services" / "api" / "scripts" / "run_m11_pgbackrest_physical_restore_ci.sh"
+    )
     env = os.environ.copy()
     env.pop("APP_ENV", None)
     env.pop("CI", None)
@@ -260,7 +262,6 @@ def test_ci_physical_pgbackrest_restore_script_refuses_non_ci_execution():
     )
     assert result.returncode == 2
     assert "Refusing physical restore CI drill outside APP_ENV=test and CI=true." in result.stderr
-
 
 
 def test_restore_drill_evidence_guard_behaviour(tmp_path: Path):
