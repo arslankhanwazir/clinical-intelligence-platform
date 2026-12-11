@@ -797,11 +797,90 @@ def _replay_snapshot_sha256(snapshot: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_json(snapshot)).hexdigest()
 
 
-def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
+DECISION_REPLAY_ENVELOPE_VERSION = "northstar.synthetic-patient-decision-replay-envelope.v1"
+
+
+def _replay_integrity_status(row: PatientContextReplay) -> str:
     calculated = _replay_snapshot_sha256(row.snapshot_json)
-    integrity_status = (
-        "verified" if hmac.compare_digest(calculated, row.snapshot_sha256) else "failed"
+    return "verified" if hmac.compare_digest(calculated, row.snapshot_sha256) else "failed"
+
+
+def _decision_replay_envelope(
+    row: PatientContextReplay, *, integrity_status: str
+) -> dict[str, Any]:
+    """Derive a deterministic, non-clinical replay envelope from the immutable context capture.
+
+    A patient-specific AI DecisionRun is deliberately not fabricated or inferred from the
+    fixed SYNTH-CASE-001 regression path. E8 input mapping is not approved, so the only
+    truthful current state is an explicit unlinked decision-run reference.
+    """
+    snapshot = row.snapshot_json
+    patient = snapshot.get("patient") or {}
+    timeline = snapshot.get("timeline") or []
+    source_manifest: list[dict[str, Any]] = []
+    for item in timeline:
+        provenance = item.get("provenance") or {}
+        source_manifest.append(
+            {
+                "resource_type": item.get("resource_type"),
+                "resource_id": item.get("resource_id"),
+                "relationship_scope": item.get("relationship_scope"),
+                "encounter_id": item.get("encounter_id"),
+                "effective_time": item.get("effective_time"),
+                "source_record_id": item.get("source_record_id"),
+                "source_system": provenance.get("source_system"),
+                "source_record_id_external": provenance.get("source_record_id_external"),
+                "source_version_id": provenance.get("source_version_id"),
+                "source_payload_sha256": provenance.get("payload_sha256"),
+                "source_last_updated_at": provenance.get("source_last_updated_at"),
+                "source_recorded_at": provenance.get("source_recorded_at"),
+                "received_at": provenance.get("received_at"),
+                "transform_version": provenance.get("transform_version"),
+                "import_batch_id": provenance.get("import_batch_id"),
+            }
+        )
+
+    quality_flags = list(patient.get("data_quality") or [])
+    mapping_state = dict(
+        snapshot.get("clinical_input_mapping")
+        or {
+            "status": "not_approved",
+            "version": None,
+            "clinical_draft_generation_enabled": False,
+            "reason_code": "clinician_input_mapping_not_approved",
+        }
     )
+    envelope: dict[str, Any] = {
+        "schema_version": DECISION_REPLAY_ENVELOPE_VERSION,
+        "scope": "synthetic_nonclinical_decision_replay_envelope",
+        "synthetic_only": True,
+        "replay_id": row.id,
+        "patient_id": row.patient_id,
+        "encounter_id": row.encounter_id,
+        "captured_at": row.created_at.isoformat(),
+        "context_snapshot_version": row.snapshot_version,
+        "context_snapshot_sha256": row.snapshot_sha256,
+        "context_integrity_status": integrity_status,
+        "source_record_count": len(source_manifest),
+        "source_record_manifest": source_manifest,
+        "data_quality_flag_count": len(quality_flags),
+        "data_quality_flags": quality_flags,
+        "clinical_input_mapping": mapping_state,
+        "clinical_draft_generation_enabled": False,
+        "decision_run_link": {
+            "status": "not_linked",
+            "decision_run_id": None,
+            "reason_code": "patient_specific_decision_execution_not_enabled",
+        },
+        "interpretation": "none_context_provenance_only",
+    }
+    envelope["envelope_sha256"] = _replay_snapshot_sha256(envelope)
+    return envelope
+
+
+def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
+    integrity_status = _replay_integrity_status(row)
+    envelope = _decision_replay_envelope(row, integrity_status=integrity_status)
     return {
         "replay_id": row.id,
         "patient_id": row.patient_id,
@@ -813,13 +892,21 @@ def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
         "scope": row.scope,
         "integrity_status": integrity_status,
         "clinical_draft_generation_enabled": False,
+        "decision_replay_envelope_version": envelope["schema_version"],
+        "decision_replay_envelope_sha256": envelope["envelope_sha256"],
+        "source_record_count": envelope["source_record_count"],
+        "data_quality_flag_count": envelope["data_quality_flag_count"],
+        "decision_run_link_status": envelope["decision_run_link"]["status"],
     }
 
 
 def _replay_detail(row: PatientContextReplay) -> dict[str, Any]:
+    summary = _replay_summary(row)
+    envelope = _decision_replay_envelope(row, integrity_status=summary["integrity_status"])
     return {
-        **_replay_summary(row),
+        **summary,
         "snapshot": row.snapshot_json,
+        "decision_replay_envelope": envelope,
     }
 
 
@@ -928,6 +1015,7 @@ def create_synthetic_context_replay(
     try:
         db.add(row)
         db.flush()
+        envelope = _decision_replay_envelope(row, integrity_status="verified")
         append_audit_event(
             db,
             tenant_id=tenant.tenant_id,
@@ -942,6 +1030,9 @@ def create_synthetic_context_replay(
                 "patient_id": str(patient_id),
                 "encounter_id": str(body.encounter_id),
                 "snapshot_sha256": snapshot_sha256,
+                "decision_replay_envelope_sha256": envelope["envelope_sha256"],
+                "decision_run_link_status": envelope["decision_run_link"]["status"],
+                "source_record_count": envelope["source_record_count"],
                 "resource_count": row.resource_count,
                 "clinical_draft_generation_enabled": False,
             },

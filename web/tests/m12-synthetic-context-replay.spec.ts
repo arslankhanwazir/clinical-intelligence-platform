@@ -123,17 +123,66 @@ function buildReplay() {
     clinical_draft_generation_enabled: false,
     interpretation: "none_context_capture_only"
   };
+  const createdAt = "2026-12-11T15:00:00Z";
+  const snapshotSha256 = "d".repeat(64);
+  const sourceRecordManifest = timeline.map((item) => ({
+    resource_type: item.resource_type,
+    resource_id: item.resource_id,
+    relationship_scope: item.relationship_scope,
+    encounter_id: item.encounter_id,
+    effective_time: item.effective_time,
+    source_record_id: item.source_record_id,
+    source_system: item.provenance?.source_system ?? null,
+    source_record_id_external: item.provenance?.source_record_id_external ?? null,
+    source_version_id: item.provenance?.source_version_id ?? null,
+    source_payload_sha256: item.provenance?.payload_sha256 ?? null,
+    source_last_updated_at: item.provenance?.source_last_updated_at ?? null,
+    source_recorded_at: item.provenance?.source_recorded_at ?? null,
+    received_at: item.provenance?.received_at ?? null,
+    transform_version: item.provenance?.transform_version ?? null,
+    import_batch_id: item.provenance?.import_batch_id ?? null
+  }));
   return {
     replay_id: REPLAY_ID,
     patient_id: PATIENT_ID,
     encounter_id: ENCOUNTER_ID,
-    created_at: "2026-12-11T15:00:00Z",
+    created_at: createdAt,
     snapshot_version: "northstar.synthetic-patient-context-replay.v1",
-    snapshot_sha256: "d".repeat(64),
+    snapshot_sha256: snapshotSha256,
     resource_count: timeline.length,
     scope: "synthetic_nonclinical_encounter_context_replay",
     integrity_status: "verified",
     clinical_draft_generation_enabled: false,
+    decision_replay_envelope_version: "northstar.synthetic-patient-decision-replay-envelope.v1",
+    decision_replay_envelope_sha256: "e".repeat(64),
+    source_record_count: sourceRecordManifest.length,
+    data_quality_flag_count: patient.data_quality.length,
+    decision_run_link_status: "not_linked",
+    decision_replay_envelope: {
+      schema_version: "northstar.synthetic-patient-decision-replay-envelope.v1",
+      scope: "synthetic_nonclinical_decision_replay_envelope",
+      synthetic_only: true,
+      replay_id: REPLAY_ID,
+      patient_id: PATIENT_ID,
+      encounter_id: ENCOUNTER_ID,
+      captured_at: createdAt,
+      context_snapshot_version: "northstar.synthetic-patient-context-replay.v1",
+      context_snapshot_sha256: snapshotSha256,
+      context_integrity_status: "verified",
+      source_record_count: sourceRecordManifest.length,
+      source_record_manifest: sourceRecordManifest,
+      data_quality_flag_count: patient.data_quality.length,
+      data_quality_flags: patient.data_quality,
+      clinical_input_mapping: snapshot.clinical_input_mapping,
+      clinical_draft_generation_enabled: false,
+      decision_run_link: {
+        status: "not_linked",
+        decision_run_id: null,
+        reason_code: "patient_specific_decision_execution_not_enabled"
+      },
+      interpretation: "none_context_provenance_only",
+      envelope_sha256: "e".repeat(64)
+    },
     snapshot
   };
 }
@@ -238,7 +287,12 @@ test.describe("M12 synthetic encounter context replay", () => {
               resource_count: replay.resource_count,
               scope: replay.scope,
               integrity_status: replay.integrity_status,
-              clinical_draft_generation_enabled: false
+              clinical_draft_generation_enabled: false,
+              decision_replay_envelope_version: replay.decision_replay_envelope_version,
+              decision_replay_envelope_sha256: replay.decision_replay_envelope_sha256,
+              source_record_count: replay.source_record_count,
+              data_quality_flag_count: replay.data_quality_flag_count,
+              decision_run_link_status: replay.decision_run_link_status
             }]
           })
         });
@@ -409,9 +463,16 @@ test.describe("M12 synthetic encounter context replay", () => {
     await expect(explorer.getByText("Stored context replay")).toBeVisible();
     await expect(explorer.getByText("Integrity verified")).toBeVisible();
     await expect(explorer.getByText(/synthetic context capture only/i)).toBeVisible();
+    const envelope = explorer.getByRole("region", { name: "Patient-specific decision replay envelope" });
+    await expect(envelope.getByText("AI decision not linked")).toBeVisible();
+    await expect(envelope.getByText("No patient-specific AI decision is linked.")).toBeVisible();
+    await expect(envelope.getByText("SYNTH-CASE-001")).toBeVisible();
+    await expect(envelope.getByText("Source record references: 2")).toBeVisible();
+    await expect(envelope.getByText("Data-quality flags: 0")).toBeVisible();
 
     await explorer.getByRole("button", { name: "Reopen" }).click();
     await expect(explorer.getByText("Stored context replay")).toBeVisible();
+    await expect(explorer.getByRole("region", { name: "Patient-specific decision replay envelope" })).toBeVisible();
     await explorer.getByRole("button", { name: "Compare with current context" }).click();
     const comparison = explorer.getByRole("region", { name: "Synthetic context comparison" });
     await expect(comparison.getByText("Current stored context comparison")).toBeVisible();

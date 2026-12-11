@@ -2317,6 +2317,43 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
     assert result["snapshot"]["interpretation"] == "none_context_capture_only"
     assert result["snapshot"]["synthetic_only"] is True
     assert len(result["snapshot_sha256"]) == 64
+
+    envelope = result["decision_replay_envelope"]
+    assert envelope["schema_version"] == "northstar.synthetic-patient-decision-replay-envelope.v1"
+    assert envelope["scope"] == "synthetic_nonclinical_decision_replay_envelope"
+    assert envelope["synthetic_only"] is True
+    assert envelope["replay_id"] == result["replay_id"]
+    assert envelope["patient_id"] == patient_id
+    assert envelope["encounter_id"] == encounter_id
+    assert envelope["captured_at"] == result["created_at"]
+    assert envelope["context_snapshot_sha256"] == result["snapshot_sha256"]
+    assert envelope["context_integrity_status"] == "verified"
+    assert envelope["source_record_count"] == 2
+    assert {item["source_record_id_external"] for item in envelope["source_record_manifest"]} == {
+        "replay-encounter-1",
+        "replay-observation-1",
+    }
+    assert envelope["data_quality_flags"] == result["snapshot"]["patient"]["data_quality"]
+    assert envelope["data_quality_flag_count"] == len(envelope["data_quality_flags"])
+    assert envelope["clinical_input_mapping"]["status"] == "not_approved"
+    assert envelope["clinical_draft_generation_enabled"] is False
+    assert envelope["decision_run_link"] == {
+        "status": "not_linked",
+        "decision_run_id": None,
+        "reason_code": "patient_specific_decision_execution_not_enabled",
+    }
+    unsigned_envelope = {
+        key: value for key, value in envelope.items() if key != "envelope_sha256"
+    }
+    assert hashlib.sha256(
+        json.dumps(
+            unsigned_envelope,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+    ).hexdigest() == envelope["envelope_sha256"]
+
     assert (
         hashlib.sha256(
             json.dumps(
@@ -2344,7 +2381,13 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
         headers=headers,
     )
     assert listed.status_code == 200, listed.text
-    assert [item["replay_id"] for item in listed.json()["items"]] == [result["replay_id"]]
+    listed_item = listed.json()["items"][0]
+    assert listed_item["replay_id"] == result["replay_id"]
+    assert listed_item["decision_replay_envelope_version"] == envelope["schema_version"]
+    assert listed_item["decision_replay_envelope_sha256"] == envelope["envelope_sha256"]
+    assert listed_item["source_record_count"] == 2
+    assert listed_item["data_quality_flag_count"] == envelope["data_quality_flag_count"]
+    assert listed_item["decision_run_link_status"] == "not_linked"
 
     # Later source changes must not change the captured replay.
     db = admin_session()
@@ -2366,6 +2409,7 @@ def test_synthetic_encounter_context_replay_is_persisted_immutable_and_audited(c
     assert replayed.status_code == 200, replayed.text
     assert replayed.json()["snapshot"] == result["snapshot"]
     assert replayed.json()["snapshot_sha256"] == result["snapshot_sha256"]
+    assert replayed.json()["decision_replay_envelope"] == envelope
 
     db = admin_session()
     try:

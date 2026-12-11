@@ -810,6 +810,55 @@ export interface SyntheticContextReplaySnapshot {
   interpretation: "none_context_capture_only";
 }
 
+export interface SyntheticDecisionReplaySourceReference {
+  resource_type: string | null;
+  resource_id: string | null;
+  relationship_scope: string | null;
+  encounter_id: string | null;
+  effective_time: string | null;
+  source_record_id: string | null;
+  source_system: string | null;
+  source_record_id_external: string | null;
+  source_version_id: string | null;
+  source_payload_sha256: string | null;
+  source_last_updated_at: string | null;
+  source_recorded_at: string | null;
+  received_at: string | null;
+  transform_version: string | null;
+  import_batch_id: string | null;
+}
+
+export interface SyntheticDecisionReplayEnvelope {
+  schema_version: "northstar.synthetic-patient-decision-replay-envelope.v1";
+  scope: "synthetic_nonclinical_decision_replay_envelope";
+  synthetic_only: true;
+  replay_id: string;
+  patient_id: string;
+  encounter_id: string;
+  captured_at: string;
+  context_snapshot_version: string;
+  context_snapshot_sha256: string;
+  context_integrity_status: "verified" | "failed";
+  source_record_count: number;
+  source_record_manifest: SyntheticDecisionReplaySourceReference[];
+  data_quality_flag_count: number;
+  data_quality_flags: PatientDataQualityFlag[];
+  clinical_input_mapping: {
+    status: "not_approved";
+    version: null;
+    clinical_draft_generation_enabled: false;
+    reason_code: string;
+  };
+  clinical_draft_generation_enabled: false;
+  decision_run_link: {
+    status: "not_linked";
+    decision_run_id: null;
+    reason_code: "patient_specific_decision_execution_not_enabled";
+  };
+  interpretation: "none_context_provenance_only";
+  envelope_sha256: string;
+}
+
 export interface SyntheticContextReplaySummary {
   replay_id: string;
   patient_id: string;
@@ -821,10 +870,16 @@ export interface SyntheticContextReplaySummary {
   scope: "synthetic_nonclinical_encounter_context_replay";
   integrity_status: "verified" | "failed";
   clinical_draft_generation_enabled: false;
+  decision_replay_envelope_version: SyntheticDecisionReplayEnvelope["schema_version"];
+  decision_replay_envelope_sha256: string;
+  source_record_count: number;
+  data_quality_flag_count: number;
+  decision_run_link_status: "not_linked";
 }
 
 export interface SyntheticContextReplay extends SyntheticContextReplaySummary {
   snapshot: SyntheticContextReplaySnapshot;
+  decision_replay_envelope: SyntheticDecisionReplayEnvelope;
 }
 
 export interface SyntheticContextComparisonRecordDescriptor {
@@ -970,7 +1025,29 @@ export async function fetchSyntheticContextReplay(
 ): Promise<SyntheticContextReplay> {
   const path = "/api/v1/patient-context/patients/" + encodeURIComponent(patientId)
     + "/decision-replays/" + encodeURIComponent(replayId);
-  return apiRequest<SyntheticContextReplay>(path, auth);
+  const response = await apiRequest<SyntheticContextReplay>(path, auth);
+  const envelope = response.decision_replay_envelope;
+  if (
+    response.clinical_draft_generation_enabled !== false
+    || response.integrity_status !== "verified"
+    || envelope?.schema_version !== "northstar.synthetic-patient-decision-replay-envelope.v1"
+    || envelope.synthetic_only !== true
+    || envelope.clinical_draft_generation_enabled !== false
+    || envelope.context_integrity_status !== "verified"
+    || envelope.context_snapshot_sha256 !== response.snapshot_sha256
+    || envelope.replay_id !== response.replay_id
+    || envelope.patient_id !== response.patient_id
+    || envelope.encounter_id !== response.encounter_id
+    || envelope.decision_run_link.status !== "not_linked"
+    || envelope.decision_run_link.decision_run_id !== null
+    || !/^[a-f0-9]{64}$/i.test(envelope.envelope_sha256)
+  ) {
+    throw new ApiClientError(
+      "The patient-specific replay envelope failed integrity or crossed the non-clinical safety boundary",
+      502
+    );
+  }
+  return response;
 }
 
 function assertSyntheticContextComparisonSafety(
