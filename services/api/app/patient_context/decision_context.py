@@ -171,10 +171,7 @@ def read_synthetic_decision_context(
                     "resource_id": row.id,
                     "encounter_id": linked_encounter_id,
                     "relationship_scope": (
-                        "encounter"
-                        if isinstance(row, Encounter)
-                        or (encounter_id is not None and linked_encounter_id == encounter_id)
-                        else "patient_level"
+                        "encounter" if isinstance(row, Encounter) or linked_encounter_id else "patient_level"
                     ),
                     "effective_time": getattr(row, time_field) if time_field else None,
                     "source_record_id": source_record_id,
