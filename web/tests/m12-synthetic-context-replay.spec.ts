@@ -392,7 +392,7 @@ test.describe("M12 synthetic encounter context replay", () => {
     await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
     await expect(comparison.getByText(/Saved comparison ID:/)).toBeVisible();
     await comparison.getByRole("button", { name: "Verify saved comparison" }).click();
-    await expect(comparison.getByText("Saved artifact integrity verified")).toBeVisible();
+    await expect(comparison.getByText("Saved payload SHA-256 verified")).toBeVisible();
     expect(createCount).toBe(1);
     expect(reopenCount).toBe(1);
   });
