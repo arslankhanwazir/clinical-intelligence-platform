@@ -69,6 +69,7 @@ export function SyntheticContextExplorer({ auth }: { auth: AuthContext }) {
   useEffect(() => {
     if (!selectedPatientId) {
       setContext(null);
+      setSavedComparisons([]);
       return;
     }
     let active = true;
