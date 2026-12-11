@@ -55,9 +55,9 @@ SOC 2 or ISO 27001. See `docs/` for the plan and the evidence behind each claim.
 
 ## Acquisition and competitive research
 
-A dated, source-linked comparison of ChironAI, Ambience, Abridge, Suki and Nabla—plus independent 2026 clinical AI implementation evidence—is recorded in docs/competitive-research/2026-12-11-product-benchmark.md. Vendor descriptions are separated from independently verified evidence. Do not use it to claim clinical validation or competitive superiority.
+A dated, source-linked comparison of Ambience, Abridge, Suki and Nabla—plus independent 2026 clinical AI implementation evidence—is recorded in docs/competitive-research/2026-12-11-product-benchmark.md. Vendor descriptions are separated from independently verified evidence. Do not use it to claim clinical validation or competitive superiority.
 
-The acquisition asset inventory, USD 39,000 asking-target caveat, buyer diligence gaps and transfer checklist are in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md). The asking target is not an independent valuation.
+The acquisition asset inventory, buyer diligence gaps and transfer checklist are in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md).
 
 ## Repository layout
 
