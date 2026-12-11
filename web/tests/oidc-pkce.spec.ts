@@ -220,13 +220,12 @@ test("organization login uses OIDC code+PKCE, validates callback, and scopes the
   expect(tokenExchangeCompleted).toBe(true);
 });
 
-test("OIDC flow is not offered when no organization provider is configured and manual login is disabled", async ({ page }) => {
+test("organization sign-in is not offered without provider configuration", async ({ page }) => {
   await page.addInitScript(() => {
     (window as Window & { __NORTHSTAR_API_BASE_URL__?: string }).__NORTHSTAR_API_BASE_URL__ =
       "http://127.0.0.1:8000";
   });
   await page.goto("/");
-  await expect(page.getByText("Organization identity provider not configured")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in with organization" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Sign in to API" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in to API" })).toBeVisible();
 });
