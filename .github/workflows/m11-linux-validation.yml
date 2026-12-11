@@ -247,6 +247,54 @@ jobs:
             --tenant-id northstar-ci-tenant \
             --tenant-id northstar-ci-tenant-secondary
 
+  pgbackrest-physical-restore:
+    name: pgBackRest physical restore on disposable CI host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.txt
+
+      - name: Install PostgreSQL 16 and pgBackRest
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            postgresql-16 postgresql-client-16 pgbackrest
+
+      - name: Install API dependencies in isolated virtualenv
+        working-directory: services/api
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      - name: Validate physical restore runner shell syntax
+        run: bash -n services/api/scripts/run_m11_pgbackrest_physical_restore_ci.sh
+
+      - name: Run encrypted backup and isolated physical restore
+        run: |
+          sudo env \
+            APP_ENV=test \
+            CI=true \
+            NORTHSTAR_PYTHON_BIN="${GITHUB_WORKSPACE}/services/api/.venv/bin/python" \
+            RUNNER_TEMP="${RUNNER_TEMP}" \
+            bash services/api/scripts/run_m11_pgbackrest_physical_restore_ci.sh
+
+      - name: Upload physical restore evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m11-pgbackrest-physical-restore-evidence
+          path: |
+            ${{ runner.temp }}/northstar-pgbackrest-physical-restore.log
+            ${{ runner.temp }}/northstar-pgbackrest-physical-restore-summary.json
+          if-no-files-found: warn
   standalone-web-build:
     name: Standalone Next.js production build & lint
     runs-on: ubuntu-24.04
