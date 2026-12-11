@@ -800,6 +800,13 @@ def _replay_snapshot_sha256(snapshot: dict[str, Any]) -> str:
 DECISION_REPLAY_ENVELOPE_VERSION = "northstar.synthetic-patient-decision-replay-envelope.v1"
 
 
+def _replay_created_at_isoformat(row: PatientContextReplay) -> str:
+    captured_at = row.created_at
+    if captured_at.tzinfo is None:
+        captured_at = captured_at.replace(tzinfo=timezone.utc)
+    return captured_at.astimezone(timezone.utc).isoformat()
+
+
 def _replay_integrity_status(row: PatientContextReplay) -> str:
     calculated = _replay_snapshot_sha256(row.snapshot_json)
     return "verified" if hmac.compare_digest(calculated, row.snapshot_sha256) else "failed"
@@ -857,7 +864,7 @@ def _decision_replay_envelope(
         "replay_id": row.id,
         "patient_id": row.patient_id,
         "encounter_id": row.encounter_id,
-        "captured_at": row.created_at.isoformat(),
+        "captured_at": _replay_created_at_isoformat(row),
         "context_snapshot_version": row.snapshot_version,
         "context_snapshot_sha256": row.snapshot_sha256,
         "context_integrity_status": integrity_status,
@@ -885,7 +892,7 @@ def _replay_summary(row: PatientContextReplay) -> dict[str, Any]:
         "replay_id": row.id,
         "patient_id": row.patient_id,
         "encounter_id": row.encounter_id,
-        "created_at": row.created_at.isoformat(),
+        "created_at": _replay_created_at_isoformat(row),
         "snapshot_version": row.snapshot_version,
         "snapshot_sha256": row.snapshot_sha256,
         "resource_count": row.resource_count,
@@ -1487,7 +1494,7 @@ def compare_synthetic_context_replay_to_current(
         "baseline": {
             "replay_id": row.id,
             "snapshot_sha256": row.snapshot_sha256,
-            "captured_at": row.created_at.isoformat(),
+            "captured_at": _replay_created_at_isoformat(row),
         },
         "current": {"snapshot_sha256": current_context["snapshot_sha256"]},
         "compared_at": compared_at,
