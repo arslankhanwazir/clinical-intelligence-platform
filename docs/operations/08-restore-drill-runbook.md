@@ -24,6 +24,11 @@ These are targets to test against, not results. The measured values are what the
 5. Restore the evidence files from the separate off-host copy. Verify each document hash against the recorded value. Record any mismatch.
 6. Note the end time. Calculate RTO (start to service usable) and RPO (time of the last restorable transaction against the failure time).
 
+## Automated CI integrity verification
+
+The M11 GitHub Actions workflow also runs the post-restore integrity verifier against an isolated PostgreSQL 16 test database as the restricted application role. It seeds two synthetic tenants with separate audit ledgers and a separately stored synthetic evidence PDF plus checksum manifest. The verifier must confirm database/schema/foreign-key integrity, restricted-role tenant isolation, both audit hash chains and the evidence file/database blob digests.
+
+This is **automated verifier coverage, not a physical pgBackRest restore**. It does not produce the owner's target-host RTO/RPO or replace the physical restore runbook above. The owner/operations team must still run `restore_drill.sh` against a real isolated restore and record the target-host evidence.
 ## Evidence to keep
 | Field | Value |
 |---|---|
