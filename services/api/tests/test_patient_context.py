@@ -2332,6 +2332,7 @@ def test_synthetic_context_replay_compare_current_reports_added_changed_missing_
     )
     assert compared.status_code == 201, compared.text
     result = compared.json()
+    assert result["integrity_status"] == "recorded"
     assert result["scope"] == "synthetic_nonclinical_context_change_comparison"
     assert result["synthetic_only"] is True
     assert result["baseline"]["replay_id"] == replay_id
