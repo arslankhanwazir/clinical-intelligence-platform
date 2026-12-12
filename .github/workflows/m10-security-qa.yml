@@ -198,12 +198,12 @@ jobs:
 
           records.sort(key=lambda item: ((item["name"] or "").lower(), item["version"]))
           Path("artifacts/python-transitive-licenses.json").write_text(
-              json.dumps(records, indent=2, ensure_ascii=False) + "\\n",
+              json.dumps(records, indent=2, ensure_ascii=False) + "\n",
               encoding="utf-8",
           )
 
           def cell(value):
-              return str(value or "").replace("|", "\\|").replace("\\n", " ")
+              return str(value or "").replace("|", "\\|").replace("\n", " ")
 
           columns = [
               ("Package", "name"),
@@ -225,7 +225,7 @@ jobs:
           for record in records:
               lines.append("| " + " | ".join(cell(record[key]) for _, key in columns) + " |")
           Path("artifacts/python-transitive-licenses.md").write_text(
-              "\\n".join(lines) + "\\n",
+              "\n".join(lines) + "\n",
               encoding="utf-8",
           )
 
