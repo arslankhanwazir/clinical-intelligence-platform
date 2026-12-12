@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `ba4902a890a11e3800f06971307cbbdc699c1aee` (latest application-code baseline `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`; PRs #92–#93 add documentation/provenance only)  
+**Verified repository baseline:** `main` — `2a450f9339283f95104d4f09cb540ce349aef4da` (PR #96 adds the seller-review buyer package; current application-code validation remains the earlier tested baseline until PR #95 clears its full M10 browser suite)  
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -69,6 +69,7 @@ The asset is offered for potential acquisition and further productisation by an 
 - PR #91 reconciles the current SYNTELIO brand and buyer-facing documents, updates the FastAPI display title and sample environment labels, and corrects the architecture, M11, M12, ownership, ruleset and evidence documentation. It deliberately preserves compatibility-sensitive database, OIDC, package, service, metric and migration identifiers.
 - PR #92 adds a detailed software licence/provenance inventory, separates vulnerability scanning from licence clearance and synchronises the README/acquisition baseline.
 - PR #93 adds the full commit-attribution appendix for records with Claude author/committer metadata; it is a factual provenance disclosure, not a legal ownership conclusion.
+- PR #96 adds the seller-review acquisition teaser, technical diligence brief, proposed asset schedule, risk register, buyer FAQ and non-binding transaction outline. The 10-slide strategic acquisition deck is linked from `docs/acquisition/buyer-package/README.md`. These materials are not authorised for external circulation until seller and counsel review, verified contact details and final-release checks are complete.
 - The provisional source snapshot manifest and runbook identify the exact `ba4902a` commit/tree and 410 tracked file blobs. They remain provisional: no release tag exists, the archive SHA-256 is not computed, and clean-install verification is outstanding.
 - The PR #90 API workflow passed all three required checks: SQLite tests, PostgreSQL restricted-role/RLS security tests and quality checks. The SQLite run reported 335 passed and 24 skipped. [Run evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48964681386).
 - PR #91 passed API CI, M10 security/evaluation (including frontend responsive/axe regression, npm audit, SBOM, Semgrep, Trivy, ZAP and synthetic safety) and M11 Linux operational validation. [M10 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361344); [M11 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361380).
