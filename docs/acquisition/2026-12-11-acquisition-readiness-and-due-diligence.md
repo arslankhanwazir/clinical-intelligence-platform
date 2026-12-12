@@ -91,6 +91,12 @@ Dependency review is not complete:
 - LGPL, MPL, CC-BY and other non-MIT obligations require item-specific legal review. PyPI/npm metadata are declarations from package publishers, not legal advice.
 - Do not represent the source code as free of third-party obligations or transfer rights that the seller does not own.
 
+## Buyer demonstration status — 12 December 2026
+
+The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshots, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 corrects Administration tenant/MFA/session labels, Integration service-account provisioning labels and Evaluation clinical-evaluation status. Its tested merge candidate head `f3d4c9576f5c580fd8808bfb0bb4bed79b63cb75` passed API CI, M10 (including responsive/axe Playwright), M11 and Gitleaks; a normal merge with main has been made for the current PR head and its checks are running.
+
+The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
+
 ## Buyer-package status — 12 December 2026
 
 The confidential seller-review package is indexed at [buyer-package/README.md](buyer-package/README.md). It contains a one-page teaser, technical diligence brief, proposed asset schedule, known-limitations/risk register, buyer FAQ and non-binding transaction outline. The strategic acquisition deck is a 10-slide Gamma draft: [SYNTELIO — Strategic Acquisition Overview](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt).

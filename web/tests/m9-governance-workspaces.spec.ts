@@ -81,7 +81,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     // Check service accounts tab (no secrets displayed)
     await page.getByRole("button", { name: /Service Accounts & Scopes/i }).click();
     await expect(page.getByText("Authorized Integration Accounts & Scopes")).toBeVisible();
-    await expect(page.getByText("Zero-Trust Credential Standard")).toBeVisible();
+    await expect(page.getByText(/Credential-handling requirement for a future deployment: secrets must remain server-side/i)).toBeVisible();
   });
 
   test("Evaluation Console displays registered candidate cases and pending M10 evaluation notice", async ({ page }) => {
@@ -90,9 +90,10 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByRole("heading", { name: "Evaluation Console" })).toBeVisible();
     const accessibilityScanResults = await new AxeBuilder({ page }).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-    await expect(page.getByText("Formal clinical evaluation not yet performed; planned for M10.")).toBeVisible();
+    await expect(page.getByText("Formal clinical evaluation has not been performed.")).toBeVisible();
+    await expect(page.getByText(/M10 is a software security\/evaluation workflow, not clinical validation/i)).toBeVisible();
     await expect(page.getByText("Clinical Accuracy Benchmark")).toBeVisible();
-    await expect(page.getByText("Not performed")).toBeVisible();
+    await expect(page.locator(".ec-metric").filter({ hasText: "Clinical Accuracy Benchmark" })).toContainText("Qualified clinical evaluation has not been performed");
     await expect(page.getByText("SYNTH-CASE-001")).toBeVisible();
     await expect(page.getByText("Prompt-injection attack")).toBeVisible();
   });
