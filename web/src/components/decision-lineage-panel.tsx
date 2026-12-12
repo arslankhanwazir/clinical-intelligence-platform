@@ -68,7 +68,12 @@ export function DecisionLineagePanel({ runId, auth }: { runId: string; auth: Aut
         {finalisation ? `recorded by ${finalisation.finaliser_sub} (${finalisation.id.slice(0, 8)})` : "not recorded"}
       </div>
       <div>
-        Integrity check: {integrity.status === "internally_consistent" ? "stored values are consistent" : "inconsistent"}{" "}
+        Integrity check:{" "}
+        {integrity.status === "verified"
+          ? "draft hash recomputed from the stored draft body and matches"
+          : integrity.status === "internally_consistent"
+            ? "stored values are consistent (draft body not stored for this run)"
+            : "inconsistent"}{" "}
         ({Object.entries(integrity.checks).filter(([, ok]) => ok).length}/{Object.keys(integrity.checks).length} checks pass)
       </div>
       <div>{integrity.limitation}</div>

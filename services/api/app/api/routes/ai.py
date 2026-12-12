@@ -32,7 +32,7 @@ from app.core.authorization import require_roles
 from app.core.config import Settings, get_settings
 from app.core.identity import Principal
 from app.core.tenant import TenantContext, get_tenant_context
-from app.ai_gateway.decision_run import record_decision_run
+from app.ai_gateway.decision_run import draft_body_sha256, record_decision_run
 from app.ai_gateway.models import DecisionRun
 from app.ai_gateway.review import DraftReview, ReviewError, record_draft_review
 from app.ai_gateway.finalisation import DraftFinalisation, finalise_draft
@@ -636,6 +636,7 @@ class DraftLineageRun(BaseModel):
     rule_pack_sha256: str | None
     evidence_reference_count: int
     evidence_references: list[dict[str, object]]
+    draft_body_stored: bool
     rule_input_snapshot_sha256: str | None
     verification_reasons: list[str]
     reason_codes: list[str]
@@ -647,7 +648,7 @@ class DraftLineageRun(BaseModel):
 class DraftLineageIntegrity(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    status: Literal["internally_consistent", "inconsistent"]
+    status: Literal["verified", "internally_consistent", "inconsistent"]
     checks: dict[str, bool]
     limitation: str
 
@@ -713,6 +714,7 @@ def get_draft_lineage(
             rule_pack_sha256=run.rule_pack_sha256,
             evidence_reference_count=len(run.evidence_refs or []),
             evidence_references=list(run.evidence_refs or []),
+            draft_body_stored=run.draft_body is not None,
             rule_input_snapshot_sha256=run.rule_input_snapshot_sha256,
             verification_reasons=list(run.verification_reasons or []),
             reason_codes=list(run.reason_codes or []),
@@ -745,12 +747,21 @@ def _lineage_integrity(run: DecisionRun) -> DraftLineageIntegrity:
             isinstance(ref, dict) and ref.get("document_sha256") for ref in refs
         ),
     }
+    if run.draft_body is not None:
+        recomputed = draft_body_sha256(run.draft_body)
+        checks["draft_sha256_recomputes_from_body"] = recomputed == run.draft_sha256
+        all_ok = all(checks.values())
+        return DraftLineageIntegrity(
+            status="verified" if all_ok else "inconsistent",
+            checks=checks,
+            limitation="The draft hash was recomputed from the stored draft body and compared with the recorded hash.",
+        )
     all_ok = all(checks.values())
     return DraftLineageIntegrity(
         status="internally_consistent" if all_ok else "inconsistent",
         checks=checks,
         limitation=(
-            "The stored draft body is not kept, so the draft hash cannot be recomputed from storage. "
-            "These checks confirm the stored values are well formed and consistent with each other."
+            "This run was recorded before the draft body was stored, so its draft hash cannot be recomputed. "
+            "The checks confirm only that the stored values are well formed and consistent with each other."
         ),
     )
