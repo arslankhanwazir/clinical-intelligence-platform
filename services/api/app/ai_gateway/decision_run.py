@@ -13,12 +13,20 @@ from app.ai_gateway.verifier import VERIFIER_VERSION
 from app.evidence.models import utc_now
 
 
+def draft_body_sha256(body: dict[str, Any]) -> str:
+    """SHA-256 over canonical JSON of a stored draft body (the same bytes the draft hash is computed over)."""
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def draft_body_of(response: SyntheticDraftResponse) -> dict[str, Any]:
+    # The run identifier names the stored record; it is not part of the draft content.
+    return response.model_dump(mode="json", exclude={"decision_run_id"})
+
+
 def canonical_draft_sha256(response: SyntheticDraftResponse) -> str:
     """SHA-256 over the canonical JSON of the full response the clinician would see."""
-    # The run identifier names the stored record; it is not part of the draft content.
-    payload = response.model_dump(mode="json", exclude={"decision_run_id"})
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    return draft_body_sha256(draft_body_of(response))
 
 
 def _evidence_refs(response: SyntheticDraftResponse) -> list[dict[str, Any]]:
@@ -72,6 +80,7 @@ def record_decision_run(
         verification_reasons=list(response.verification.reason_codes),
         reason_codes=list(response.reason_codes),
         draft_sha256=canonical_draft_sha256(response),
+        draft_body=draft_body_of(response),
         created_at=utc_now(),
     )
     db.add(row)

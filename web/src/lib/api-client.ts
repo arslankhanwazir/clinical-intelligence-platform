@@ -1295,7 +1295,7 @@ export interface DraftLineageRun {
 }
 
 export interface DraftLineageIntegrity {
-  status: "internally_consistent" | "inconsistent";
+  status: "verified" | "internally_consistent" | "inconsistent";
   checks: Record<string, boolean>;
   limitation: string;
 }

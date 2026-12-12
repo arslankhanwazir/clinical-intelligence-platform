@@ -44,6 +44,7 @@ class DecisionRun(Base):
     verification_reasons: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     reason_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     draft_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    draft_body: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

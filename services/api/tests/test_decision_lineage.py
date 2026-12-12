@@ -97,3 +97,60 @@ def test_lineage_flags_a_malformed_stored_hash(tenant_id):
     finally:
         db.rollback()
         db.close()
+
+
+def test_lineage_recomputes_the_draft_hash_from_the_stored_body(tenant_id):
+    from app.ai_gateway.decision_run import draft_body_sha256
+    from app.ai_gateway.models import DecisionRun
+    from app.api.routes.ai import _lineage_integrity
+    from tests.conftest import admin_session
+
+    body = {
+        "status": "draft",
+        "claims": [{"text": "Synthetic claim."}],
+        "case_id": "SYNTH-CASE-001",
+    }
+    run_id = _insert_draft_run(tenant_id)
+    db = admin_session()
+    try:
+        row = db.get(DecisionRun, run_id)
+        row.draft_body = body
+        row.draft_sha256 = draft_body_sha256(body)
+        result = _lineage_integrity(row)
+        assert result.status == "verified"
+        assert result.checks["draft_sha256_recomputes_from_body"] is True
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_lineage_detects_a_changed_stored_body(tenant_id):
+    from app.ai_gateway.decision_run import draft_body_sha256
+    from app.ai_gateway.models import DecisionRun
+    from app.api.routes.ai import _lineage_integrity
+    from tests.conftest import admin_session
+
+    original = {"status": "draft", "claims": [{"text": "Synthetic claim."}]}
+    run_id = _insert_draft_run(tenant_id)
+    db = admin_session()
+    try:
+        row = db.get(DecisionRun, run_id)
+        row.draft_sha256 = draft_body_sha256(original)
+        row.draft_body = {"status": "draft", "claims": [{"text": "Altered claim."}]}
+        result = _lineage_integrity(row)
+        assert result.status == "inconsistent"
+        assert result.checks["draft_sha256_recomputes_from_body"] is False
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_lineage_is_refused_for_a_user_without_the_clinician_role(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id, roles={"viewer"})
+    try:
+        response = _lineage(client, tenant_id, run_id)
+        assert response.status_code == 403
+        assert "run" not in response.json()
+    finally:
+        _clear()
