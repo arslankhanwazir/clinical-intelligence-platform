@@ -213,6 +213,23 @@ The 37 blank SBOM licence fields classify as follows:
 | File records | 7 | Four workflow files plus two requirements files and the npm lockfile; they are inventory entries, not third-party package components. |
 | **Total** | **37** | **Not 37 unknown third-party dependencies.** |
 
+### Latest installed Python environment report — PR #105 M10, 12 Dec 2026
+
+A new M10 job used Python's standard-library `importlib.metadata` to inventory the complete installed API development/test environment (including transitive distributions), plus `pip freeze --all`.
+
+- Workflow: [M10 PR #105 run 48986283787](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48986283787).
+- Artifact: `northstar-m10-python-transitive-licences`, artifact ID `16621477431`.
+- Downloaded ZIP SHA-256: `73aee4fecb32d72a57c05c7b255737bf9776c814af0884b6afb5048a800a3ce3`.
+- Installed distributions recorded: **66**, including the virtual environment's `pip` tool and development/test packages; this is not the product's runtime-only dependency set.
+- Licence metadata breakdown: **45** SPDX expressions, **16** legacy `License` metadata values, **5** OSI licence classifiers only, and **0** distributions with all three declaration fields absent.
+- The resolved freeze contains **66** versioned distribution lines. It is a runner/environment snapshot, not a cross-platform hash lock for every customer deployment.
+
+Two installed distributions did not expose a LICENSE/COPYING/NOTICE file path in their installed wheel:
+- `packageurl-python==0.17.6`: declares MIT in package metadata/classifier; the upstream repository includes `mit.LICENSE` (MIT text).
+- `pip-requirements-parser==32.0.1`: declares MIT in package metadata; the installed distribution exposed no licence-file path. PyPI release metadata identifies SPDX MIT and the current upstream AboutCode repository identifies MIT. Preserve the source distribution/notice evidence or counsel confirmation in the release notice bundle.
+
+Additional expressions needing a distribution-aware review include `cryptography` (`Apache-2.0 OR BSD-3-Clause`), `packaging` (`Apache-2.0 OR BSD-2-Clause`), `psycopg` and `psycopg-binary` (`LGPL-3.0-only`), and `certifi` / `hypothesis` (`MPL-2.0`). This report captures maintainer-provided metadata; it does not verify the legal status of each shipped source file or determine obligations for the final runtime bundle.
+
 ### GitHub Actions licence and transfer notes
 
 The 13 action references resolve to six upstream projects:
@@ -265,7 +282,7 @@ They do **not** demonstrate:
 
 ## 9. Current WP3 status
 
-**PARTIAL — improved, not legally cleared.** Direct Python pins and declared licences are listed; the latest 108-component CycloneDX SBOM's 37 blank fields are classified into Python packages, CI actions, internal project metadata and file records; upstream GitHub Action licences and the Gitleaks Action EULA have been inspected; PR #105 adds an M10 report of the full installed Python dependency environment and licence metadata. Final transitive report review, shipped-file notice bundle, actual built-file attribution, model/asset provenance and qualified legal review remain open. No representation that all code or assets can be assigned without third-party conditions is authorised by this inventory.
+**PARTIAL — improved, not legally cleared.** Direct Python pins and declared licences are listed; the latest 108-component CycloneDX SBOM's 37 blank fields are classified into Python packages, CI actions, internal project metadata and file records; upstream GitHub Action licences and the Gitleaks Action EULA have been inspected; PR #105 adds an M10 standard-library report of 66 installed Python distributions; the downloaded report records 45 SPDX expressions, 16 legacy licence text values, five classifier-only records and zero packages with all licence declaration fields absent. Final transitive report review, shipped-file notice bundle, actual built-file attribution, model/asset provenance and qualified legal review remain open. No representation that all code or assets can be assigned without third-party conditions is authorised by this inventory.
 
 
 ## 10. Git commit and pull-request attribution review — 12 December 2026
