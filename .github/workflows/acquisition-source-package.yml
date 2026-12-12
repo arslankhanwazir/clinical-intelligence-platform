@@ -155,7 +155,7 @@ jobs:
           mkdir -p release-package
           ARCHIVE="syntelio-${SHORT}.tar.gz"
           git archive --format=tar.gz --prefix="syntelio-${SHORT}/" --output="release-package/${ARCHIVE}" "$SHA"
-          sha256sum "release-package/${ARCHIVE}" > "release-package/${ARCHIVE}.sha256"
+          (cd release-package && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
           git ls-tree -r --full-tree "$SHA" > "release-package/tracked-files.txt"
           TRACKED_COUNT="$(git ls-tree -r --name-only "$SHA" | wc -l | tr -d ' ')"
           ARCHIVE_COUNT="$(tar -tzf "release-package/${ARCHIVE}" | awk '!/\/$/ { n++ } END { print n+0 }')"
