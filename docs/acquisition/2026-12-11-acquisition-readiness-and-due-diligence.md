@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`  
+**Verified repository baseline:** `main` — `ba4902a890a11e3800f06971307cbbdc699c1aee` (latest application-code baseline `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`; PRs #92–#93 add documentation/provenance only)  
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -55,11 +55,21 @@ The asset is offered for potential acquisition and further productisation by an 
 
 ## 4. Repository baseline and controls
 
+### Provisional source snapshot (not a release)
+
+- [Machine-readable source manifest](SYNTELIO-provisional-source-manifest-2026-12-12.json) — immutable commit `ba4902a`, tree `071f77a`, 410 tracked files and 68 directories.
+- [Source download, checksum and clean-install runbook](SYNTELIO-provisional-source-runbook-2026-12-12.md).
+- No tag, GitHub Release, downloaded archive checksum or clean-install report is present. Do not describe the manifest as a release or transfer package.
+
+
 - Verified `main` baseline: `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`, after PRs [#88](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/88), [#89](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/89), [#90](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/90) and [#91](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/91) were merged.
 - PR #88 adds a read-only display of the saved draft body and a database-level membership-suspension test.
 - PR #89 applies the SYNTELIO display name to the app shell, synthetic publisher labels and README title.
 - PR #90 verifies the existing successful synthetic draft creation can be read back through the lineage endpoint, the exact stored body matches the create response, the SHA-256 recomputes and integrity reports `verified`; it also asserts the patient link remains `not_linked`.
 - PR #91 reconciles the current SYNTELIO brand and buyer-facing documents, updates the FastAPI display title and sample environment labels, and corrects the architecture, M11, M12, ownership, ruleset and evidence documentation. It deliberately preserves compatibility-sensitive database, OIDC, package, service, metric and migration identifiers.
+- PR #92 adds a detailed software licence/provenance inventory, separates vulnerability scanning from licence clearance and synchronises the README/acquisition baseline.
+- PR #93 adds the full commit-attribution appendix for records with Claude author/committer metadata; it is a factual provenance disclosure, not a legal ownership conclusion.
+- The provisional source snapshot manifest and runbook identify the exact `ba4902a` commit/tree and 410 tracked file blobs. They remain provisional: no release tag exists, the archive SHA-256 is not computed, and clean-install verification is outstanding.
 - The PR #90 API workflow passed all three required checks: SQLite tests, PostgreSQL restricted-role/RLS security tests and quality checks. The SQLite run reported 335 passed and 24 skipped. [Run evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48964681386).
 - PR #91 passed API CI, M10 security/evaluation (including frontend responsive/axe regression, npm audit, SBOM, Semgrep, Trivy, ZAP and synthetic safety) and M11 Linux operational validation. [M10 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361344); [M11 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361380).
 - Main ruleset ID `29063587` was verified active: pull requests and `sqlite-tests`, `quality-checks`, `postgres-security-tests` are required; branch deletion and non-fast-forward updates are blocked. The ruleset requires zero independent approvals.
