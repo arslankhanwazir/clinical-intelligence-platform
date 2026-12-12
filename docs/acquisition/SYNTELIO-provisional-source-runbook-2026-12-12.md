@@ -1,7 +1,7 @@
 # SYNTELIO provisional acquisition-source snapshot runbook
 
 **Status:** provisional internal snapshot; owner-side archive download, checksum, extraction inventory and clean API/web verification **passed**; **not a published release**  
-**Current GitHub `main` (documentation-only after the candidate snapshot):** `525a1db1e217c091cb6a8753b1d2e9f525e6680f`  
+**Pre-final-verification main baseline:** `2e7eb05f9d8d56263300c9758c7530304b37a1a2`; PR #105 is the release-verification candidate (see current M14 tracker for its final merge SHA)  
 **Snapshot commit:** `4867ca64ef67782cb96bd6c037ab092cba7a116a`  
 **Application-code validation baseline:** `6856f7d245339901d207d561c6bfd2f9d05c724d`  
 **Git tree:** `a311ca40716f277d61647c24cc41b562e48fb036`  
@@ -9,7 +9,7 @@
 
 ## Current verification baseline — 12 December 2026
 
-The provisional manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. PRs #100 and #101 subsequently updated acquisition documentation only; their merge commits are `7f250bb9e5fbc6c0bcc85324b7ac116179c40207` and `525a1db1e217c091cb6a8753b1d2e9f525e6680f`. The latest application-code baseline remains PR #95 at `6856f7d245339901d207d561c6bfd2f9d05c724d`. The PR #101 API and Gitleaks jobs passed, and the latest main secret scan passed:
+The provisional manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. PRs #100–#104 added acquisition documentation and buyer-package/CI workflow close-out only; no application clinical logic changed. PR #105 prepares API, M10 and M11 same-SHA release verification. The latest application-code validation baseline remains PR #95 at `6856f7d245339901d207d561c6bfd2f9d05c724d`. The PR #102/#103 API CI and Gitleaks jobs passed; PR #105 has API/M10/M11/Gitleaks checks running against its exact head;
 - [API CI on PR #95 final head](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) — SQLite, PostgreSQL restricted-role/RLS and quality passed.
 - [M10 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
 - [M11 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
