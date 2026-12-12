@@ -1,0 +1,209 @@
+name: SYNTELIO Acquisition Source Package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/acquisition-source-package.yml"
+      - ".github/workflows/api-ci.yml"
+      - ".github/workflows/m10-security-qa.yml"
+      - ".github/workflows/m11-linux-validation.yml"
+      - "docs/acquisition/**"
+      - "docs/project/m10-*.md"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: syntelio-source-package-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Freeze, verify and package exact main SHA
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the exact pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Confirm the requested ref is main and capture immutable identifiers
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "This package workflow is only valid for the main branch." >&2
+            exit 1
+          fi
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          TREE_SHA="$(git rev-parse "${SOURCE_SHA}^{tree}")"
+          REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" || "$REMOTE_MAIN_SHA" != "$SOURCE_SHA" ]]; then
+            echo "main moved or checkout SHA mismatch; refusing to package." >&2
+            exit 1
+          fi
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "tree=$TREE_SHA" >> "$GITHUB_OUTPUT"
+          echo "short=${SOURCE_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for all four exact-SHA release workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.source.outputs.sha }}"
+          mkdir -p release-package
+          for attempt in $(seq 1 120); do
+            gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --commit "$SHA" \
+              --branch main \
+              --event push \
+              --limit 100 \
+              --json databaseId,workflowName,status,conclusion,headSha,url \
+              > /tmp/syntelio-runs.json
+            STATE="$(python - "$SHA" /tmp/syntelio-runs.json release-package/workflow-runs.json <<'PY'
+          import json, pathlib, sys
+          sha, source_path, output_path = sys.argv[1:]
+          records = json.loads(pathlib.Path(source_path).read_text(encoding="utf-8"))
+          expected = [
+              "NORTHSTAR API CI",
+              "NORTHSTAR M10 Evaluation and Security QA",
+              "NORTHSTAR M11 Linux Deployment and Operational Validation",
+              "Secret scan",
+          ]
+          selected = {}
+          for item in records:
+              if item.get("headSha") != sha or item.get("workflowName") not in expected:
+                  continue
+              name = item["workflowName"]
+              previous = selected.get(name)
+              if previous is None or int(item.get("databaseId", 0)) > int(previous.get("databaseId", 0)):
+                  selected[name] = item
+          failures = [
+              name for name, item in selected.items()
+              if item.get("status") == "completed" and item.get("conclusion") != "success"
+          ]
+          if failures:
+              print("FAILED:" + ",".join(failures))
+              raise SystemExit(2)
+          missing = [name for name in expected if name not in selected]
+          unfinished = [
+              name for name in expected
+              if name in selected and (
+                  selected[name].get("status") != "completed" or selected[name].get("conclusion") != "success"
+              )
+          ]
+          if missing or unfinished:
+              print("WAITING:" + ",".join(missing + unfinished))
+              raise SystemExit(1)
+          evidence = []
+          for name in expected:
+              item = selected[name]
+              evidence.append({
+                  "workflow": name,
+                  "run_id": int(item["databaseId"]),
+                  "conclusion": item["conclusion"],
+                  "head_sha": item["headSha"],
+                  "url": item["url"],
+              })
+          pathlib.Path(output_path).write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+          print("READY")
+          PY
+          )" || CODE=$?
+            CODE="${CODE:-0}"
+            if [[ "$STATE" == "READY" && "$CODE" -eq 0 ]]; then
+              echo "All four workflows passed for $SHA."
+              exit 0
+            fi
+            if [[ "$CODE" -eq 2 || "$STATE" == FAILED:* ]]; then
+              echo "At least one exact-SHA release workflow failed: $STATE" >&2
+              exit 1
+            fi
+            echo "Waiting for exact-SHA release checks (attempt $attempt/120): $STATE"
+            unset CODE
+            sleep 15
+          done
+          echo "Timed out waiting for exact-SHA release workflow results." >&2
+          exit 1
+
+      - name: Reconfirm main still points to the exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.source.outputs.sha }}"
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "$CURRENT_MAIN_SHA" != "$SHA" ]]; then
+            echo "main moved while release checks were running; refusing to package an older commit." >&2
+            exit 1
+          fi
+
+      - name: Generate archive, checksum, tracked-file inventory and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.source.outputs.sha }}"
+          TREE="${{ steps.source.outputs.tree }}"
+          SHORT="${{ steps.source.outputs.short }}"
+          mkdir -p release-package
+          ARCHIVE="syntelio-${SHORT}.tar.gz"
+          git archive --format=tar.gz --prefix="syntelio-${SHORT}/" --output="release-package/${ARCHIVE}" "$SHA"
+          (cd release-package && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          git ls-tree -r --full-tree "$SHA" > "release-package/tracked-files.txt"
+          TRACKED_COUNT="$(git ls-tree -r --name-only "$SHA" | wc -l | tr -d ' ')"
+          ARCHIVE_COUNT="$(tar -tzf "release-package/${ARCHIVE}" | awk '!/\/$/ { n++ } END { print n+0 }')"
+          if [[ "$TRACKED_COUNT" != "$ARCHIVE_COUNT" ]]; then
+            echo "Archive file count $ARCHIVE_COUNT differs from tracked Git count $TRACKED_COUNT." >&2
+            exit 1
+          fi
+          python - "$SHA" "$TREE" "$ARCHIVE" "$TRACKED_COUNT" release-package/workflow-runs.json release-package/"$ARCHIVE" <<'PY'
+          import hashlib, json, pathlib, sys
+          sha, tree, archive_name, tracked_count, runs_path, archive_path = sys.argv[1:]
+          archive = pathlib.Path(archive_path)
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          evidence = json.loads(pathlib.Path(runs_path).read_text(encoding="utf-8"))
+          if len(evidence) != 4 or any(row.get("head_sha") != sha or row.get("conclusion") != "success" for row in evidence):
+              raise SystemExit("Manifest refused: four exact-SHA successful workflow records are not present.")
+          manifest = {
+              "product": "SYNTELIO",
+              "repository": "arslankhanwazir/clinical-intelligence-platform",
+              "source_commit": sha,
+              "source_tree": tree,
+              "archive_file": archive_name,
+              "archive_format": "tar.gz",
+              "archive_bytes": archive.stat().st_size,
+              "archive_sha256": digest,
+              "tracked_file_count": int(tracked_count),
+              "workflow_verification": evidence,
+              "status": "source archive candidate; not tagged or published as a GitHub Release",
+              "notes": [
+                  "The four release workflows are recorded as completed successfully against this exact source SHA.",
+                  "This manifest does not establish legal title, licence clearance, clinical validation, regulatory approval or buyer acceptance.",
+                  "Do not circulate externally until repository confidentiality, access review and counsel approval are complete."
+              ]
+          }
+          pathlib.Path("release-package/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
+          PY
+          (cd release-package && sha256sum --check "${ARCHIVE}.sha256")
+          tar -tzf "release-package/${ARCHIVE}" >/dev/null
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "$CURRENT_MAIN_SHA" != "$SHA" ]]; then
+            echo "main moved during archive creation; refusing to upload an archive for a non-current main." >&2
+            exit 1
+          fi
+
+      - name: Upload exact-SHA acquisition source package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: syntelio-acquisition-source-${{ steps.source.outputs.short }}
+          path: release-package/
+          if-no-files-found: error
+          retention-days: 30

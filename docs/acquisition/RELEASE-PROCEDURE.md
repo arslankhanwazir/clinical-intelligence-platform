@@ -24,6 +24,16 @@
 - The repository was still public at the 12 December audit. Make it private and review authorised collaborators before any buyer is given source access or confidential diligence material. Do not share credentials or unrestricted source access before qualification and counsel-approved controls.
 - Counsel must review title, contributor/AI-assisted contributions, licences, third-party assets, transfer scope and transaction documents. This procedure is not legal clearance.
 
+## Automated exact-SHA source package artifact
+
+The repository now includes `.github/workflows/acquisition-source-package.yml` ("SYNTELIO Acquisition Source Package"). On relevant pushes to `main`, it waits until API CI, M10, M11 and Gitleaks have all completed successfully for the same exact `head_sha`. It then:
+- Creates `syntelio-<SHA7>.tar.gz` from that commit with `git archive`.
+- Verifies the archive can be listed and that its file count matches the commit's tracked Git tree.
+- Computes SHA-256 and writes a JSON manifest containing the full source/tree SHA, archive byte size/hash and the four exact-SHA workflow run IDs/URLs.
+- Uploads the archive, manifest, SHA-256 file, tracked-file inventory and workflow evidence as artifact `syntelio-acquisition-source-<SHA7>` (30-day retention).
+
+Download the artifact promptly and store it in the seller-controlled release folder. The artifact is a reproducible candidate package, not a GitHub Release or annotated tag. The workflow does not change repository visibility or grant buyer access. Do not distribute it until the repository is private, access is reviewed and counsel has approved the title/licence/asset disclosures. If any later commit is made, its source SHA and package artifact must be regenerated.
+
 ## Browser test-count labels (use the scope and date with every number)
 - Historical M10 acceptance baseline (30 November 2026): **84 passed** on the original M10 feature-branch snapshot. This is a historical result, not the latest browser count.
 - Latest M10 CI observation (12 December 2026, main `9ca84e1`, run [48989624812](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48989624812)): **248 passed** across the selected file patterns `tests/m9`, `tests/m12` and `tests/oidc-pkce.spec.ts` — breakdown: 236 M9, 4 M12 synthetic replay and 8 OIDC/PKCE executions. The Playwright configuration uses four Chromium viewport projects. These are reporter executions, not a count of unique test definitions or a clinical-validation result.
