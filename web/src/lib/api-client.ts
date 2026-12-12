@@ -1285,9 +1285,19 @@ export interface DraftLineageRun {
   rule_pack_version: string | null;
   rule_pack_sha256: string | null;
   evidence_reference_count: number;
+  evidence_references: Record<string, unknown>[];
+  rule_input_snapshot_sha256: string | null;
+  verification_reasons: string[];
+  reason_codes: string[];
   draft_sha256: string;
   patient_context_snapshot_sha256: string;
   created_at: string;
+}
+
+export interface DraftLineageIntegrity {
+  status: "internally_consistent" | "inconsistent";
+  checks: Record<string, boolean>;
+  limitation: string;
 }
 
 export interface DraftLineageRecord {
@@ -1295,6 +1305,7 @@ export interface DraftLineageRecord {
   review: DraftReviewRecord | null;
   finalisation: DraftFinalisationRecord | null;
   patient_link: { status: "not_linked"; reason: string };
+  integrity: DraftLineageIntegrity;
 }
 
 /** Read-only lineage of one decision run: record, clinician review and finalisation. */

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -633,9 +635,21 @@ class DraftLineageRun(BaseModel):
     rule_pack_version: str | None
     rule_pack_sha256: str | None
     evidence_reference_count: int
+    evidence_references: list[dict[str, object]]
+    rule_input_snapshot_sha256: str | None
+    verification_reasons: list[str]
+    reason_codes: list[str]
     draft_sha256: str
     patient_context_snapshot_sha256: str
     created_at: str
+
+
+class DraftLineageIntegrity(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal["internally_consistent", "inconsistent"]
+    checks: dict[str, bool]
+    limitation: str
 
 
 class DraftLineagePatientLink(BaseModel):
@@ -652,6 +666,7 @@ class DraftLineageRecord(BaseModel):
     review: DraftReviewRecord | None
     finalisation: DraftFinalisationRecord | None
     patient_link: DraftLineagePatientLink
+    integrity: DraftLineageIntegrity
 
 
 @router.get("/drafts/{run_id}/lineage", response_model=DraftLineageRecord)
@@ -697,6 +712,10 @@ def get_draft_lineage(
             rule_pack_version=run.rule_pack_version,
             rule_pack_sha256=run.rule_pack_sha256,
             evidence_reference_count=len(run.evidence_refs or []),
+            evidence_references=list(run.evidence_refs or []),
+            rule_input_snapshot_sha256=run.rule_input_snapshot_sha256,
+            verification_reasons=list(run.verification_reasons or []),
+            reason_codes=list(run.reason_codes or []),
             draft_sha256=run.draft_sha256,
             patient_context_snapshot_sha256=run.patient_context_snapshot_sha256,
             created_at=run.created_at.isoformat(),
@@ -706,5 +725,32 @@ def get_draft_lineage(
         patient_link=DraftLineagePatientLink(
             status="not_linked",
             reason="This decision run processed the fixed synthetic case, not a stored patient's records.",
+        ),
+        integrity=_lineage_integrity(run),
+    )
+
+
+def _is_sha256(value: str | None) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _lineage_integrity(run: DecisionRun) -> DraftLineageIntegrity:
+    refs = list(run.evidence_refs or [])
+    rule_pack_consistent = (run.rule_pack_id is None) == (run.rule_pack_sha256 is None)
+    checks = {
+        "draft_sha256_well_formed": _is_sha256(run.draft_sha256),
+        "snapshot_sha256_well_formed": _is_sha256(run.patient_context_snapshot_sha256),
+        "rule_pack_hash_consistent": rule_pack_consistent,
+        "evidence_references_well_formed": all(
+            isinstance(ref, dict) and ref.get("document_sha256") for ref in refs
+        ),
+    }
+    all_ok = all(checks.values())
+    return DraftLineageIntegrity(
+        status="internally_consistent" if all_ok else "inconsistent",
+        checks=checks,
+        limitation=(
+            "The stored draft body is not kept, so the draft hash cannot be recomputed from storage. "
+            "These checks confirm the stored values are well formed and consistent with each other."
         ),
     )
