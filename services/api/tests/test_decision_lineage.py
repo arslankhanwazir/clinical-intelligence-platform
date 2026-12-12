@@ -48,3 +48,17 @@ def test_lineage_unknown_run_returns_404(client, tenant_id):
         assert response.status_code == 404
     finally:
         _clear()
+
+
+OTHER_TENANT = "22222222-2222-4222-8222-222222222222"
+
+
+def test_lineage_is_refused_for_a_tenant_the_user_does_not_belong_to(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        response = _lineage(client, OTHER_TENANT, run_id)
+        assert response.status_code == 403
+        assert "run" not in response.json()
+    finally:
+        _clear()

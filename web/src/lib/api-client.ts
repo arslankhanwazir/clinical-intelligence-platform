@@ -1271,3 +1271,33 @@ export async function fetchHealthStatus(): Promise<HealthCheckResult> {
     };
   }
 }
+
+export interface DraftLineageRun {
+  id: string;
+  case_id: string;
+  outcome: string;
+  model: string | null;
+  model_digest: string | null;
+  prompt_version: string;
+  verifier_version: string;
+  verification_status: string;
+  rule_pack_id: string | null;
+  rule_pack_version: string | null;
+  rule_pack_sha256: string | null;
+  evidence_reference_count: number;
+  draft_sha256: string;
+  patient_context_snapshot_sha256: string;
+  created_at: string;
+}
+
+export interface DraftLineageRecord {
+  run: DraftLineageRun;
+  review: DraftReviewRecord | null;
+  finalisation: DraftFinalisationRecord | null;
+  patient_link: { status: "not_linked"; reason: string };
+}
+
+/** Read-only lineage of one decision run: record, clinician review and finalisation. */
+export function fetchDraftLineage(auth: AuthContext, runId: string): Promise<DraftLineageRecord> {
+  return apiRequest<DraftLineageRecord>(`/api/v1/ai/drafts/${encodeURIComponent(runId)}/lineage`, auth);
+}
