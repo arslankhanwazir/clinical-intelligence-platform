@@ -2,7 +2,7 @@
 
 **Snapshot date:** 12 December 2026  
 **Purpose:** public-source qualification for M14 WP8  
-**Status:** desk research completed for first shortlist · no outreach sent · no interest expressed
+**Status:** desk research completed for 20-target researched shortlist · no outreach sent · no interest expressed
 
 ## Documents
 
