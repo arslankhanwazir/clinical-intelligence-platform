@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `4867ca64ef67782cb96bd6c037ab092cba7a116a` (PR #95 is the latest application-code change at `6856f7d`; PRs #96–#99 are documentation/acquisition-material changes, with PR #99 reconciling the current acquisition register)
+**Provisional source snapshot:** `4867ca64ef67782cb96bd6c037ab092cba7a116a` (423 tracked files; latest application-code validation baseline remains `6856f7d`; PR #100 subsequently refreshed acquisition-facing documentation only at merge commit `7f250bb`)
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -93,13 +93,13 @@ Dependency review is not complete:
 
 ## Provisional source snapshot refresh — 12 December 2026
 
-The provisional source manifest has been refreshed for current `main` commit `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`. The complete recursive tree records 423 files, 70 directories and 4,417,372 aggregate file bytes (493 total tree entries; not truncated).
+The provisional source manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`. The complete recursive tree records 423 files, 70 directories and 4,417,372 aggregate file bytes (493 total tree entries; not truncated).
 
 **This remains a Git-tree manifest, not a release.** No tag, GitHub Release, source archive SHA-256, clean archive extraction or clean install is claimed. The archive download could not be completed in the current working runtime because the GitHub archive host did not resolve. Use the updated source runbook to download the immutable commit archive from the owner's Windows environment and finish the checksum/clean-install steps before creating the acquisition tag.
 
 ## Buyer demonstration status — 12 December 2026
 
-The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshot plan, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 merged as `6856f7d245339901d207d561c6bfd2f9d05c724d`, correcting misleading Administration, Integration and Evaluation labels. API CI passed on PR #95 final head; post-merge M10 (including ZAP and responsive/axe), M11 and secret scan passed on `6856f7d`. PR #99's documentation-only acquisition-register update passed API CI and Gitleaks. Current main secret scan passed on `4867ca64ef67782cb96bd6c037ab092cba7a116a`.
+The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshot plan, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 merged as `6856f7d245339901d207d561c6bfd2f9d05c724d`, correcting misleading Administration, Integration and Evaluation labels. API CI passed on PR #95 final head; post-merge M10 (including ZAP and responsive/axe), M11 and secret scan passed on `6856f7d`. PR #99's documentation-only acquisition-register update passed API CI and Gitleaks. The main secret scan also passed after the PR #100 documentation-only merge at `7f250bb9e5fbc6c0bcc85324b7ac116179c40207` ([run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977147998)).
 
 The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
 

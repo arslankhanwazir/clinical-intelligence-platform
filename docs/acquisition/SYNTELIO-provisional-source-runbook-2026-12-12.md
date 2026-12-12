@@ -8,11 +8,11 @@
 
 ## Current verification baseline — 12 December 2026
 
-The provisional manifest pins current main commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. Application-code verification is based on merged PR #95 and the latest documentation-only PR #99:
+The provisional manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. PR #100 subsequently updated only acquisition documentation; its merge commit is `7f250bb9e5fbc6c0bcc85324b7ac116179c40207`. Application-code verification is based on merged PR #95 and the latest documentation-only PR #99:
 - [API CI on PR #95 final head](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) — SQLite, PostgreSQL restricted-role/RLS and quality passed.
 - [M10 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
 - [M11 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
-- [Main secret scan on current `main` `4867ca6`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973234519) — passed.
+- [Main secret scan after the PR #100 documentation-only merge `7f250bb`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977147998) — passed.
 - PR #99 documentation-only reconciliation passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136988) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136977).
 
 The final source ZIP download, SHA-256 calculation and clean extraction/install remain **not verified**. In this working runtime, the GitHub archive host could not be resolved; Git tree and Git blob identifiers are not a substitute for an archive digest. Complete those checks from the owner's Windows environment before tagging or circulating a transfer package.
