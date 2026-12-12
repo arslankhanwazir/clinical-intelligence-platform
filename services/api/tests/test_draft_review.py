@@ -18,7 +18,7 @@ HASH_A = "a" * 64
 HASH_B = "b" * 64
 
 
-def _insert_draft_run(tenant_id: str) -> str:
+def _insert_draft_run(tenant_id: str, draft_body=None, draft_sha256: str = HASH_B) -> str:
     run_id = str(uuid4())
     db = admin_session()
     try:
@@ -39,7 +39,8 @@ def _insert_draft_run(tenant_id: str) -> str:
                 verification_status="passed",
                 verification_reasons=[],
                 reason_codes=[],
-                draft_sha256=HASH_B,
+                draft_sha256=draft_sha256,
+                draft_body=draft_body,
                 created_at=utc_now(),
             )
         )
