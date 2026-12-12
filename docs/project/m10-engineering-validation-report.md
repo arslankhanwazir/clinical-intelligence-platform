@@ -37,7 +37,7 @@ All results below are tied to evaluated code commit `f16a2f6b96736101dadc0d16627
 | Frontend TypeScript | **Pass** | `npm run typecheck`. |
 | Frontend ESLint | **Pass** | `npm run lint`. |
 | Next.js production build | **Pass** | Production build completed. |
-| Playwright responsive suite | **84 passed** | Four responsive viewport projects: desktop 1440, laptop 1024, tablet 768 and mobile 390. |
+| Playwright responsive suite (M10 CI scope: tests/m9) | **84 passed** | Four responsive viewport projects: desktop 1440, laptop 1024, tablet 768 and mobile 390. The full browser suite is 236 tests; this row is the M10 subset only. |
 | Synthetic M10 benchmark | **8/8 categories; 13/13 tests passed** | Registry report status `passed`; pytest exit code 0. |
 | Semgrep | **0 findings; 0 scan errors** | JSON report inspected. |
 | Trivy filesystem/dependency scan | **No vulnerability or misconfiguration entries** | The scanned API requirements and web package-lock targets returned zero vulnerability/misconfiguration entries. This is not a full host or penetration test. |
