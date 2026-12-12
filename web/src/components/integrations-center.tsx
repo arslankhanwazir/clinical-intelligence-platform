@@ -27,9 +27,9 @@ const ENDPOINTS = [
   { res: "AllergyIntolerance", path: "/api/v1/patient-context/imports/json", map: "Substance, manifestation, verified status", limit: "120/min", sync: "2026-11-28 10:15", status: "Configured (Simulated)" }
 ];
 const ACCOUNTS = [
-  { id: "svc_lab_import", client: "East Clinic LIS Adapter", scopes: "observations:import, patient:match", quota: "1000 req/hr", q: 0.62, expiry: "2027-01-01", status: "Active (MFA service token)" },
-  { id: "svc_fhir_gateway", client: "North Clinic EHR Gateway", scopes: "patient:read, encounter:read", quota: "2500 req/hr", q: 0.41, expiry: "2027-06-30", status: "Active (TLS client cert)" },
-  { id: "svc_audit_exporter", client: "Institutional Audit Exporter", scopes: "audit:read (masked PHI)", quota: "500 req/hr", q: 0.18, expiry: "2027-03-31", status: "Active (Scoped token)" }
+  { id: "svc_lab_import", client: "East Clinic LIS Adapter", scopes: "observations:import, patient:match", quota: "Reference only", q: 0, expiry: "Not provisioned", status: "Not provisioned · demo specification" },
+  { id: "svc_fhir_gateway", client: "North Clinic EHR Gateway", scopes: "patient:read, encounter:read", quota: "Reference only", q: 0, expiry: "Not provisioned", status: "Not provisioned · demo specification" },
+  { id: "svc_audit_exporter", client: "Institutional Audit Exporter", scopes: "audit:read (masked PHI)", quota: "Reference only", q: 0, expiry: "Not provisioned", status: "Not provisioned · demo specification" }
 ];
 
 export function IntegrationsCenter() {
@@ -259,9 +259,9 @@ export function IntegrationsCenter() {
           <div className="int-head">
             <div>
               <h2 className="int-title">Authorized Integration Accounts &amp; Scopes</h2>
-              <p className="int-sub">Strict credential minimization · Passwords and tokens omitted</p>
+              <p className="int-sub">Illustrative account/scope matrix only · no live integration accounts or credentials are provisioned</p>
             </div>
-            <StatusPill tone="info">No secrets displayed</StatusPill>
+            <StatusPill tone="neutral">No credentials provisioned</StatusPill>
           </div>
           <div className="int-table-wrap" tabIndex={0} role="region" aria-label="Scrollable authorized integration accounts table">
             <table className="int-table">
@@ -277,13 +277,13 @@ export function IntegrationsCenter() {
                       <div className="int-meter"><motion.span className="int-meter-fill" initial={reduceMotion ? false : { scaleX: 0 }} animate={{ scaleX: row.q }} transition={reduceMotion ? { duration: 0 } : { duration: 1.1, ease: [0.2, 0.8, 0.2, 1], delay: 0.2 + i * 0.1 }} /></div>
                     </td>
                     <td className="int-muted int-small">{row.expiry}</td>
-                    <td><StatusPill tone="success">{row.status}</StatusPill></td>
+                    <td><StatusPill tone="neutral">{row.status}</StatusPill></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="int-foot"><ShieldCheck size={14} className="int-teal-ico shrink-0" /><span>Zero-Trust Credential Standard: Passwords and private keys are never stored in or returned to frontend browsers.</span></div>
+          <div className="int-foot"><ShieldCheck size={14} className="int-teal-ico shrink-0" /><span>Credential-handling requirement for a future deployment: secrets must remain server-side. This synthetic screen contains no live credentials.</span></div>
         </section>
       ) : null}
     </div>
