@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `dea3542da8d97e0fad07e65d79bf1da654e6ae2c` (PR #95 application/UI corrections passed API, M10, M11 and secret-scan evidence; PR #96 seller-review acquisition package and PR #97–#98 buyer-research documents followed as documentation-only changes)  
+**Verified repository baseline:** `main` — `4867ca64ef67782cb96bd6c037ab092cba7a116a` (PR #95 is the latest application-code change at `6856f7d`; PRs #96–#99 are documentation/acquisition-material changes, with PR #99 reconciling the current acquisition register)
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -57,12 +57,12 @@ The asset is offered for potential acquisition and further productisation by an 
 
 ### Provisional source snapshot (not a release)
 
-- [Machine-readable source manifest](SYNTELIO-provisional-source-manifest-2026-12-12.json) — immutable commit `ba4902a`, tree `071f77a`, 410 tracked files and 68 directories.
+- [Machine-readable source manifest](SYNTELIO-provisional-source-manifest-2026-12-12.json) — immutable source snapshot `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`, 423 tracked files and 70 directories.
 - [Source download, checksum and clean-install runbook](SYNTELIO-provisional-source-runbook-2026-12-12.md).
 - No tag, GitHub Release, downloaded archive checksum or clean-install report is present. Do not describe the manifest as a release or transfer package.
 
 
-- Verified `main` baseline: `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`, after PRs [#88](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/88), [#89](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/89), [#90](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/90) and [#91](https://github.com/arslankhanwazir/clinical-intelligence-platform/pull/91) were merged.
+- Application-code validation baseline: `6856f7d245339901d207d561c6bfd2f9d05c724d`; the current `main` snapshot is `4867ca64ef67782cb96bd6c037ab092cba7a116a` after documentation-only PR #99.
 - PR #88 adds a read-only display of the saved draft body and a database-level membership-suspension test.
 - PR #89 applies the SYNTELIO display name to the app shell, synthetic publisher labels and README title.
 - PR #90 verifies the existing successful synthetic draft creation can be read back through the lineage endpoint, the exact stored body matches the create response, the SHA-256 recomputes and integrity reports `verified`; it also asserts the patient link remains `not_linked`.
@@ -70,7 +70,7 @@ The asset is offered for potential acquisition and further productisation by an 
 - PR #92 adds a detailed software licence/provenance inventory, separates vulnerability scanning from licence clearance and synchronises the README/acquisition baseline.
 - PR #93 adds the full commit-attribution appendix for records with Claude author/committer metadata; it is a factual provenance disclosure, not a legal ownership conclusion.
 - PR #96 adds the seller-review acquisition teaser, technical diligence brief, proposed asset schedule, risk register, buyer FAQ and non-binding transaction outline. The 10-slide strategic acquisition deck is linked from `docs/acquisition/buyer-package/README.md`. These materials are not authorised for external circulation until seller and counsel review, verified contact details and final-release checks are complete.
-- The provisional source snapshot manifest and runbook identify the exact `ba4902a` commit/tree and 410 tracked file blobs. They remain provisional: no release tag exists, the archive SHA-256 is not computed, and clean-install verification is outstanding.
+- The provisional source snapshot manifest and runbook identify the exact `4867ca6` commit/tree and 423 tracked file blobs; PR #99's latest documentation reconciliation is included in this snapshot.
 - The PR #90 API workflow passed all three required checks: SQLite tests, PostgreSQL restricted-role/RLS security tests and quality checks. The SQLite run reported 335 passed and 24 skipped. [Run evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48964681386).
 - PR #91 passed API CI, M10 security/evaluation (including frontend responsive/axe regression, npm audit, SBOM, Semgrep, Trivy, ZAP and synthetic safety) and M11 Linux operational validation. [M10 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361344); [M11 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361380).
 - Main ruleset ID `29063587` was verified active: pull requests and `sqlite-tests`, `quality-checks`, `postgres-security-tests` are required; branch deletion and non-fast-forward updates are blocked. The ruleset requires zero independent approvals.
@@ -87,25 +87,25 @@ Before any transfer, qualified counsel must reconcile contributor and commit his
 Dependency review is not complete:
 - Python dependency files pin direct runtime/development packages, but no complete transitive Python lock/licence schedule is present.
 - The npm lockfile contains licence metadata for its package records, but individual licences and notices still require review for distributed runtime assets.
-- The PR #91 CycloneDX 1.7 SBOM generated by Syft 1.57.2 contains 108 components; 71 have a licence value and 37 have no licence value in the SBOM. Missing SBOM metadata does not by itself mean a component is unlicensed. See the current [software licence and provenance inventory](../security/software-license-and-provenance-inventory.md) for exact npm lockfile counts, direct Python pins, missing-component groups, archive digest and unresolved actions.
+- The PR #91 CycloneDX 1.7 SBOM generated by Syft 1.57.2 contains 108 components; 71 have a licence value and 37 have no licence value in the SBOM. Missing SBOM metadata does not by itself mean a component is unlicensed. See the current [software licence and provenance inventory](../security/software-license-and-provenance-inventory.md) for exact npm lockfile counts, direct Python pins, missing-component groups, SBOM artifact checksum and unresolved actions.
 - LGPL, MPL, CC-BY and other non-MIT obligations require item-specific legal review. PyPI/npm metadata are declarations from package publishers, not legal advice.
 - Do not represent the source code as free of third-party obligations or transfer rights that the seller does not own.
 
 ## Provisional source snapshot refresh — 12 December 2026
 
-The provisional source manifest has been regenerated for current `main` commit `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`, tree `eec6c4209ddf3da3d37126ae978183c1dcb066a3`. The complete recursive tree records 423 files, 70 directories and 4,416,044 aggregate file bytes.
+The provisional source manifest has been refreshed for current `main` commit `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`. The complete recursive tree records 423 files, 70 directories and 4,417,372 aggregate file bytes (493 total tree entries; not truncated).
 
 **This remains a Git-tree manifest, not a release.** No tag, GitHub Release, source archive SHA-256, clean archive extraction or clean install is claimed. The archive download could not be completed in the current working runtime because the GitHub archive host did not resolve. Use the updated source runbook to download the immutable commit archive from the owner's Windows environment and finish the checksum/clean-install steps before creating the acquisition tag.
 
 ## Buyer demonstration status — 12 December 2026
 
-The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshot plan, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 merged as `6856f7d245339901d207d561c6bfd2f9d05c724d`, correcting Administration tenant/MFA/session labels, Integration service-account provisioning labels and Evaluation clinical-evaluation status. Its final PR head passed API CI, M10 (including responsive/axe Playwright and ZAP), M11 and Gitleaks. Post-merge main M10, M11 and secret scan also passed on `6856f7d`.
+The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshot plan, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 merged as `6856f7d245339901d207d561c6bfd2f9d05c724d`, correcting misleading Administration, Integration and Evaluation labels. API CI passed on PR #95 final head; post-merge M10 (including ZAP and responsive/axe), M11 and secret scan passed on `6856f7d`. PR #99's documentation-only acquisition-register update passed API CI and Gitleaks. Current main secret scan passed on `4867ca64ef67782cb96bd6c037ab092cba7a116a`.
 
 The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
 
 ## Strategic buyer pipeline status — 12 December 2026
 
-The initial eight-company research pass was merged in PR #97. PR #98 expanded the first-pass research to **20 organisations** and added four further tailored first-contact drafts; PR #98 merged as `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`. The pipeline distinguishes strategic product adjacency from actual acquisition evidence and includes explicit fit barriers and public contact routes.
+The initial eight-company research pass was merged in PR #97. PR #98 expanded the first-pass research to **20 organisations** and added four further tailored first-contact drafts; PR #98 merged as `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`; PR #99 subsequently merged the acquisition-register reconciliation as `4867ca64ef67782cb96bd6c037ab092cba7a116a`. The pipeline distinguishes strategic product adjacency from actual acquisition evidence and includes explicit fit barriers and public contact routes.
 
 **No outreach has been sent, no NDA is signed and no target has expressed interest.** The 20 names are research targets, not qualified buyers. Before first contact, the seller must approve the teaser/deck and select the first wave; use only a verified public contact route and do not send source code on first contact.
 

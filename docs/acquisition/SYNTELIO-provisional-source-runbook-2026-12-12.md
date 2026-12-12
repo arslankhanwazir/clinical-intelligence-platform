@@ -1,19 +1,19 @@
 # SYNTELIO provisional acquisition-source snapshot runbook
 
 **Status:** provisional internal snapshot; **not a published release**  
-**Snapshot commit:** `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`  
+**Snapshot commit:** `4867ca64ef67782cb96bd6c037ab092cba7a116a`  
 **Application-code validation baseline:** `6856f7d245339901d207d561c6bfd2f9d05c724d`  
-**Git tree:** `eec6c4209ddf3da3d37126ae978183c1dcb066a3`  
-**Tracked inventory:** 423 files, 70 directories, 4,416,044 aggregate file bytes; recursive Git tree contains 493 entries and is not truncated.
+**Git tree:** `a311ca40716f277d61647c24cc41b562e48fb036`  
+**Tracked inventory:** 423 files, 70 directories, 4,417,372 aggregate file bytes; recursive Git tree contains 493 entries and is not truncated.
 
 ## Current verification baseline — 12 December 2026
 
-The provisional manifest now pins current main commit `dea3542da8d97e0fad07e65d79bf1da654e6ae2c` and its complete Git tree. Application-code verification is based on merged PR #95:
+The provisional manifest pins current main commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. Application-code verification is based on merged PR #95 and the latest documentation-only PR #99:
 - [API CI on PR #95 final head](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) — SQLite, PostgreSQL restricted-role/RLS and quality passed.
-- [M10 on post-merge main `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
-- [M11 on post-merge main `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
-- [Secret scan on `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233294) — passed.
-- PR #98 adds buyer-research documents only and passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339267) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339330).
+- [M10 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
+- [M11 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
+- [Main secret scan on current `main` `4867ca6`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973234519) — passed.
+- PR #99 documentation-only reconciliation passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136988) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136977).
 
 The final source ZIP download, SHA-256 calculation and clean extraction/install remain **not verified**. In this working runtime, the GitHub archive host could not be resolved; Git tree and Git blob identifiers are not a substitute for an archive digest. Complete those checks from the owner's Windows environment before tagging or circulating a transfer package.
 
@@ -29,12 +29,12 @@ The GitHub repository remains public pending the owner's inspection/access decis
 
 Use the immutable commit URL, not a moving branch name:
 
-`https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/dea3542da8d97e0fad07e65d79bf1da654e6ae2c.zip`
+`https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/4867ca64ef67782cb96bd6c037ab092cba7a116a.zip`
 
 On Windows PowerShell:
 
 ```powershell
-$Commit = "dea3542da8d97e0fad07e65d79bf1da654e6ae2c"
+$Commit = "4867ca64ef67782cb96bd6c037ab092cba7a116a"
 $Url = "https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/$Commit.zip"
 $Archive = "SYNTELIO-$Commit.zip"
 

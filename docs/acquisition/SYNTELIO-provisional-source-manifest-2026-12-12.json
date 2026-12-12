@@ -3,17 +3,17 @@
   "status": "PROVISIONAL_INTERNAL_SNAPSHOT_NOT_A_RELEASE",
   "product_name": "SYNTELIO",
   "repository": "arslankhanwazir/clinical-intelligence-platform",
-  "inspected_at_utc": "2026-12-12T12:15:11.444Z",
+  "inspected_at_utc": "2026-12-12T12:57:53.626Z",
   "source_commit": {
     "ref": "main",
-    "sha": "dea3542da8d97e0fad07e65d79bf1da654e6ae2c",
-    "commit_url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/commit/dea3542da8d97e0fad07e65d79bf1da654e6ae2c",
-    "parent_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
-    "tree_sha": "eec6c4209ddf3da3d37126ae978183c1dcb066a3"
+    "sha": "4867ca64ef67782cb96bd6c037ab092cba7a116a",
+    "commit_url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/commit/4867ca64ef67782cb96bd6c037ab092cba7a116a",
+    "parent_sha": "dea3542da8d97e0fad07e65d79bf1da654e6ae2c",
+    "tree_sha": "a311ca40716f277d61647c24cc41b562e48fb036"
   },
   "application_code_validation_baseline": {
     "sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
-    "note": "Application-code validation baseline. PR #95 demo-truthfulness UI changes passed API CI on PR head 241d00270defe66dc3f25ed80835969808285bdc, M10 including ZAP/responsive/axe on merge SHA 6856f7d, M11 and secret scan on merge SHA 6856f7d. PR #98 merged after that and contains buyer-research documentation only; it does not change application code."
+    "note": "Latest application-code baseline. PR #95 UI/demo-truthfulness changes are included. API CI passed on PR #95 final head 241d00270defe66dc3f25ed80835969808285bdc; M10 (including ZAP and responsive/axe Playwright), M11 and secret scan passed on merged application baseline 6856f7d. PR #96–#99 are documentation-only; PR #99's API CI and Gitleaks also passed on its final PR head."
   },
   "repository_tree": {
     "complete": true,
@@ -21,7 +21,7 @@
     "total_entries": 493,
     "directory_entries": 70,
     "tracked_file_count": 423,
-    "aggregate_file_size_bytes": 4416044,
+    "aggregate_file_size_bytes": 4417372,
     "hash_type": "Git blob object SHA-1 (not an archive SHA-256)",
     "files": [
       {
@@ -231,8 +231,8 @@
       {
         "path": "docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md",
         "mode": "100644",
-        "blob_sha1": "2cbf958b3b9d5d8299a3cd24f7ac3917aa33b102",
-        "size_bytes": 15654
+        "blob_sha1": "96cc1dae3088660493719567c23c7a0fd0d49765",
+        "size_bytes": 16982
       },
       {
         "path": "docs/acquisition/buyer-package/01-confidential-acquisition-teaser.md",
@@ -2566,40 +2566,40 @@
   },
   "validation_evidence": [
     {
-      "workflow": "API CI (PR #95 final head; application code identical to merged baseline)",
+      "workflow": "API CI (PR #95 final head; same application changes as merged 6856f7d)",
       "status": "success",
       "commit_sha": "241d00270defe66dc3f25ed80835969808285bdc",
       "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213"
     },
     {
-      "workflow": "M10 Evaluation and Security QA (post-merge main)",
+      "workflow": "M10 Evaluation and Security QA (post-merge application baseline)",
       "status": "success",
       "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
       "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196"
     },
     {
-      "workflow": "M11 Linux Deployment and Operational Validation (post-merge main)",
+      "workflow": "M11 Linux Deployment and Operational Validation (post-merge application baseline)",
       "status": "success",
       "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
       "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205"
     },
     {
-      "workflow": "Main secret scan",
+      "workflow": "Main secret scan on current main",
       "status": "success",
-      "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233294"
+      "commit_sha": "4867ca64ef67782cb96bd6c037ab092cba7a116a",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973234519"
     },
     {
-      "workflow": "PR #98 API CI (documentation-only buyer-pipeline update)",
+      "workflow": "PR #99 API CI (documentation-only acquisition-register reconciliation)",
       "status": "success",
-      "commit_sha": "a5de6cc83d7867e798b4f1505c323b5707dcbb9d",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339267"
+      "commit_sha": "b3530d34d282c4a626f152737fc588dfbf2ca6d2",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136988"
     },
     {
-      "workflow": "PR #98 Gitleaks history scan",
+      "workflow": "PR #99 Gitleaks history scan (documentation-only acquisition-register reconciliation)",
       "status": "success",
-      "commit_sha": "a5de6cc83d7867e798b4f1505c323b5707dcbb9d",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339330"
+      "commit_sha": "b3530d34d282c4a626f152737fc588dfbf2ca6d2",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136977"
     }
   ],
   "packaging": {
@@ -2608,7 +2608,7 @@
     "archive_sha256": null,
     "archive_download_verified": false,
     "clean_install_verified": false,
-    "note": "This refreshed manifest pins the current main commit/tree and each tracked file's Git blob object id. The blob SHA-1 values are Git object identifiers, not a source-archive SHA-256. The source ZIP could not be downloaded in the current working runtime because the GitHub archive host did not resolve; no archive digest or clean-install claim is made. Download the immutable commit archive, compute SHA-256 and complete the clean extraction/install checks before creating an acquisition release tag or GitHub Release."
+    "note": "This manifest pins the exact Git commit/tree and per-file Git blob object ids. The blob SHA-1 values are Git object identifiers, not a source-archive SHA-256. The archive download and clean install remain unverified because the current assistant runtime cannot resolve github.com; no archive digest or clean-install claim is made. Download the immutable commit archive, calculate SHA-256, verify the extracted file inventory and complete the clean install/build/test from the owner's Windows environment before tagging or publishing a release."
   },
   "transfer_boundary": {
     "included_candidate_scope": "Tracked source and documentation at the exact Git commit above, subject to the proprietary LICENSE and third-party licence schedule.",
