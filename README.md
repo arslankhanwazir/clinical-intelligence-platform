@@ -1,4 +1,6 @@
-# Clinical Intelligence Platform (SYNTELIO workspace, NORTHSTAR API)
+# SYNTELIO: Clinical Intelligence Platform
+
+The product is named SYNTELIO. The API package and some internal identifiers still use the older internal name "northstar" (for example `northstar-api`, environment variables beginning `NORTHSTAR_`, and database names). These are technical identifiers, not product names, and are scheduled for a separate, planned rename.
 
 An independent, clinician-first clinical decision-support platform under development.
 It organises patient context, flags missing or conflicting data, applies clinician-approved

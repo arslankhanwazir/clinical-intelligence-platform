@@ -199,7 +199,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-[10px] text-slate-600">
-            <span>NORTHSTAR Clinical Intelligence · Synthetic demonstrator</span>
+            <span>SYNTELIO Clinical Intelligence · Synthetic demonstrator</span>
             <span>Not for diagnosis, treatment or patient care · Build M9</span>
           </footer>
         </main>
