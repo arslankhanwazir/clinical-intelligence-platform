@@ -78,6 +78,16 @@ export function DecisionLineagePanel({ runId, auth }: { runId: string; auth: Aut
       </div>
       <div>{integrity.limitation}</div>
       <div>Patient link: not linked. {record.patient_link.reason}</div>
+      {run.draft_body ? (
+        <details className="mt-2">
+          <summary className="cursor-pointer">Stored draft (read-only)</summary>
+          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-[10px]">
+            {JSON.stringify(run.draft_body, null, 2).slice(0, 4000)}
+          </pre>
+        </details>
+      ) : (
+        <div>Draft body not stored for this run.</div>
+      )}
     </div>
   );
 }

@@ -192,3 +192,34 @@ def test_lineage_is_denied_after_the_clinician_role_is_revoked_following_review(
         assert "run" not in response.json()
     finally:
         _clear()
+
+
+def _set_clinician_membership_status(tenant_id: str, status: str) -> None:
+    from app.db.models import UserMembership
+    from tests.conftest import admin_session
+
+    db = admin_session()
+    try:
+        membership = (
+            db.query(UserMembership)
+            .filter_by(tenant_id=tenant_id, subject="test-user-001", role="clinician")
+            .one()
+        )
+        membership.status = status
+        db.commit()
+    finally:
+        db.close()
+
+
+def test_lineage_denied_after_database_membership_is_suspended(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        assert _lineage(client, tenant_id, run_id).status_code == 200
+        _set_clinician_membership_status(tenant_id, "suspended")
+        response = _lineage(client, tenant_id, run_id)
+        assert response.status_code == 403
+        assert "run" not in response.json()
+    finally:
+        _set_clinician_membership_status(tenant_id, "active")
+        _clear()
