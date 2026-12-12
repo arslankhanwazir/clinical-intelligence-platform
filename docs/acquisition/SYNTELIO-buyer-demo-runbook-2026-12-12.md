@@ -141,6 +141,20 @@ Show the disclosure that FHIR R4 and CDS Hooks are interface specifications/adap
 
 Close by describing the source asset, current commit and CI evidence, and the clinical/productisation work that remains for the buyer.
 
+## 5. Authenticated M12 replay and decision-lineage path — not yet demonstrable in fallback mode
+
+The source contains a further technical workflow which a strategic buyer should understand, but it must not be passed off as already demonstrated in the local unauthenticated fallback:
+
+- The multi-patient synthetic context explorer is rendered only when the web session is authenticated **and** the API base URL is configured.
+- The explorer requests only synthetic patients that the API says are accessible under an explicit active grant. It shows the context fingerprint, resource counts and quality flags.
+- With a properly authorised non-production API/OIDC session, the intended sequence is: select an authorised synthetic patient; select a linked encounter; capture an immutable context replay; reopen the saved replay; show the `verified` integrity state and stored snapshot SHA-256; compare it with current context; show added/changed/missing/ambiguous/unchanged counts; and reopen the saved comparison receipt/hash from history.
+- The replay envelope explicitly shows **AI decision not linked**. It preserves a patient/encounter context envelope only; the AI route remains a separate fixed `SYNTH-CASE-001` test case. E8 input mapping remains NOT APPROVED and clinical draft generation from selected patient context is disabled.
+- The read-only decision-lineage panel is rendered only when an authenticated request has produced a stored decision-run ID. It can show the run's model/digest, rule/evidence references, review/finalisation records, stored draft body and integrity result. PR #90's API integration test verifies create-to-lineage body readback and SHA-256 recomputation; the synthetic AI patient link remains `not_linked`.
+
+**Current limitation:** the repository does not include a live Keycloak realm or a configured institutional OIDC identity. The standard local fallback demo therefore cannot truthfully show the authenticated context explorer or a live decision-lineage panel. Do not manufacture an unsigned token, enable test auth in a demo build, or imply that these authenticated surfaces were shown during the fallback recording. The backend integration test and merged CI are engineering evidence, not a video of the authenticated UI.
+
+To demonstrate this path later, the owner/buyer must provision an isolated non-production identity provider and disposable synthetic API/database, issue legitimate signed test identities with explicit patient grants, run the M12 flows, capture the resulting actual screenshots/recording and tear down the environment. Until then, mark this segment **implemented in source/API tests; live authenticated demo evidence outstanding**.
+
 ## 5. Screens not to present as live services
 
 - **Administration:** non-operational governance specification. The policy and session examples do not prove a configured Keycloak realm, actual MFA enforcement, live institutional identity or operational break-glass access.
