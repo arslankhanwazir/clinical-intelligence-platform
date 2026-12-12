@@ -12,7 +12,7 @@ clinical use.
 > clinician-approved, and no pilot is authorised. The product must not be used with real patient
 > data or for patient care. Clinical, legal, security and regulatory validation are required first.
 
-> **Verified repository snapshot — 12 Dec 2026:** `main` was verified at `7dfe19eae480afe050a9ddfccfe6d5cb2b042718` after PRs #88–#90 merged. PR #90 adds an end-to-end assertion for successful synthetic draft creation followed by lineage readback, exact stored-body comparison and verified SHA-256 integrity. The required SQLite, PostgreSQL restricted-role/RLS and quality checks passed on the PR commit; [API CI evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48964681386). This remains a synthetic-only, preclinical engineering demonstrator.
+> **Verified repository snapshot — 12 Dec 2026:** `main` is `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a` after PRs #88–#91 merged. PR #90 verifies successful synthetic draft creation followed by lineage readback, exact stored-body comparison and SHA-256 integrity (`verified`, patient remains `not_linked`); its required API checks passed. PR #91 reconciles the SYNTELIO product name, API display title, buyer diligence, architecture and evidence documentation. Its API, M10 security/evaluation and M11 operational workflows passed on the PR head; [PR #91 M10 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361344). This remains a synthetic-only, preclinical engineering demonstrator.
 
 ## What it is designed to do
 
