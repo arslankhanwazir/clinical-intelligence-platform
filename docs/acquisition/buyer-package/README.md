@@ -1,0 +1,39 @@
+# SYNTELIO — Confidential Buyer Package Index
+
+**Prepared:** 12 December 2026  
+**Status:** Seller-review draft. Do not circulate externally until the owner approves the wording, confirms the final release baseline, inserts verified contact details and obtains counsel review where indicated.
+
+## Strategic acquisition presentation
+
+- [SYNTELIO — Strategic Acquisition Overview (Gamma)](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt) — 10-slide executive acquisition deck. Draft presentation; check every slide and replace any generated ambiguity before sharing. PowerPoint export has been initiated separately; do not treat it as verified until export completes and is reviewed.
+
+## Buyer-facing documents
+
+1. [Confidential acquisition teaser](01-confidential-acquisition-teaser.md) — one-page opportunity summary and upfront limitations.
+2. [Technical diligence brief](02-technical-diligence-brief.md) — architecture, implemented workflows, test evidence and boundaries.
+3. [Proposed asset schedule](03-proposed-asset-schedule.md) — candidate inclusions, exclusions and legal conditions.
+4. [Known limitations and risk register](04-known-limitations-and-risk-register.md) — clinical, identity, integration, performance, recovery, security, licensing and title gaps.
+5. [Buyer FAQ](05-buyer-faq.md) — approved factual answers to likely diligence questions.
+6. [Non-binding transaction outline](06-nonbinding-transaction-outline.md) — proposed process and payment/transfer protections for counsel review.
+
+## Supporting technical records
+
+- [Current acquisition asset and diligence register](../2026-12-11-acquisition-readiness-and-due-diligence.md)
+- [Buyer demo runbook](../SYNTELIO-buyer-demo-runbook-2026-12-12.md)
+- [Provisional source manifest](../SYNTELIO-provisional-source-manifest-2026-12-12.json)
+- [Source preparation runbook](../SYNTELIO-provisional-source-runbook-2026-12-12.md)
+- [Software licence and provenance inventory](../../security/software-license-and-provenance-inventory.md)
+- [Git commit attribution review CSV](../../security/git-commit-provenance-review-2026-12-12.csv)
+
+## Required before first external circulation
+
+- [ ] Seller reviews and approves teaser, deck, diligence brief and all risk disclosures.
+- [ ] Replace the contact placeholder with a verified business contact route.
+- [ ] Verify and freeze the final source release SHA/tag; regenerate the manifest if code changes after the current provisional snapshot.
+- [ ] Verify source archive SHA-256 and clean installation.
+- [ ] Re-run and attach all required workflows on the final release commit.
+- [ ] Counsel reviews chain of title, AI-assisted contribution records, third-party notices, asset schedule, NDA, transaction and IP assignment.
+- [ ] Confirm repository access/visibility decision and controlled disclosure process.
+- [ ] Do not give any buyer unrestricted source access or credentials before qualification and appropriate confidentiality/transaction controls.
+
+**No external buyer has been contacted or expressed interest by virtue of preparing these documents. No price, valuation, offer, timeline or completed transaction is represented.**

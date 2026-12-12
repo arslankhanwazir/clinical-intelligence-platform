@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `ba4902a890a11e3800f06971307cbbdc699c1aee` (latest application-code baseline `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`; PRs #92–#93 add documentation/provenance only)  
+**Verified repository baseline:** `main` — `2a450f9339283f95104d4f09cb540ce349aef4da` (latest validated application-code baseline `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`; PR #95 carries focused demo-truthfulness UI/test corrections and has passed all recorded PR workflows on head `f3d4c9576f5c580fd8808bfb0bb4bed79b63cb75`)  
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -90,13 +90,19 @@ Dependency review is not complete:
 - LGPL, MPL, CC-BY and other non-MIT obligations require item-specific legal review. PyPI/npm metadata are declarations from package publishers, not legal advice.
 - Do not represent the source code as free of third-party obligations or transfer rights that the seller does not own.
 
-### Buyer demonstration status
+## Buyer-package status — 12 December 2026
 
-A buyer walkthrough is prepared in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It specifies local synthetic-only mode, a two-minute introduction, a five-to-seven-minute technical walkthrough, explicit non-claims and an eight-image recording plan. The script is prepared, but the actual clean local run, screenshots, recordings and independent replay are not yet evidenced. Do not claim a hosted demo or recorded walkthrough exists.
+The confidential seller-review package is indexed at [buyer-package/README.md](buyer-package/README.md). It contains a one-page teaser, technical diligence brief, proposed asset schedule, known-limitations/risk register, buyer FAQ and non-binding transaction outline. The strategic acquisition deck is a 10-slide Gamma draft: [SYNTELIO — Strategic Acquisition Overview](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt).
 
-### Buyer demonstration status
+**External circulation is not yet authorised.** Seller review, verified contact details, final release SHA/manifest, clean archive/install evidence, repository access decision and counsel review remain required. The transaction outline is non-binding and not a legal agreement. No buyer pipeline or outreach is represented by these materials.
 
-The buyer walkthrough is documented in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It specifies the local synthetic-only mode, two-minute introduction, seven-minute technical walkthrough, non-claims, buyer Q&A and screenshot/recording plan. The actual clean local run, screenshots, recordings and independent replay are not yet evidenced. Do not claim a hosted demo or recorded walkthrough exists.
+## Buyer demonstration status — 12 December 2026
+
+The buyer walkthrough is documented in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It includes a local synthetic-only fallback setup, two-minute introduction, seven-minute technical walkthrough, eight-image capture plan, buyer Q&A and explicit limits for authenticated M12 context replay and decision lineage.
+
+PR #95 corrects misleading display states: Administration no longer asserts live MFA/session status, Integration service accounts are marked not provisioned, and Evaluation no longer says clinical evaluation is “planned for M10”. Its final head `f3d4c957` passed API CI, M10 (including responsive/axe Playwright), M11 and Gitleaks. [M10 run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48970193042).
+
+The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or recording is represented.
 
 ## 6. Buyer diligence and transfer conditions
 
