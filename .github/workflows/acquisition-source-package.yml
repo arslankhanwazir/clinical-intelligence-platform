@@ -134,6 +134,17 @@ jobs:
           echo "Timed out waiting for exact-SHA release workflow results." >&2
           exit 1
 
+      - name: Reconfirm main still points to the exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.source.outputs.sha }}"
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "$CURRENT_MAIN_SHA" != "$SHA" ]]; then
+            echo "main moved while release checks were running; refusing to package an older commit." >&2
+            exit 1
+          fi
+
       - name: Generate archive, checksum, tracked-file inventory and manifest
         shell: bash
         run: |
@@ -183,6 +194,11 @@ jobs:
           PY
           (cd release-package && sha256sum --check "${ARCHIVE}.sha256")
           tar -tzf "release-package/${ARCHIVE}" >/dev/null
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "$CURRENT_MAIN_SHA" != "$SHA" ]]; then
+            echo "main moved during archive creation; refusing to upload an archive for a non-current main." >&2
+            exit 1
+          fi
 
       - name: Upload exact-SHA acquisition source package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
