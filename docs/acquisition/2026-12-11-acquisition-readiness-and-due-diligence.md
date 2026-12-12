@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Verified repository baseline:** `main` — `2a450f9339283f95104d4f09cb540ce349aef4da` (PR #96 adds the seller-review buyer package; current application-code validation remains the earlier tested baseline until PR #95 clears its full M10 browser suite)  
+**Verified repository baseline:** `main` — `dea3542da8d97e0fad07e65d79bf1da654e6ae2c` (PRs #95–#98 merged; final application-code changes in PR #95 passed API CI, M10 including responsive/axe and ZAP, M11 and Gitleaks; PRs #96–#98 are documentation-only)  
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -93,7 +93,7 @@ Dependency review is not complete:
 
 ## Buyer demonstration status — 12 December 2026
 
-The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshots, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 corrects Administration tenant/MFA/session labels, Integration service-account provisioning labels and Evaluation clinical-evaluation status. Its tested merge candidate head `f3d4c9576f5c580fd8808bfb0bb4bed79b63cb75` passed API CI, M10 (including responsive/axe Playwright), M11 and Gitleaks; a normal merge with main has been made for the current PR head and its checks are running.
+The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshots, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 corrects Administration tenant/MFA/session labels, Integration service-account provisioning labels and Evaluation clinical-evaluation status. Its final PR head `241d00270defe66dc8d0a91c19d1f9d289918a8a` passed API CI, M10 (including responsive/axe Playwright and ZAP), M11 and Gitleaks before merge. The PR is merged; buyer demo remains synthetic-only and actual local video/screenshots/independent replay are still outstanding.
 
 The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
 
@@ -101,7 +101,15 @@ The script is prepared, but actual clean local execution, screenshots, video rec
 
 The confidential seller-review package is indexed at [buyer-package/README.md](buyer-package/README.md). It contains a one-page teaser, technical diligence brief, proposed asset schedule, known-limitations/risk register, buyer FAQ and non-binding transaction outline. The strategic acquisition deck is a 10-slide Gamma draft: [SYNTELIO — Strategic Acquisition Overview](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt).
 
-**External circulation is not yet authorised.** Seller review, verified contact details, final release SHA/manifest, clean archive/install evidence, repository access decision and counsel review remain required. The transaction outline is non-binding and not a legal agreement. No buyer pipeline or outreach is represented by these materials.
+**External circulation is not yet authorised.** Seller review, verified contact details, final release SHA/manifest, clean archive/install evidence, repository access decision and counsel review remain required. The transaction outline is non-binding and not a legal agreement. PR #97 and PR #98 have now merged a sourced 20-organisation strategic buyer pipeline and tailored first-contact drafts. No outreach has been sent and no buyer interest is established.
+
+## Strategic buyer pipeline status — 12 December 2026
+
+PR #97 and PR #98 are merged. The pipeline now records 20 organisations across enterprise EHR/HIS, clinical decision support, healthcare data/AI, integrators and clinical AI. It distinguishes product adjacency from actual acquisition evidence and appetite, records public source links, fit barriers and legitimate contact routes, and includes tailored first-contact drafts for the first-wave targets.
+
+**Important qualification:** these are researched targets, not qualified buyers. Several have no public acquisition mandate; some are more plausible partnership/product-strategy routes than outright purchasers. Harris Computer has explicit acquisition criteria but SYNTELIO presently lacks customers, revenue and retention evidence. The research does not establish a budget, willingness to buy, or any relationship with the seller.
+
+**Outreach remains not started.** The messages are drafts only. First contact requires seller approval, verified contact channels and the approved teaser. Do not send code or sensitive diligence material before buyer authority and confidentiality are established.
 
 ## 6. Buyer diligence and transfer conditions
 
