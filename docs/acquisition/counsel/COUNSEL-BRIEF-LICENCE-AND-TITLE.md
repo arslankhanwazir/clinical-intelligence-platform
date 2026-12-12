@@ -2,12 +2,12 @@
 
 **Purpose.** A specific list of questions for Pakistani counsel before any buyer receives source access or a transaction document. This brief does not give legal advice and does not establish title. It records what engineering has verified and what counsel must decide.
 
-## 1. Facts verified from the repository (as of main `5ff32fe`)
+## 1. Repository facts and evidence scope (latest main observed: `9ca84e1`)
 - Root `LICENSE`: proprietary, all rights reserved, copyright stated as Arslan Khan. This is the repository's assertion, not proof of title.
-- Commit authorship on main: 59 commits are attributed to Arslan Khan under a personal address, about 590 to the owner's GitHub no-reply address, and 58 to `Claude <claude@example.com>`. Git metadata is not a legal record of who created the code.
+- Commit authorship: the earlier provenance export reviewed at main `5ff32fe` recorded 59 commits attributed to Arslan Khan under a personal address, about 590 to the owner's GitHub no-reply address, and 58 to `Claude <claude@example.com>`. Re-run the attribution export against the final release SHA before counsel signs off. Git metadata is not a legal record of who created the code.
 - Direct Python dependencies: 15 unique pins in `services/api/requirements*.txt`. Registry metadata reports licences including MIT, BSD-3-Clause, Apache-2.0, MPL-2.0 (Hypothesis) and LGPL-3.0-only for `psycopg` and `psycopg-binary`.
-- The inventory is not a complete transitive licence closure. CI produces a separate Python transitive licence report; its results must be attached to the release record.
-- Direct npm dependencies: 21, all permissive except `@axe-core/playwright` (MPL-2.0) and `oidc-client-ts` (Apache-2.0). Test and build tooling only, except as noted.
+- The committed inventory is not, by itself, a complete transfer-ready licence clearance. The lockfile and CI-generated Python transitive licence report must be reviewed together with actual distributable files, notices, wheels, bundled assets and the final release package; attach the exact reports from the release SHA.
+- Direct npm dependencies: 21 (10 runtime and 11 development/test). Direct licence declarations include MIT, Apache-2.0 and ISC; `@axe-core/playwright` is declared MPL-2.0. Apache-2.0 (including `oidc-client-ts`) is a permissive licence, not a copyleft exception. The transitive npm lockfile also contains MPL, LGPL, CC-BY and composite licence expressions; see the full inventory and obtain counsel's distribution-aware review.
 
 ## 2. Questions for counsel
 1. **Title.** Is the owner able to assign the complete software and IP to a buyer? What employment, contractor, invention-assignment, prior-work or NDA obligations must be checked first?

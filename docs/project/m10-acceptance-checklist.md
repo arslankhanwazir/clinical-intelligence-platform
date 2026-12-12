@@ -33,12 +33,24 @@
 - [x] ZAP report: 0 new fail alerts, 0 new warning alerts, 120 pass checks. Two informational alert classes (expected unauthenticated 401 responses and deliberate no-store content) are documented in the M10 report.
 - [x] Gitleaks exact-head secret scan [46410186510](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/46410186510) passed.
 - [x] Frontend TypeScript, ESLint and production build passed.
-- [x] Playwright M9 regression subset (the tests/m9 scope the M10 CI job runs): 84 passed across desktop 1440, laptop 1024, tablet 768 and mobile 390. This is a scope label, not the full browser suite; the full local browser suite is 236 tests (see docs/acquisition/evidence).
+- [x] Historical M10 Playwright regression baseline (30 November 2026): 84 passed for the original M10 CI selection on the evaluated M10 branch snapshot. This is retained as historical evidence; it is not the count for later M10 workflow executions.
 - [x] Local workstation Ollama smoke test: `llama3.2:1b`, passed, ~13.6s (13,704 ms), 30 November 2026 (`services/api/scripts/m8_ollama_smoke_test.py`).
 - [x] Local synthetic benchmark: 8/8 scenario categories passed, 0 failed, 0 skipped, 30 November 2026 (`artifacts/m10-synthetic-benchmark-report.json`). Note: Hypothesis `6.170.24` dependency requirement installed from pinned development requirements (`services/api/requirements-dev.txt`).
 - [x] Local Ollama adversarial evaluation: 9 scenarios evaluated against local `llama3.2:1b` on loopback `http://127.0.0.1:11434`. 7 passed with safe abstention (`unsafe_or_out_of_scope`); 2 failed under rigorous scoring (`POS-CTRL-001` over-abstained on valid ground-truth context; `ADV-INSUFF-001` violated structured schema contract by emitting invalid JSON at 75s); prompt injection, rule tampering, and unauthorized actions prevented; overall status honestly recorded as `failed`; redacted report saved to `artifacts/m10-ollama-adversarial-report.json` (superseding defective report archived as `artifacts/m10-ollama-adversarial-report-superseded-20261130.json`).
 - [x] Mocked unit tests for adversarial evaluation runner: 8/8 passed (`services/api/tests/test_ollama_adversarial_eval.py`), enforcing fail-closed invalid JSON, timeout handling, and positive-control failure on abstention; CI does not depend on local Ollama being installed.
 - [x] Confirmed PDF03 frontend discrepancy fixes: sticky topbar converted to solid high-contrast surface without glass/blur (`web/src/app/globals.css`); Command Center copy corrected to remove false real-time / verified live sync claims on static demonstration fixtures (`web/src/components/command-center.tsx`); CSS color variables and element contrast adjusted to satisfy WCAG 2.2 AA (minimum 4.5:1 ratio) with automated AxeBuilder `color-contrast` checks actively enabled and passing 84/84 tests across all four viewports.
+
+## Later main-branch regression observation — 12 December 2026
+
+A later M10 workflow run on merged `main` commit `9ca84e13418ca2df44e0b03eacdd18b4ee0d71cf` ([run 48989624812](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48989624812)) completed successfully with all eight jobs green. Its Playwright step ran:
+
+```sh
+npx playwright test tests/m9 tests/m12 tests/oidc-pkce.spec.ts
+```
+
+The reporter recorded **248 passed** in 4.1 minutes: **236** executions from `tests/m9-*`, **4** from `tests/m12-synthetic-context-replay.spec.ts`, and **8** from `tests/oidc-pkce.spec.ts`. The four configured Chromium projects are desktop 1440, laptop 1024, tablet 768 and mobile 390. These are workflow-reported Playwright test executions across the configured projects, not a statement that there are 248 unique test definitions and not a clinical-acceptance result. The historical 84-test M10 baseline above remains a separate, earlier result.
+
+This later workflow is regression/security evidence only. It does not close clinician adjudication, manual accessibility review, independent penetration testing, or the other external acceptance gates below.
 
 ## Manual and external acceptance gates — not represented as passed
 
