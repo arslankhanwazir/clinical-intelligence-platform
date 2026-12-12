@@ -5,7 +5,7 @@
 
 ## Strategic acquisition presentation
 
-- [SYNTELIO — Strategic Acquisition Overview (Gamma)](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt) — 10-slide executive acquisition deck. Draft presentation; check every slide and replace any generated ambiguity before sharing. PowerPoint export has been initiated separately; do not treat it as verified until export completes and is reviewed.
+- [SYNTELIO — Strategic Acquisition Overview (Gamma)](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt) — 10-slide executive acquisition deck. Draft presentation; check every slide and replace any generated ambiguity before sharing. [PowerPoint export (.pptx)](https://assets.api.gamma.app/export/pptx/hzo0ujwuv6mwshm/683b02aa0be421b324ab188c42bb82be/SYNTELIO-Strategic-Acquisition-Overview.pptx) — export complete; seller must still review the rendered slides, factual details and contact placeholder before external circulation.
 
 ## Buyer-facing documents
 
