@@ -2,27 +2,25 @@
 
 The product is named SYNTELIO. Some package, OIDC, environment, database and operational identifiers still use the legacy internal name `northstar`; these are technical identifiers, not product names. Keep them stable until a separately approved, compatibility-aware migration is justified.
 
-An independent, clinician-first clinical decision-support platform under development.
-It organises patient context, flags missing or conflicting data, applies clinician-approved
-deterministic rules, retrieves approved evidence, prepares a source-linked draft, and requires a
-clinician to review it. It is **not** an EHR, not an autonomous doctor, and not approved for
-clinical use.
+A preclinical clinical-intelligence engineering foundation designed to complement an existing HIS/EHR. The repository contains a Next.js/TypeScript workspace and FastAPI/Python API with synthetic patient-context workflows, source/provenance interfaces, deterministic rule-pack governance, a fixed synthetic AI-draft path, decision lineage, tenant-aware access controls, audit and deployment tooling.
+
+It is **not** an EHR replacement, approved clinical decision-support product, autonomous clinician or production hospital deployment. Clinical rule execution is blocked; the AI path remains fixed to `SYNTH-CASE-001` and `patient_link: not_linked`; no live production EHR feed, clinical validation, DRAP approval or patient-care use is claimed.
 
 > **Safety status: synthetic data only.** No clinical rule pack is approved, no guideline source is
 > clinician-approved, and no pilot is authorised. The product must not be used with real patient
 > data or for patient care. Clinical, legal, security and regulatory validation are required first.
 
-> **Verified repository snapshot — 12 Dec 2026:** current `main` is `ba4902a890a11e3800f06971307cbbdc699c1aee`; the latest application-code baseline is `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a` (PRs #92–#93 after it are documentation/provenance-only). PR #90 verifies successful synthetic draft creation followed by lineage readback, exact stored-body comparison and SHA-256 integrity (`verified`, patient remains `not_linked`). PR #91 reconciles SYNTELIO branding and engineering documentation; its API, M10 and M11 workflows passed. PR #92 adds the software licence inventory and PR #93 records the Git attribution review. The provisional source manifest pins 410 tracked files at `ba4902a`, but no release tag or archive SHA-256 has been produced and a clean install has not been verified. [M10 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603295) · [M11 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603268). SYNTELIO remains a synthetic-only, preclinical engineering demonstrator.
+> **Verified repository snapshot — 12 Dec 2026:** current `main` is `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`; the latest application-code baseline is `6856f7d`. PR #95 corrected misleading Administration, Integration and Evaluation labels and added the synthetic-only buyer demo runbook. API CI on its final PR head, post-merge main M10 (including ZAP and responsive/axe Playwright), M11 and secret scan passed. PR #96 added the confidential seller-review buyer package; PR #97–#98 added a 20-target source-linked strategic buyer pipeline and tailored outreach drafts. No outreach has been sent and no buyer interest is established. The refreshed provisional manifest pins 423 files/70 directories at `dea3542`, but no release tag, archive SHA-256 or clean install is claimed. [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) · [M10](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) · [M11](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) · [secret scan](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233294).
 
 ## What it is designed to do
 
-1. Ingest patient context (FHIR R4 or reviewed files) with source, unit and time preserved.
-2. Flag missing, stale, conflicting and unmatched data instead of guessing.
-3. Evaluate clinician-approved deterministic rules (the model never changes rule outputs).
-4. Retrieve only approved, versioned evidence with page and section references.
-5. Draft a source-linked summary through a replaceable model gateway, then verify it
+1. Represent synthetic patient context with source, unit and time metadata; a read-only FHIR R4 adapter exists, but no production EHR feed is connected.
+2. Surface missing, stale, conflicting and unmatched data flags for review; no clinical interpretation is approved.
+3. Expose deterministic rule-pack lifecycle and governance gates; clinical rule execution is blocked pending qualified clinician approval.
+4. Represent source/version/citation/rights/freshness metadata; the demonstration evidence corpus is synthetic and no approved guideline corpus is included.
+5. Provide a structured draft/verification interface on fixed synthetic case `SYNTH-CASE-001` (`patient_link: not_linked`); then verify it
    (schema, facts, citations, abstention).
-6. Require a clinician to accept, edit or reject. A draft cannot be finalised without that review.
+6. Demonstrate human-review boundaries; in unauthenticated fallback mode review actions are browser-local and do not write to an EHR.
 7. Record every step in an append-only, hash-chained audit ledger.
 
 Not in version 1: autonomous diagnosis, prescribing or ordering, silent chart write-back, image

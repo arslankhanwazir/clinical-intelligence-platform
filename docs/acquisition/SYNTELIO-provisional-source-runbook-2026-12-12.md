@@ -1,10 +1,21 @@
 # SYNTELIO provisional acquisition-source snapshot runbook
 
 **Status:** provisional internal snapshot; **not a published release**  
-**Snapshot commit:** `ba4902a890a11e3800f06971307cbbdc699c1aee`  
-**Application-code validation baseline:** `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a`  
-**Git tree:** `071f77a0601ef61b216aee715f41cc7a7f72fe0f`  
-**Tracked inventory:** 410 files, 68 directories; recursive Git tree was not truncated.
+**Snapshot commit:** `dea3542da8d97e0fad07e65d79bf1da654e6ae2c`  
+**Application-code validation baseline:** `6856f7d245339901d207d561c6bfd2f9d05c724d`  
+**Git tree:** `eec6c4209ddf3da3d37126ae978183c1dcb066a3`  
+**Tracked inventory:** 423 files, 70 directories, 4,416,044 aggregate file bytes; recursive Git tree contains 493 entries and is not truncated.
+
+## Current verification baseline — 12 December 2026
+
+The provisional manifest now pins current main commit `dea3542da8d97e0fad07e65d79bf1da654e6ae2c` and its complete Git tree. Application-code verification is based on merged PR #95:
+- [API CI on PR #95 final head](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) — SQLite, PostgreSQL restricted-role/RLS and quality passed.
+- [M10 on post-merge main `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
+- [M11 on post-merge main `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
+- [Secret scan on `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233294) — passed.
+- PR #98 adds buyer-research documents only and passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339267) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339330).
+
+The final source ZIP download, SHA-256 calculation and clean extraction/install remain **not verified**. In this working runtime, the GitHub archive host could not be resolved; Git tree and Git blob identifiers are not a substitute for an archive digest. Complete those checks from the owner's Windows environment before tagging or circulating a transfer package.
 
 ## Purpose and release status
 
@@ -18,12 +29,12 @@ The GitHub repository remains public pending the owner's inspection/access decis
 
 Use the immutable commit URL, not a moving branch name:
 
-`https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/ba4902a890a11e3800f06971307cbbdc699c1aee.zip`
+`https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/dea3542da8d97e0fad07e65d79bf1da654e6ae2c.zip`
 
 On Windows PowerShell:
 
 ```powershell
-$Commit = "ba4902a890a11e3800f06971307cbbdc699c1aee"
+$Commit = "dea3542da8d97e0fad07e65d79bf1da654e6ae2c"
 $Url = "https://github.com/arslankhanwazir/clinical-intelligence-platform/archive/$Commit.zip"
 $Archive = "SYNTELIO-$Commit.zip"
 
