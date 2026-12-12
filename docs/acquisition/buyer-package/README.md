@@ -28,6 +28,9 @@
 - [Source preparation runbook](../SYNTELIO-provisional-source-runbook-2026-12-12.md)
 - [Software licence and provenance inventory](../../security/software-license-and-provenance-inventory.md)
 - [Git commit attribution review CSV](../../security/git-commit-provenance-review-2026-12-12.csv)
+- [Acquisition release procedure (draft)](../RELEASE-PROCEDURE.md) — exact-SHA freeze, four-workflow verification, Windows archive/checksum commands and tag/release steps.
+- [Counsel brief: licence, title and transfer questions (draft)](../counsel/COUNSEL-BRIEF-LICENCE-AND-TITLE.md) — questions for qualified counsel; not a legal opinion or title clearance.
+- [Post-PR #106 workflow and browser regression evidence](../evidence/SYNTELIO-main-9ca84e1-workflow-and-browser-reconciliation-2026-12-12.md) — current M10/Gitleaks results and cross-SHA limitations.
 
 ## Required before first external circulation
 
