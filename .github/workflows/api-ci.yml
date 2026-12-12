@@ -10,6 +10,7 @@ on:
       - "services/api/**"
       - ".github/workflows/api-ci.yml"
       - ".env.example"
+  workflow_dispatch:
 
 permissions:
   contents: read
