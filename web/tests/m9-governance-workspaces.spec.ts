@@ -93,7 +93,7 @@ test.describe("M9 Clinical Governance & Infrastructure Workspaces", () => {
     await expect(page.getByText("Formal clinical evaluation has not been performed.")).toBeVisible();
     await expect(page.getByText(/M10 is a software security\/evaluation workflow, not clinical validation/i)).toBeVisible();
     await expect(page.getByText("Clinical Accuracy Benchmark")).toBeVisible();
-    await expect(page.getByText("Not performed")).toBeVisible();
+    await expect(page.locator(".ec-metric").filter({ hasText: "Clinical Accuracy Benchmark" })).toContainText("Qualified clinical evaluation has not been performed");
     await expect(page.getByText("SYNTH-CASE-001")).toBeVisible();
     await expect(page.getByText("Prompt-injection attack")).toBeVisible();
   });
