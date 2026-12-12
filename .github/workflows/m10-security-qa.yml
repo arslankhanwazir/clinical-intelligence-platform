@@ -247,9 +247,9 @@ jobs:
         with:
           name: northstar-m10-python-transitive-licences
           path: |
-            artifacts/python-transitive-environment-freeze.txt
-            artifacts/python-transitive-licenses.json
-            artifacts/python-transitive-licenses.md
+            services/api/artifacts/python-transitive-environment-freeze.txt
+            services/api/artifacts/python-transitive-licenses.json
+            services/api/artifacts/python-transitive-licenses.md
           if-no-files-found: warn
           retention-days: 90
 
