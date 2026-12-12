@@ -2605,10 +2605,10 @@
   "packaging": {
     "version_tag": null,
     "github_release": null,
-    "archive_sha256": null,
-    "archive_download_verified": false,
-    "clean_install_verified": false,
-    "note": "This manifest pins the exact Git commit/tree and per-file Git blob object ids. The blob SHA-1 values are Git object identifiers, not a source-archive SHA-256. The archive download and clean install remain unverified because the current assistant runtime cannot resolve github.com; no archive digest or clean-install claim is made. Download the immutable commit archive, calculate SHA-256, verify the extracted file inventory and complete the clean install/build/test from the owner's Windows environment before tagging or publishing a release."
+    "archive_sha256": "9afdca3f16762fcb672899e7ae622e2953caffc1fd8706ff66a889568e2458ab",
+    "archive_download_verified": true,
+    "clean_install_verified": true,
+    "note": "Verified on the owner's Windows workstation from the immutable commit archive for 4867ca64ef67782cb96bd6c037ab092cba7a116a. The ZIP SHA-256 was computed locally; extraction matched the complete 423-file manifest inventory and 4,417,372 aggregate tracked-file bytes. A fresh Python 3.13 API environment passed Ruff format/check, Mypy, pip-audit, Alembic migrations and SQLite tests (335 passed, 24 skipped); a fresh npm ci install passed TypeScript, ESLint and Next.js production build. The 24 local skips are 22 PostgreSQL integration tests (covered by passing GitHub PostgreSQL restricted-role/RLS CI) and 2 public FHIR endpoint tests requiring a configured external test server. This is local archive/clean-install evidence, not a version tag or GitHub Release. No tag or GitHub Release has been created."
   },
   "transfer_boundary": {
     "included_candidate_scope": "Tracked source and documentation at the exact Git commit above, subject to the proprietary LICENSE and third-party licence schedule.",

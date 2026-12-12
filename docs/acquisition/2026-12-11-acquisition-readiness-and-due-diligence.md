@@ -1,7 +1,7 @@
 # SYNTELIO acquisition asset and technical-diligence register
 
 **As-of date:** 12 December 2026  
-**Provisional source snapshot:** `4867ca64ef67782cb96bd6c037ab092cba7a116a` (423 tracked files; latest application-code validation baseline remains `6856f7d`; PR #100 subsequently refreshed acquisition-facing documentation only at merge commit `7f250bb`)
+**Current GitHub `main`:** `525a1db1e217c091cb6a8753b1d2e9f525e6680f` (PR #101 documentation-only merge); **immutable provisional source snapshot verified locally:** `4867ca64ef67782cb96bd6c037ab092cba7a116a` (423 tracked files); **latest application-code validation baseline:** `6856f7d245339901d207d561c6bfd2f9d05c724d`
 **Repository:** [arslankhanwazir/clinical-intelligence-platform](https://github.com/arslankhanwazir/clinical-intelligence-platform)  
 **Asset type:** preclinical, synthetic-data clinical-intelligence engineering foundation  
 **Document purpose:** factual repository and technical-diligence summary; not a valuation, offer, legal opinion, clinical approval or guarantee of a transaction.
@@ -59,10 +59,8 @@ The asset is offered for potential acquisition and further productisation by an 
 
 - [Machine-readable source manifest](SYNTELIO-provisional-source-manifest-2026-12-12.json) — immutable source snapshot `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`, 423 tracked files and 70 directories.
 - [Source download, checksum and clean-install runbook](SYNTELIO-provisional-source-runbook-2026-12-12.md).
-- No tag, GitHub Release, downloaded archive checksum or clean-install report is present. Do not describe the manifest as a release or transfer package.
-
-
-- Application-code validation baseline: `6856f7d245339901d207d561c6bfd2f9d05c724d`; the current `main` snapshot is `4867ca64ef67782cb96bd6c037ab092cba7a116a` after documentation-only PR #99.
+- No acquisition version tag or GitHub Release has been published. The locally verified archive/clean-install evidence does not by itself make this a tagged release or final transfer package.
+- Current `main` is `525a1db1e217c091cb6a8753b1d2e9f525e6680f`; PR #100 (`7f250bb`) and PR #101 (`525a1db`) are documentation-only changes after immutable source snapshot `4867ca6`. The latest application-code validation baseline remains `6856f7d245339901d207d561c6bfd2f9d05c724d`.
 - PR #88 adds a read-only display of the saved draft body and a database-level membership-suspension test.
 - PR #89 applies the SYNTELIO display name to the app shell, synthetic publisher labels and README title.
 - PR #90 verifies the existing successful synthetic draft creation can be read back through the lineage endpoint, the exact stored body matches the create response, the SHA-256 recomputes and integrity reports `verified`; it also asserts the patient link remains `not_linked`.
@@ -95,13 +93,13 @@ Dependency review is not complete:
 
 The provisional source manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a`, tree `a311ca40716f277d61647c24cc41b562e48fb036`. The complete recursive tree records 423 files, 70 directories and 4,417,372 aggregate file bytes (493 total tree entries; not truncated).
 
-**This remains a Git-tree manifest, not a release.** No tag, GitHub Release, source archive SHA-256, clean archive extraction or clean install is claimed. The archive download could not be completed in the current working runtime because the GitHub archive host did not resolve. Use the updated source runbook to download the immutable commit archive from the owner's Windows environment and finish the checksum/clean-install steps before creating the acquisition tag.
+**This remains a provisional Git-tree manifest, not a published release.** Owner-side verification on Windows has now downloaded the immutable commit archive, calculated SHA-256 `9afdca3f16762fcb672899e7ae622e2953caffc1fd8706ff66a889568e2458ab`, matched all 423 tracked files and aggregate 4,417,372 bytes against the manifest, and completed clean API/web installation, tests and production build. See [local verification evidence](evidence/SYNTELIO-local-archive-verification-2026-12-12.md). No acquisition version tag or GitHub Release has yet been created; final-release workflow runs and owner/counsel release conditions remain open.
 
 ## Buyer demonstration status — 12 December 2026
 
 The [buyer walkthrough runbook](SYNTELIO-buyer-demo-runbook-2026-12-12.md) defines the synthetic-only fallback, two-minute introduction, seven-minute technical walkthrough, screenshot plan, buyer Q&A and explicit limitations for authenticated M12 replay/decision-lineage. PR #95 merged as `6856f7d245339901d207d561c6bfd2f9d05c724d`, correcting misleading Administration, Integration and Evaluation labels. API CI passed on PR #95 final head; post-merge M10 (including ZAP and responsive/axe), M11 and secret scan passed on `6856f7d`. PR #99's documentation-only acquisition-register update passed API CI and Gitleaks. The main secret scan also passed after the PR #100 documentation-only merge at `7f250bb9e5fbc6c0bcc85324b7ac116179c40207` ([run](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977147998)).
 
-The script is prepared, but actual clean local execution, screenshots, video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
+The local source archive clean-install verification is complete, but the actual synthetic buyer walkthrough, buyer-safe screenshots/video recordings and independent replay remain outstanding. No hosted demo or actual recording is represented.
 
 ## Strategic buyer pipeline status — 12 December 2026
 
@@ -115,7 +113,7 @@ See [buyer-pipeline/README.md](buyer-pipeline/README.md), [strategic buyer targe
 
 The confidential seller-review package is indexed at [buyer-package/README.md](buyer-package/README.md). It contains a one-page teaser, technical diligence brief, proposed asset schedule, known-limitations/risk register, buyer FAQ and non-binding transaction outline. The strategic acquisition deck is a 10-slide Gamma draft: [SYNTELIO — Strategic Acquisition Overview](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt).
 
-**External circulation is not yet authorised.** Seller review, verified contact details, final tagged/checksummed release, clean archive/install evidence, repository access decision and counsel review remain required. The transaction outline is non-binding and not a legal agreement.
+**External circulation is not yet authorised.** Seller review, verified contact details, final tagged/checksummed release, final-release workflow evidence, repository access decision and counsel review remain required. The archive SHA-256 and clean local install are now verified for the immutable provisional snapshot; the transaction outline remains non-binding and is not a legal agreement.
 
 ## 6. Buyer diligence and transfer conditions
 
