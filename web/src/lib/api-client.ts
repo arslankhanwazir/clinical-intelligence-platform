@@ -1290,6 +1290,8 @@ export interface DraftLineageRun {
   verification_reasons: string[];
   reason_codes: string[];
   draft_sha256: string;
+  draft_body_stored: boolean;
+  draft_body: Record<string, unknown> | null;
   patient_context_snapshot_sha256: string;
   created_at: string;
 }
