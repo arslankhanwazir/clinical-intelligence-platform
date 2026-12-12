@@ -40,7 +40,7 @@ The source uses a modular-monolith architecture with a Next.js/TypeScript fronte
 
 ## 4. Verification evidence
 
-The application-code baseline `b47ec42` passed the recorded API CI, M10 security/evaluation and M11 Linux operational validation workflows.
+The application-code validation baseline is `6856f7d` (merged PR #95); API CI, M10 security/evaluation and M11 Linux operational validation passed within their recorded scopes. PR #105 adds same-head API/M10/M11/Gitleaks verification for the acquisition candidate; see the controlling M14 tracker for final conclusions.
 
 - API CI: SQLite tests, PostgreSQL 16 restricted-role/RLS tests and quality checks.
 - M10: CycloneDX SBOM, npm audit, Semgrep, Trivy, ZAP against a synthetic API, synthetic safety benchmark and responsive/axe Playwright regression.
@@ -59,7 +59,7 @@ The encrypted physical pgBackRest full backup/restore was exercised on a disposa
 
 - The main ruleset requires pull requests and SQLite, PostgreSQL security and quality checks. It requires zero independent approvals; buyer write access should not be granted without an owner decision on access policy.
 - M10 security automation passed within the cited CI scope. No independent penetration test, SOC 2 or ISO 27001 certification is claimed.
-- The proprietary root `LICENSE` states all rights reserved for original project materials; that statement is not a legal title opinion.
+- The proprietary root `LICENSE` states all rights reserved for original project materials; that statement is not a legal title opinion. The PR #105 M10 SBOM review classified the 37 blank licence fields as 16 Python package records (15 unique direct pins), 13 CI action references, one private internal workspace and seven file records. The Gitleaks Action uses a separate non-transferable EULA; a corporate buyer must obtain its own entitlement or replace that CI workflow before use under an Organization Account.
 - The direct Python package pins and npm lock/SBOM declarations have been inventoried. A complete transitive Python lock, shipped-file licence notices and final runtime distribution review remain open.
 - The 709-commit history includes Git metadata identifying 58 Claude author entries and 59 Claude committer entries. This requires owner/counsel classification; Git metadata alone does not determine authorship or title.
 - Fonts, icons, images, model weights, source documents, workflow actions, contributor obligations and any employment/contract restrictions must be reconciled before transfer.

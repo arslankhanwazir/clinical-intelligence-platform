@@ -44,7 +44,7 @@ API SQLite/PostgreSQL 16 restricted-role/RLS and quality checks, secret scanning
 
 ### Can the buyer install it today?
 
-A provisional source manifest and runbook have been prepared. A final downloaded archive SHA-256 and clean-install report have not yet been verified, so do not treat the provisional manifest as a completed release. The final installation/release evidence will be tied to a frozen tag and commit.
+The immutable source snapshot `4867ca6` was downloaded and verified on the owner's Windows workstation: 423 files, 70 directories, exact manifest inventory match, archive SHA-256 `9afdca3f16762fcb672899e7ae622e2953caffc1fd8706ff66a889568e2458ab`; clean Python API and web install/build checks passed. It remains a provisional snapshot, not a published acquisition release. A final tag/GitHub Release and same-SHA API/M10/M11/Gitleaks results are the remaining release gate.
 
 ### What exactly is being sold?
 

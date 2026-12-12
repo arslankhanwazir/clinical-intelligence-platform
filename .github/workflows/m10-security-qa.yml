@@ -21,7 +21,7 @@ on:
       - "web/**"
       - "docs/project/m10-*.md"
       - "docs/competitive-research/**"
-  workflow_dispatch:
+  workflow_dispatch: # M14 release-gate dispatch: use the exact frozen acquisition release ref.
 
 permissions:
   contents: read
@@ -141,6 +141,116 @@ jobs:
           name: northstar-m10-cyclonedx-sbom
           path: northstar-m10-sbom.cdx.json
           if-no-files-found: error
+          retention-days: 90
+
+  python-transitive-license-inventory:
+    name: Python transitive dependency licence inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.txt
+      - name: Install the complete pinned API development/test environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+      - name: Generate the resolved Python distribution and licence metadata report
+        run: |
+          mkdir -p artifacts
+          .venv/bin/python -m pip freeze --all > artifacts/python-transitive-environment-freeze.txt
+          .venv/bin/python - <<'PY'
+          import json
+          from importlib import metadata
+          from pathlib import Path
+
+          records = []
+          for dist in metadata.distributions():
+              meta = dist.metadata
+              files = dist.files or []
+              licence_files = []
+              for file_path in files:
+                  basename = Path(str(file_path)).name.upper()
+                  if basename.startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE")):
+                      licence_files.append(str(file_path))
+              project_urls = meta.get_all("Project-URL") or []
+              records.append({
+                  "name": meta.get("Name") or "UNKNOWN",
+                  "version": dist.version,
+                  "license_expression": meta.get("License-Expression"),
+                  "license_text_metadata": meta.get("License"),
+                  "license_classifiers": [
+                      value for value in (meta.get_all("Classifier") or [])
+                      if value.startswith("License ::")
+                  ],
+                  "author": meta.get("Author"),
+                  "author_email": meta.get("Author-email"),
+                  "home_page": meta.get("Home-page"),
+                  "project_urls": project_urls,
+                  "available_license_notice_files": sorted(set(licence_files)),
+              })
+
+          records.sort(key=lambda item: ((item["name"] or "").lower(), item["version"]))
+          Path("artifacts/python-transitive-licenses.json").write_text(
+              json.dumps(records, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+
+          def cell(value):
+              return str(value or "").replace("|", "\\|").replace("\n", " ")
+
+          columns = [
+              ("Package", "name"),
+              ("Version", "version"),
+              ("SPDX expression", "license_expression"),
+              ("Declared license text", "license_text_metadata"),
+              ("Author", "author"),
+              ("Home page", "home_page"),
+              ("Available licence/notice files", "available_license_notice_files"),
+          ]
+          lines = [
+              "# Installed Python dependency licence inventory",
+              "",
+              f"Installed API dev/test distributions: **{len(records)}**",
+              "",
+              "| " + " | ".join(label for label, _ in columns) + " |",
+              "| " + " | ".join("---" for _ in columns) + " |",
+          ]
+          for record in records:
+              lines.append("| " + " | ".join(cell(record[key]) for _, key in columns) + " |")
+          Path("artifacts/python-transitive-licenses.md").write_text(
+              "\n".join(lines) + "\n",
+              encoding="utf-8",
+          )
+
+          unknown = [
+              row for row in records
+              if not row["license_expression"]
+              and not row["license_text_metadata"]
+              and not row["license_classifiers"]
+          ]
+          print(f"Installed API dev/test distributions inventoried: {len(records)}")
+          print(f"Distributions without a declared licence field/classifier: {len(unknown)}")
+          for row in unknown:
+              print(f"REVIEW: {row['name']}=={row['version']}; licence/notice files={row['available_license_notice_files']}")
+          PY
+          python -m json.tool artifacts/python-transitive-licenses.json > /dev/null
+      - name: Upload Python transitive licence evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: northstar-m10-python-transitive-licences
+          path: |
+            services/api/artifacts/python-transitive-environment-freeze.txt
+            services/api/artifacts/python-transitive-licenses.json
+            services/api/artifacts/python-transitive-licenses.md
+          if-no-files-found: warn
           retention-days: 90
 
   frontend-regression:

@@ -194,6 +194,67 @@ For Python packages, PyPI release metadata supplies some direct-project licence 
 
 The SBOM archive is retained as a CI artifact, not committed into the repository. Download and preserve the exact artifact with the final acquisition release and record its checksum in the release manifest.
 
+### Latest PR #105 candidate SBOM inspection — 12 Dec 2026
+
+The M10 run on PR #105 candidate head `e6ee1f259d43acbfe89aacdad1736f96b5b30da8` generated a fresh CycloneDX 1.7 SBOM with 108 components. The downloaded GitHub artifact was inspected directly:
+
+- Workflow run: [M10 run 48985136104](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48985136104).
+- Artifact: `northstar-m10-cyclonedx-sbom`, artifact ID `16620933536`.
+- Downloaded ZIP SHA-256: `cfaa16e6e7fe437d5455d3b5e1c51ca5694c1d106dce1ca035ea3a8d3795f3a1`.
+- SBOM components: 108; components with no SPDX licence field: 37.
+
+The 37 blank SBOM licence fields classify as follows:
+
+| Component class | SBOM records | Interpretation |
+|---|---:|---|
+| Python packages | 16 | 15 unique direct pinned packages; HTTPX appears twice. Their PyPI declarations are listed in section 3, but full transitive Python closure is separate. |
+| GitHub Actions | 13 | CI-only actions, not SYNTELIO runtime libraries; their upstream licence/terms must still be recorded for buyer operation of the workflows. |
+| Private root workspace | 1 | `@northstar/clinical-workspace@0.1.0`; internal `private: true` package governed as original project material by the repository licence, subject to counsel. |
+| File records | 7 | Four workflow files plus two requirements files and the npm lockfile; they are inventory entries, not third-party package components. |
+| **Total** | **37** | **Not 37 unknown third-party dependencies.** |
+
+### Latest installed Python environment report — PR #105 M10, 12 Dec 2026
+
+A new M10 job used Python's standard-library `importlib.metadata` to inventory the complete installed API development/test environment (including transitive distributions), plus `pip freeze --all`.
+
+- Workflow: [M10 PR #105 run 48986283787](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48986283787).
+- Artifact: `northstar-m10-python-transitive-licences`, artifact ID `16621477431`.
+- Downloaded ZIP SHA-256: `73aee4fecb32d72a57c05c7b255737bf9776c814af0884b6afb5048a800a3ce3`.
+- Installed distributions recorded: **66**, including the virtual environment's `pip` tool and development/test packages; this is not the product's runtime-only dependency set.
+- Licence metadata breakdown: **45** SPDX expressions, **16** legacy `License` metadata values, **5** OSI licence classifiers only, and **0** distributions with all three declaration fields absent.
+- The resolved freeze contains **66** versioned distribution lines. It is a runner/environment snapshot, not a cross-platform hash lock for every customer deployment.
+
+Two installed distributions did not expose a LICENSE/COPYING/NOTICE file path in their installed wheel:
+- `packageurl-python==0.17.6`: declares MIT in package metadata/classifier; the upstream repository includes `mit.LICENSE` (MIT text).
+- `pip-requirements-parser==32.0.1`: declares MIT in package metadata; the installed distribution exposed no licence-file path. PyPI release metadata identifies SPDX MIT and the current upstream AboutCode repository identifies MIT. Preserve the source distribution/notice evidence or counsel confirmation in the release notice bundle.
+
+Additional expressions needing a distribution-aware review include `cryptography` (`Apache-2.0 OR BSD-3-Clause`), `packaging` (`Apache-2.0 OR BSD-2-Clause`), `psycopg` and `psycopg-binary` (`LGPL-3.0-only`), and `certifi` / `hypothesis` (`MPL-2.0`). This report captures maintainer-provided metadata; it does not verify the legal status of each shipped source file or determine obligations for the final runtime bundle.
+
+### GitHub Actions licence and transfer notes
+
+The 13 action references resolve to six upstream projects:
+
+| Upstream action | Referenced tags in the repository | Upstream licence / terms |
+|---|---|---|
+| `actions/checkout` | v4, v6, v7.0.1 | MIT |
+| `actions/setup-node` | v4, v7.0.0 | MIT |
+| `actions/setup-python` | v5, v6, v7.1.0 | MIT |
+| `actions/upload-artifact` | v4, v7.0.2 | MIT |
+| `aquasecurity/trivy-action` | v0.36.0 | Apache-2.0 |
+| `gitleaks/gitleaks-action` | v3.0.0 | Gitleaks Action EULA; not an SPDX open-source licence |
+
+**Material buyer note — Gitleaks Action:** the current repository is owned by a GitHub Personal Account, for which the published EULA states that no licence key is required. The same EULA says an Organization Account requires a licence key; its grant is non-exclusive, non-transferable and non-sublicensable, and assignment requires prior written consent. The EULA also restricts redistribution and use as part of a product. The Gitleaks Action is a CI workflow dependency, not part of SYNTELIO's runtime application. A corporate acquirer should obtain its own appropriate entitlement or replace this CI action with a separately approved secret-scanning method before using the workflow in an Organization Account. This is a buyer/counsel/vendor-terms review item, not evidence that the current personal-account CI run is unlicensed.
+
+Upstream licence references:
+- [actions/checkout LICENSE](https://github.com/actions/checkout/blob/main/LICENSE)
+- [actions/setup-node LICENSE](https://github.com/actions/setup-node/blob/main/LICENSE)
+- [actions/setup-python LICENSE](https://github.com/actions/setup-python/blob/main/LICENSE)
+- [actions/upload-artifact LICENSE](https://github.com/actions/upload-artifact/blob/main/LICENSE)
+- [aquasecurity/trivy-action LICENSE](https://github.com/aquasecurity/trivy-action/blob/master/LICENSE)
+- [gitleaks/gitleaks-action EULA](https://github.com/gitleaks/gitleaks-action/blob/master/LICENSE.txt)
+
+PR #105 adds an isolated Python transitive inventory job to M10 using the Python standard library's `importlib.metadata` against the fully installed, pinned API development/test environment. It records every installed distribution/version, declared SPDX expression or legacy licence text, licence classifiers, project URLs, author metadata, and available LICENSE/COPYING/NOTICE file paths, alongside a complete `pip freeze --all` environment snapshot. The reporting code has no additional third-party runtime dependency. The report is maintainer/package metadata, not legal clearance; packages without a declared licence remain explicitly flagged for review.
+
 ## 7. Vulnerability scanning is not licence clearance
 
 The PR #91 M10 workflow recorded successful runs for CycloneDX generation, npm audit, Trivy, Semgrep, ZAP API scan and the synthetic safety benchmark. The PR's required API CI passed SQLite tests, PostgreSQL restricted-role/RLS tests and quality checks. These results concern the tested code/security scope.
@@ -221,7 +282,7 @@ They do **not** demonstrate:
 
 ## 9. Current WP3 status
 
-**PARTIAL — improved, not legally cleared.** Direct Python pins and declared licences are listed; npm direct and transitive lockfile metadata is summarised; the latest CycloneDX SBOM and its 37 missing licence fields are analysed. Transitive Python closure, action licences, actual built-file attribution, model/asset provenance and qualified legal review remain open. No representation that all code or assets can be assigned without third-party conditions is authorised by this inventory.
+**PARTIAL — improved, not legally cleared.** Direct Python pins and declared licences are listed; the latest 108-component CycloneDX SBOM's 37 blank fields are classified into Python packages, CI actions, internal project metadata and file records; upstream GitHub Action licences and the Gitleaks Action EULA have been inspected; PR #105 adds an M10 standard-library report of 66 installed Python distributions; the downloaded report records 45 SPDX expressions, 16 legacy licence text values, five classifier-only records and zero packages with all licence declaration fields absent. Final transitive report review, shipped-file notice bundle, actual built-file attribution, model/asset provenance and qualified legal review remain open. No representation that all code or assets can be assigned without third-party conditions is authorised by this inventory.
 
 
 ## 10. Git commit and pull-request attribution review — 12 December 2026

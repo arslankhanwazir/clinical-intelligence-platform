@@ -10,7 +10,7 @@ on:
       - "services/api/**"
       - ".github/workflows/api-ci.yml"
       - ".env.example"
-  workflow_dispatch:
+  workflow_dispatch: # M14 release-gate dispatch: use the exact frozen acquisition release ref.
 
 permissions:
   contents: read

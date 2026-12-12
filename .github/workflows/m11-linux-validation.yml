@@ -21,7 +21,7 @@ on:
       - "services/api/**"
       - "web/**"
       - "docs/operations/**"
-  workflow_dispatch:
+  workflow_dispatch: # M14 release-gate dispatch: use the exact frozen acquisition release ref.
 
 permissions:
   contents: read
