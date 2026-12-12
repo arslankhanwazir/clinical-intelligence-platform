@@ -236,7 +236,7 @@ Upstream licence references:
 - [aquasecurity/trivy-action LICENSE](https://github.com/aquasecurity/trivy-action/blob/master/LICENSE)
 - [gitleaks/gitleaks-action EULA](https://github.com/gitleaks/gitleaks-action/blob/master/LICENSE.txt)
 
-PR #105 adds a pinned, isolated `pip-licenses==5.5.5` report job to M10. The reporting utility is installed outside the scanned API environment, so its own dependencies are not counted as SYNTELIO API dependencies. The job reports all installed Python distributions from the pinned API development/test environment, including licence strings, URLs, author metadata and available licence/notice files; it also records the resolved environment freeze. The report is maintainer metadata, not legal clearance, and any unknown entries must remain explicitly open.
+PR #105 adds an isolated Python transitive inventory job to M10 using the Python standard library's `importlib.metadata` against the fully installed, pinned API development/test environment. It records every installed distribution/version, declared SPDX expression or legacy licence text, licence classifiers, project URLs, author metadata, and available LICENSE/COPYING/NOTICE file paths, alongside a complete `pip freeze --all` environment snapshot. The reporting code has no additional third-party runtime dependency. The report is maintainer/package metadata, not legal clearance; packages without a declared licence remain explicitly flagged for review.
 
 ## 7. Vulnerability scanning is not licence clearance
 
