@@ -222,3 +222,23 @@ They do **not** demonstrate:
 ## 9. Current WP3 status
 
 **PARTIAL — improved, not legally cleared.** Direct Python pins and declared licences are listed; npm direct and transitive lockfile metadata is summarised; the latest CycloneDX SBOM and its 37 missing licence fields are analysed. Transitive Python closure, action licences, actual built-file attribution, model/asset provenance and qualified legal review remain open. No representation that all code or assets can be assigned without third-party conditions is authorised by this inventory.
+
+
+## 10. Git commit and pull-request attribution review — 12 December 2026
+
+A read-only review of the complete default-branch commit list returned **709 commit records** across eight pages (earliest commit returned: 27 November 2026). The observed Git author fields were:
+
+| Git author metadata | Count |
+|---|---:|
+| `arslankhanwazir <67641193+arslankhanwazir@users.noreply.github.com>` | 592 |
+| `Arslan Khan <arslankhanwazir@gmail.com>` | 59 |
+| `Claude <claude@example.com>` | 58 |
+| **Total** | **709** |
+
+The committer metadata shows 59 commits with `Claude <claude@example.com>` as committer. Of these, 58 also have the Claude author identity; one has Arslan Khan as author and Claude as committer. In the 709-record result, 79 commits were reported as signature-verified and 630 as unsigned. Unsigned status alone is not evidence of improper authorship; GitHub web-flow merge commits account for the verified group in this snapshot.
+
+The GitHub pull-request list returned 92 PRs and all 92 PR records list `arslankhanwazir` as the PR author. PR ownership is not the same thing as authorship of every commit within a PR.
+
+A row-by-row CSV of the 59 commits where either author or committer metadata matches Claude is preserved at [git-commit-provenance-review-2026-12-12.csv](git-commit-provenance-review-2026-12-12.csv). It records the SHA, timestamps, commit subject, Git author/committer names and emails, linked GitHub identities, signature status and commit URL.
+
+**Interpretation limit:** this is Git metadata, not an adjudication of who conceived, wrote, reviewed or legally owns each change. The `Claude` identity is a strong indication that AI-assisted tooling may have authored/committed those changes, but the owner must confirm the tool/workflow and reconcile relevant prompts, agent sessions, human review, employer/contract restrictions and any contributor terms with counsel. Do not amend historical commits to disguise or remove the attribution. The transfer schedule must disclose AI-assisted contributions and preserve the underlying provenance.
