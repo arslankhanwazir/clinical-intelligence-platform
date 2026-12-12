@@ -12,7 +12,7 @@ clinical use.
 > clinician-approved, and no pilot is authorised. The product must not be used with real patient
 > data or for patient care. Clinical, legal, security and regulatory validation are required first.
 
-> **Verified repository snapshot — 12 Dec 2026:** `main` is `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a` after PRs #88–#91 merged. PR #90 verifies successful synthetic draft creation followed by lineage readback, exact stored-body comparison and SHA-256 integrity (`verified`, patient remains `not_linked`); its required API checks passed. PR #91 reconciles the SYNTELIO product name, API display title, buyer diligence, architecture and evidence documentation. Its API, M10 security/evaluation and M11 operational workflows passed on the PR head; [PR #91 M10 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965361344). This remains a synthetic-only, preclinical engineering demonstrator.
+> **Verified repository snapshot — 12 Dec 2026:** current `main` is `ba4902a890a11e3800f06971307cbbdc699c1aee`; the latest application-code baseline is `b47ec42ed0d1df1958ee66700b973f6cec1b9d2a` (PRs #92–#93 after it are documentation/provenance-only). PR #90 verifies successful synthetic draft creation followed by lineage readback, exact stored-body comparison and SHA-256 integrity (`verified`, patient remains `not_linked`). PR #91 reconciles SYNTELIO branding and engineering documentation; its API, M10 and M11 workflows passed. PR #92 adds the software licence inventory and PR #93 records the Git attribution review. The provisional source manifest pins 410 tracked files at `ba4902a`, but no release tag or archive SHA-256 has been produced and a clean install has not been verified. [M10 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603295) · [M11 evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603268). SYNTELIO remains a synthetic-only, preclinical engineering demonstrator.
 
 ## What it is designed to do
 
@@ -61,7 +61,7 @@ SOC 2 or ISO 27001. See `docs/` for the plan and the evidence behind each claim.
 
 A dated, source-linked comparison of Ambience, Abridge, Suki and Nabla—plus independent 2026 clinical AI implementation evidence—is recorded in docs/competitive-research/2026-12-11-product-benchmark.md. Vendor descriptions are separated from independently verified evidence. Do not use it to claim clinical validation or competitive superiority.
 
-The current repository asset and technical-diligence summary is in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md). Product naming and legacy technical-identifier policy is in [docs/project/product-name.md](docs/project/product-name.md).
+The current repository asset and technical-diligence summary is in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md). Product naming and legacy technical-identifier policy is in [docs/project/product-name.md](docs/project/product-name.md). The [provisional source manifest](docs/acquisition/SYNTELIO-provisional-source-manifest-2026-12-12.json) and [source preparation runbook](docs/acquisition/SYNTELIO-provisional-source-runbook-2026-12-12.md) are internal preparation records, not an acquisition release.
 
 ## Repository layout
 
