@@ -3,25 +3,25 @@
   "status": "PROVISIONAL_INTERNAL_SNAPSHOT_NOT_A_RELEASE",
   "product_name": "SYNTELIO",
   "repository": "arslankhanwazir/clinical-intelligence-platform",
-  "inspected_at_utc": "2026-12-12T11:05:23Z",
+  "inspected_at_utc": "2026-12-12T12:15:11.444Z",
   "source_commit": {
     "ref": "main",
-    "sha": "ba4902a890a11e3800f06971307cbbdc699c1aee",
-    "commit_url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/commit/ba4902a890a11e3800f06971307cbbdc699c1aee",
-    "parent_sha": "eed7ebf51281c7dcb1d98d89e65b040006c3ec80",
-    "tree_sha": "071f77a0601ef61b216aee715f41cc7a7f72fe0f"
+    "sha": "dea3542da8d97e0fad07e65d79bf1da654e6ae2c",
+    "commit_url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/commit/dea3542da8d97e0fad07e65d79bf1da654e6ae2c",
+    "parent_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
+    "tree_sha": "eec6c4209ddf3da3d37126ae978183c1dcb066a3"
   },
   "application_code_validation_baseline": {
-    "sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
-    "note": "The merged code/application baseline; PRs #92 and #93 after it are documentation/provenance-only. Required API, M10 and M11 runs passed on this baseline."
+    "sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
+    "note": "Application-code validation baseline. PR #95 demo-truthfulness UI changes passed API CI on PR head 241d00270defe66dc3f25ed80835969808285bdc, M10 including ZAP/responsive/axe on merge SHA 6856f7d, M11 and secret scan on merge SHA 6856f7d. PR #98 merged after that and contains buyer-research documentation only; it does not change application code."
   },
   "repository_tree": {
     "complete": true,
     "truncated": false,
-    "total_entries": 478,
-    "directory_entries": 68,
-    "tracked_file_count": 410,
-    "aggregate_file_size_bytes": 4222989,
+    "total_entries": 493,
+    "directory_entries": 70,
+    "tracked_file_count": 423,
+    "aggregate_file_size_bytes": 4416044,
     "hash_type": "Git blob object SHA-1 (not an archive SHA-256)",
     "files": [
       {
@@ -231,8 +231,86 @@
       {
         "path": "docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md",
         "mode": "100644",
-        "blob_sha1": "22d8e6eb04d4d0ce0fbf8bee6e0419dab2268c1a",
-        "size_bytes": 12251
+        "blob_sha1": "2cbf958b3b9d5d8299a3cd24f7ac3917aa33b102",
+        "size_bytes": 15654
+      },
+      {
+        "path": "docs/acquisition/buyer-package/01-confidential-acquisition-teaser.md",
+        "mode": "100644",
+        "blob_sha1": "f28426b3598440defd14fa2bd44e942d75204e88",
+        "size_bytes": 4384
+      },
+      {
+        "path": "docs/acquisition/buyer-package/02-technical-diligence-brief.md",
+        "mode": "100644",
+        "blob_sha1": "80afe68400db917b0879e9555346f0e9c5ab88db",
+        "size_bytes": 8290
+      },
+      {
+        "path": "docs/acquisition/buyer-package/03-proposed-asset-schedule.md",
+        "mode": "100644",
+        "blob_sha1": "413a207c0d4ae89bdadbcda3509eade94a0c35de",
+        "size_bytes": 4740
+      },
+      {
+        "path": "docs/acquisition/buyer-package/04-known-limitations-and-risk-register.md",
+        "mode": "100644",
+        "blob_sha1": "54358ffe9019c482fc1b00e772f40ee8eb8370bd",
+        "size_bytes": 4779
+      },
+      {
+        "path": "docs/acquisition/buyer-package/05-buyer-faq.md",
+        "mode": "100644",
+        "blob_sha1": "e4af9968f8a7594b0b437a4d5e87dfd9b2e3784f",
+        "size_bytes": 4285
+      },
+      {
+        "path": "docs/acquisition/buyer-package/06-nonbinding-transaction-outline.md",
+        "mode": "100644",
+        "blob_sha1": "d5a84f2fcef6a0aadb80dae3fd2a644f89c3f0da",
+        "size_bytes": 4789
+      },
+      {
+        "path": "docs/acquisition/buyer-package/README.md",
+        "mode": "100644",
+        "blob_sha1": "aa338606e6f265fa37bc7edb9c520865274e04e9",
+        "size_bytes": 3500
+      },
+      {
+        "path": "docs/acquisition/buyer-pipeline/first-contact-outreach-drafts-2026-12-12.md",
+        "mode": "100644",
+        "blob_sha1": "8ad4086589bd74ea9fb7f9da1db2d643a526babf",
+        "size_bytes": 11701
+      },
+      {
+        "path": "docs/acquisition/buyer-pipeline/README.md",
+        "mode": "100644",
+        "blob_sha1": "bcf692cc16d948f1e2359eeb32fb3232bc737689",
+        "size_bytes": 1305
+      },
+      {
+        "path": "docs/acquisition/buyer-pipeline/strategic-buyer-target-pipeline-2026-12-12.md",
+        "mode": "100644",
+        "blob_sha1": "7730438a8d579f54afa28f19341a9ede0c6b922c",
+        "size_bytes": 33018
+      },
+      {
+        "path": "docs/acquisition/SYNTELIO-buyer-demo-runbook-2026-12-12.md",
+        "mode": "100644",
+        "blob_sha1": "0ff9d75253f0a63859ddd70c5ce6808a3d8b28cb",
+        "size_bytes": 17009
+      },
+      {
+        "path": "docs/acquisition/SYNTELIO-provisional-source-manifest-2026-12-12.json",
+        "mode": "100644",
+        "blob_sha1": "74d9e439b19c8bce115cf04ccf79b6be6d520092",
+        "size_bytes": 84005
+      },
+      {
+        "path": "docs/acquisition/SYNTELIO-provisional-source-runbook-2026-12-12.md",
+        "mode": "100644",
+        "blob_sha1": "105d605485c00354de21114b127376d41d59c4ff",
+        "size_bytes": 5921
       },
       {
         "path": "docs/architecture/data-flow.md",
@@ -1035,8 +1113,8 @@
       {
         "path": "README.md",
         "mode": "100644",
-        "blob_sha1": "94242e7dc2a397812ca76aa99fb26531d601af1d",
-        "size_bytes": 11401
+        "blob_sha1": "07c217d20f4d869a79b8fbfda7bb4a17293dbd17",
+        "size_bytes": 12637
       },
       {
         "path": "SECURITY.md",
@@ -2181,8 +2259,8 @@
       {
         "path": "web/src/components/administration-workspace.tsx",
         "mode": "100644",
-        "blob_sha1": "4917d078981c23798dbb47e0580e869ca21ca8e1",
-        "size_bytes": 11046
+        "blob_sha1": "14a4e5ba808be2b375e0a3c3dd2fbe97483845e6",
+        "size_bytes": 11141
       },
       {
         "path": "web/src/components/animated-number.tsx",
@@ -2235,8 +2313,8 @@
       {
         "path": "web/src/components/evaluation-console.tsx",
         "mode": "100644",
-        "blob_sha1": "e43d58278d2dfdb267883cdff6ecd656d8def7f2",
-        "size_bytes": 14976
+        "blob_sha1": "19106b9f96d0afb205f89ee9bf404fbf68777f69",
+        "size_bytes": 15164
       },
       {
         "path": "web/src/components/evidence-library.tsx",
@@ -2247,8 +2325,8 @@
       {
         "path": "web/src/components/integrations-center.tsx",
         "mode": "100644",
-        "blob_sha1": "566f35239559aa1811cef26485a23586f7a96978",
-        "size_bytes": 17258
+        "blob_sha1": "8eaa90943d84643ccfe4c96c4328967cd19f0350",
+        "size_bytes": 17391
       },
       {
         "path": "web/src/components/page-heading.tsx",
@@ -2409,8 +2487,8 @@
       {
         "path": "web/tests/m9-governance-workspaces.spec.ts",
         "mode": "100644",
-        "blob_sha1": "a9a0027aa5c83bb5286e5520ad594d57ea0c521d",
-        "size_bytes": 7958
+        "blob_sha1": "94ef058a13ac068dc3e4ce5d108e44101ac01f82",
+        "size_bytes": 8232
       },
       {
         "path": "web/tests/m9-navigation-and-command-center.spec.ts",
@@ -2488,40 +2566,40 @@
   },
   "validation_evidence": [
     {
-      "workflow": "API CI",
+      "workflow": "API CI (PR #95 final head; application code identical to merged baseline)",
       "status": "success",
-      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603134"
+      "commit_sha": "241d00270defe66dc3f25ed80835969808285bdc",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213"
     },
     {
-      "workflow": "M10 Evaluation and Security QA",
+      "workflow": "M10 Evaluation and Security QA (post-merge main)",
       "status": "success",
-      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603295"
+      "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196"
     },
     {
-      "workflow": "M11 Linux Deployment and Operational Validation",
+      "workflow": "M11 Linux Deployment and Operational Validation (post-merge main)",
       "status": "success",
-      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603268"
+      "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205"
     },
     {
       "workflow": "Main secret scan",
       "status": "success",
-      "commit_sha": "ba4902a890a11e3800f06971307cbbdc699c1aee",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966661735"
+      "commit_sha": "6856f7d245339901d207d561c6bfd2f9d05c724d",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233294"
     },
     {
-      "workflow": "PR #93 API CI",
+      "workflow": "PR #98 API CI (documentation-only buyer-pipeline update)",
       "status": "success",
-      "commit_sha": "b9fc4471cfc1ccfbbdfed701f0e9d350964d944c",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966453914"
+      "commit_sha": "a5de6cc83d7867e798b4f1505c323b5707dcbb9d",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339267"
     },
     {
-      "workflow": "PR #93 Gitleaks history scan",
+      "workflow": "PR #98 Gitleaks history scan",
       "status": "success",
-      "commit_sha": "b9fc4471cfc1ccfbbdfed701f0e9d350964d944c",
-      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966453900"
+      "commit_sha": "a5de6cc83d7867e798b4f1505c323b5707dcbb9d",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972339330"
     }
   ],
   "packaging": {
@@ -2530,7 +2608,7 @@
     "archive_sha256": null,
     "archive_download_verified": false,
     "clean_install_verified": false,
-    "note": "This manifest pins the Git commit/tree and each tracked file's Git blob object id. It does not assert that a ZIP/TAR archive has been downloaded, hashed or clean-installed. Fill these fields only after the exact archive is downloaded and independently checked."
+    "note": "This refreshed manifest pins the current main commit/tree and each tracked file's Git blob object id. The blob SHA-1 values are Git object identifiers, not a source-archive SHA-256. The source ZIP could not be downloaded in the current working runtime because the GitHub archive host did not resolve; no archive digest or clean-install claim is made. Download the immutable commit archive, compute SHA-256 and complete the clean extraction/install checks before creating an acquisition release tag or GitHub Release."
   },
   "transfer_boundary": {
     "included_candidate_scope": "Tracked source and documentation at the exact Git commit above, subject to the proprietary LICENSE and third-party licence schedule.",
