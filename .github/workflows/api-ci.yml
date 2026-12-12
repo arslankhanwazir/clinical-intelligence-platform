@@ -10,7 +10,7 @@ on:
       - "services/api/**"
       - ".github/workflows/api-ci.yml"
       - ".env.example"
-  workflow_dispatch: # M14 release-gate dispatch: use the exact frozen acquisition release ref.
+  workflow_dispatch: # M14 exact-SHA release gate; workflow-file changes also run the main-branch push checks.
 
 permissions:
   contents: read
