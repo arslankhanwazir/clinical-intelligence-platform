@@ -16,6 +16,10 @@
 5. [Buyer FAQ](05-buyer-faq.md) — approved factual answers to likely diligence questions.
 6. [Non-binding transaction outline](06-nonbinding-transaction-outline.md) — proposed process and payment/transfer protections for counsel review.
 
+## Strategic buyer pipeline
+
+- [Sourced strategic buyer targets and outreach drafts](../buyer-pipeline/README.md) — public-source fit research for InterSystems, Wolters Kluwer Health, Systems Limited, Harris/Altera, Dedalus, CureMD, Nabla and Veridix AI. No outreach has been sent and no interest is established.
+
 ## Supporting technical records
 
 - [Current acquisition asset and diligence register](../2026-12-11-acquisition-readiness-and-due-diligence.md)
