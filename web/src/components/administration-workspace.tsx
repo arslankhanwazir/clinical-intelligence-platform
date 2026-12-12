@@ -104,10 +104,10 @@ export function AdministrationWorkspace() {
                 <span className="ad-org-mark">DC</span>
                 <div>
                   <h2 className="ad-hero-title">Demo Clinic Organization</h2>
-                  <div className="ad-mono">Tenant ID: tenant_demo_01 · Residency: Local (Pakistan Private Pilot)</div>
+                  <div className="ad-mono">Tenant ID: tenant_demo_01 · Synthetic fixture; no deployed tenant or residency claim</div>
                 </div>
               </div>
-              <StatusPill tone="success">Active Tenant</StatusPill>
+              <StatusPill tone="neutral">Synthetic tenant fixture</StatusPill>
             </div>
             <h3 className="ad-sub-title">Registered Healthcare Facilities &amp; Sites:</h3>
             <div className="ad-sites">
@@ -163,9 +163,9 @@ export function AdministrationWorkspace() {
             <div className="ad-head">
               <div>
                 <h2 className="ad-title">Multi-Factor Authentication (MFA) Policy</h2>
-                <p className="ad-sub">Enforced via OIDC identity provider (Keycloak). Step-up authentication required for attestation and privileged approvals.</p>
+                <p className="ad-sub">Reference policy only. A live Keycloak realm, MFA enrollment, step-up flow and production identity mapping have not been verified.</p>
               </div>
-              <StatusPill tone="success">MFA Enforced</StatusPill>
+              <StatusPill tone="neutral">Not configured / not verified</StatusPill>
             </div>
             <div className="ad-policy">
               <div className="ad-policy-card">
@@ -181,7 +181,7 @@ export function AdministrationWorkspace() {
           <section className="ad-card glass-panel">
             <div className="ad-head">
               <h3 className="ad-title">Active Demonstration Sessions</h3>
-              <span className="ad-muted">1 active session</span>
+              <span className="ad-muted">Illustrative fixture only · not a live session</span>
             </div>
             <div className="ad-table-wrap">
               <table className="ad-table">
@@ -194,7 +194,7 @@ export function AdministrationWorkspace() {
                     <td><span className="ad-mono">clinician</span></td>
                     <td><span className="ad-muted">127.0.0.1 · Chrome / Next.js Client</span></td>
                     <td><span className="ad-small">2026-11-30 05:08</span></td>
-                    <td><StatusPill tone="success">Authenticated</StatusPill></td>
+                    <td><StatusPill tone="neutral">Example state · not live</StatusPill></td>
                   </tr>
                 </tbody>
               </table>
