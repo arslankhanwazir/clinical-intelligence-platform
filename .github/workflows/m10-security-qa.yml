@@ -21,7 +21,7 @@ on:
       - "web/**"
       - "docs/project/m10-*.md"
       - "docs/competitive-research/**"
-  workflow_dispatch: # M14 exact-SHA validation; acquisition packaging waits for the matching main push run.
+  workflow_dispatch: # M14 same-SHA release gate; source packaging consumes this workflow's successful main push result.
 
 permissions:
   contents: read
