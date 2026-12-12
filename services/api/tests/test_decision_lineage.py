@@ -62,3 +62,38 @@ def test_lineage_is_refused_for_a_tenant_the_user_does_not_belong_to(client, ten
         assert "run" not in response.json()
     finally:
         _clear()
+
+
+def test_lineage_exposes_evidence_references_and_integrity_checks(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        body = _lineage(client, tenant_id, run_id).json()
+        assert isinstance(body["run"]["evidence_references"], list)
+        assert len(body["run"]["evidence_references"]) == body["run"]["evidence_reference_count"]
+        assert body["integrity"]["status"] == "internally_consistent"
+        assert all(body["integrity"]["checks"].values())
+        assert "cannot be recomputed" in body["integrity"]["limitation"]
+    finally:
+        _clear()
+
+
+def test_lineage_flags_a_malformed_stored_hash(tenant_id):
+    """The database refuses to modify stored decisions (append-only). This checks the integrity logic on an
+    in-memory copy with a malformed hash, which is what a tampered record would look like."""
+    from app.ai_gateway.models import DecisionRun
+    from app.api.routes.ai import _lineage_integrity
+    from tests.conftest import admin_session
+
+    run_id = _insert_draft_run(tenant_id)
+    db = admin_session()
+    try:
+        row = db.get(DecisionRun, run_id)
+        assert row is not None
+        row.draft_sha256 = "not-a-real-hash"
+        result = _lineage_integrity(row)
+        assert result.status == "inconsistent"
+        assert result.checks["draft_sha256_well_formed"] is False
+    finally:
+        db.rollback()
+        db.close()
