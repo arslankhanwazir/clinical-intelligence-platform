@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -637,6 +637,7 @@ class DraftLineageRun(BaseModel):
     evidence_reference_count: int
     evidence_references: list[dict[str, object]]
     draft_body_stored: bool
+    draft_body: dict[str, Any] | None
     rule_input_snapshot_sha256: str | None
     verification_reasons: list[str]
     reason_codes: list[str]
@@ -715,6 +716,7 @@ def get_draft_lineage(
             evidence_reference_count=len(run.evidence_refs or []),
             evidence_references=list(run.evidence_refs or []),
             draft_body_stored=run.draft_body is not None,
+            draft_body=run.draft_body,
             rule_input_snapshot_sha256=run.rule_input_snapshot_sha256,
             verification_reasons=list(run.verification_reasons or []),
             reason_codes=list(run.reason_codes or []),

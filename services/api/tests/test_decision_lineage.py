@@ -154,3 +154,41 @@ def test_lineage_is_refused_for_a_user_without_the_clinician_role(client, tenant
         assert "run" not in response.json()
     finally:
         _clear()
+
+
+def test_lineage_returns_the_stored_draft_body(client, tenant_id):
+    from app.ai_gateway.decision_run import draft_body_sha256
+
+    body = {"status": "draft", "claims": [{"text": "Synthetic stored claim."}]}
+    run_id = _insert_draft_run(tenant_id, draft_body=body, draft_sha256=draft_body_sha256(body))
+    _as(tenant_id)
+    try:
+        data = _lineage(client, tenant_id, run_id).json()
+        assert data["run"]["draft_body_stored"] is True
+        assert data["run"]["draft_body"] == body
+        assert data["integrity"]["status"] == "verified"
+    finally:
+        _clear()
+
+
+def test_lineage_is_denied_after_the_clinician_role_is_revoked_following_review(client, tenant_id):
+    run_id = _insert_draft_run(tenant_id)
+    _as(tenant_id)
+    try:
+        review = _post_review(
+            client,
+            tenant_id,
+            run_id,
+            {"decision": "accepted", "rationale": "Reviewed synthetic draft."},
+        )
+        assert review.status_code in (200, 201)
+        assert _lineage(client, tenant_id, run_id).status_code == 200
+    finally:
+        _clear()
+    _as(tenant_id, roles={"viewer"})
+    try:
+        response = _lineage(client, tenant_id, run_id)
+        assert response.status_code == 403
+        assert "run" not in response.json()
+    finally:
+        _clear()
