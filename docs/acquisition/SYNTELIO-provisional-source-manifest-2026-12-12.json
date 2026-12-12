@@ -1,0 +1,2553 @@
+{
+  "manifest_schema": "syntelio.provisional-source-manifest.v1",
+  "status": "PROVISIONAL_INTERNAL_SNAPSHOT_NOT_A_RELEASE",
+  "product_name": "SYNTELIO",
+  "repository": "arslankhanwazir/clinical-intelligence-platform",
+  "inspected_at_utc": "2026-12-12T11:05:23Z",
+  "source_commit": {
+    "ref": "main",
+    "sha": "ba4902a890a11e3800f06971307cbbdc699c1aee",
+    "commit_url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/commit/ba4902a890a11e3800f06971307cbbdc699c1aee",
+    "parent_sha": "eed7ebf51281c7dcb1d98d89e65b040006c3ec80",
+    "tree_sha": "071f77a0601ef61b216aee715f41cc7a7f72fe0f"
+  },
+  "application_code_validation_baseline": {
+    "sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
+    "note": "The merged code/application baseline; PRs #92 and #93 after it are documentation/provenance-only. Required API, M10 and M11 runs passed on this baseline."
+  },
+  "repository_tree": {
+    "complete": true,
+    "truncated": false,
+    "total_entries": 478,
+    "directory_entries": 68,
+    "tracked_file_count": 410,
+    "aggregate_file_size_bytes": 4222989,
+    "hash_type": "Git blob object SHA-1 (not an archive SHA-256)",
+    "files": [
+      {
+        "path": ".env.example",
+        "mode": "100644",
+        "blob_sha1": "8a6530af22a576ca780e5c4b39850758b279899c",
+        "size_bytes": 1594
+      },
+      {
+        "path": ".github/workflows/api-ci.yml",
+        "mode": "100644",
+        "blob_sha1": "9586dd178378be1b91b468f2f2b9384e124c479f",
+        "size_bytes": 4841
+      },
+      {
+        "path": ".github/workflows/gitleaks.yml",
+        "mode": "100644",
+        "blob_sha1": "3f67913b9b05c6b2409c944d224a188cafc65700",
+        "size_bytes": 599
+      },
+      {
+        "path": ".github/workflows/m10-security-qa.yml",
+        "mode": "100644",
+        "blob_sha1": "2a5ce555410efd031f695c015882b0e163331b77",
+        "size_bytes": 8967
+      },
+      {
+        "path": ".github/workflows/m11-linux-validation.yml",
+        "mode": "100644",
+        "blob_sha1": "cd86446859a27ab41859267fa2f60ae85c835daa",
+        "size_bytes": 12858
+      },
+      {
+        "path": ".gitignore",
+        "mode": "100644",
+        "blob_sha1": "1f0649546b908a705192bdf65b2f986e56d85aff",
+        "size_bytes": 346
+      },
+      {
+        "path": "artifacts/m10-ollama-adversarial-report-superseded-20261130.json",
+        "mode": "100644",
+        "blob_sha1": "96c4cdd72b042f69e1570044ccbc814c9aecb800",
+        "size_bytes": 6179
+      },
+      {
+        "path": "artifacts/m10-ollama-adversarial-report.json",
+        "mode": "100644",
+        "blob_sha1": "a3c17562fcd5867cce7afb47878b74df56805866",
+        "size_bytes": 10726
+      },
+      {
+        "path": "artifacts/m10-synthetic-benchmark-report.json",
+        "mode": "100644",
+        "blob_sha1": "7fb70ecaba86530c1fca80c5df4bd16c9b15b4c1",
+        "size_bytes": 5085
+      },
+      {
+        "path": "artifacts/m11-hardware-benchmark-legacy-2026-12-11.json",
+        "mode": "100644",
+        "blob_sha1": "9b27c9db5207c5099c95ae64788ae30d802a7069",
+        "size_bytes": 1292
+      },
+      {
+        "path": "artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json",
+        "mode": "100644",
+        "blob_sha1": "72e7c218fffe5f8496f709afd94b5fa85ecafaa0",
+        "size_bytes": 2153
+      },
+      {
+        "path": "artifacts/m12-ollama-adversarial-llama3.2-1b.json",
+        "mode": "100644",
+        "blob_sha1": "3c57650a5198c42bc18629d8d50cbd91586cc5f2",
+        "size_bytes": 10726
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "mode": "100644",
+        "blob_sha1": "7667381885fcc3966f51422987fb461e001ee597",
+        "size_bytes": 3090
+      },
+      {
+        "path": "deploy/linux/backup/backup_create.sh",
+        "mode": "100644",
+        "blob_sha1": "f9add24a699d25eadb39edbd05b12bc90f4af47d",
+        "size_bytes": 2585
+      },
+      {
+        "path": "deploy/linux/backup/backup_verify.sh",
+        "mode": "100644",
+        "blob_sha1": "039aff0a58a46aea0476e5c28a60569e452b7b4f",
+        "size_bytes": 1259
+      },
+      {
+        "path": "deploy/linux/backup/logical_export.sh",
+        "mode": "100644",
+        "blob_sha1": "d213739ee7649459a8389d173399a45f18679724",
+        "size_bytes": 1105
+      },
+      {
+        "path": "deploy/linux/backup/pgbackrest.conf",
+        "mode": "100644",
+        "blob_sha1": "61b972e0162d54adf5a780e0e13c3b3888471d4a",
+        "size_bytes": 1153
+      },
+      {
+        "path": "deploy/linux/backup/restore_drill.sh",
+        "mode": "100644",
+        "blob_sha1": "aafaad35d84609d361c681c2183d42173cba664d",
+        "size_bytes": 12902
+      },
+      {
+        "path": "deploy/linux/config/.env.api.example",
+        "mode": "100644",
+        "blob_sha1": "8bfb40e50559958d1a70f0eaba9dd4ecb0c64eb4",
+        "size_bytes": 1136
+      },
+      {
+        "path": "deploy/linux/config/.env.web.example",
+        "mode": "100644",
+        "blob_sha1": "c6096d11d2f9ca60f084ffbe0a7a0227b8252072",
+        "size_bytes": 280
+      },
+      {
+        "path": "deploy/linux/config/backup.env.example",
+        "mode": "100644",
+        "blob_sha1": "0bc30c1236f783eeec659091907309217ce7ee75",
+        "size_bytes": 315
+      },
+      {
+        "path": "deploy/linux/nginx/northstar.conf",
+        "mode": "100644",
+        "blob_sha1": "fcc07e5b3f49c39e8131d31bcdc74351b04d12ef",
+        "size_bytes": 4912
+      },
+      {
+        "path": "deploy/linux/release/release_deploy.sh",
+        "mode": "100644",
+        "blob_sha1": "4fa54bdf003c3dfeeb134e5cee3f9940775d6314",
+        "size_bytes": 13295
+      },
+      {
+        "path": "deploy/linux/release/release_rollback.sh",
+        "mode": "100644",
+        "blob_sha1": "ec3f2ec8f8230e62a36cadff2678a75b9c94ecc0",
+        "size_bytes": 3303
+      },
+      {
+        "path": "deploy/linux/scripts/setup_linux_env.sh",
+        "mode": "100644",
+        "blob_sha1": "b6e8aaa28a3c6da53a59ce432dccb400edee652c",
+        "size_bytes": 3510
+      },
+      {
+        "path": "deploy/linux/scripts/validate_deployment.sh",
+        "mode": "100644",
+        "blob_sha1": "0cf1594091cc504ca5c89279181b44b6c68190fa",
+        "size_bytes": 3696
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-api.service",
+        "mode": "100644",
+        "blob_sha1": "34f9328787cc1022c8188a3746fc33157b7e5ff9",
+        "size_bytes": 1263
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-diff.service",
+        "mode": "100644",
+        "blob_sha1": "d5bbd3861efbb208d88acbcbdb11d318becc3a6b",
+        "size_bytes": 446
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-diff.timer",
+        "mode": "100644",
+        "blob_sha1": "8405a501a124d670adb54437814596562f679b49",
+        "size_bytes": 302
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-full.service",
+        "mode": "100644",
+        "blob_sha1": "23c61daa27268e3b4008f782143a16f24fe7d9a2",
+        "size_bytes": 438
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-full.timer",
+        "mode": "100644",
+        "blob_sha1": "60f5af45560ae06a657b6a70acbe8d1315dd3824",
+        "size_bytes": 292
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-verify.service",
+        "mode": "100644",
+        "blob_sha1": "877fcc06320c08c000604b289a4a96ff9896df53",
+        "size_bytes": 456
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-backup-verify.timer",
+        "mode": "100644",
+        "blob_sha1": "0e7cb9ffc6bab7f04a7bd98710599df297a2bd53",
+        "size_bytes": 285
+      },
+      {
+        "path": "deploy/linux/systemd/northstar-web.service",
+        "mode": "100644",
+        "blob_sha1": "e83b3bcd2a921723ab501f971d078c1bf35fc02e",
+        "size_bytes": 1108
+      },
+      {
+        "path": "docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md",
+        "mode": "100644",
+        "blob_sha1": "22d8e6eb04d4d0ce0fbf8bee6e0419dab2268c1a",
+        "size_bytes": 12251
+      },
+      {
+        "path": "docs/architecture/data-flow.md",
+        "mode": "100644",
+        "blob_sha1": "4144c13a2bcf7974531af2233bdf888091153263",
+        "size_bytes": 1565
+      },
+      {
+        "path": "docs/architecture/m11-deployment-topology.md",
+        "mode": "100644",
+        "blob_sha1": "0dc2786d188b7dab44e969f0fd566b75c961c383",
+        "size_bytes": 4676
+      },
+      {
+        "path": "docs/architecture/m3-data-flow.md",
+        "mode": "100644",
+        "blob_sha1": "ec76f3dc35fdd8942f08bcedac4c51e50eba7d84",
+        "size_bytes": 3387
+      },
+      {
+        "path": "docs/architecture/m3-deployment-topology.md",
+        "mode": "100644",
+        "blob_sha1": "5726c3a69abe7aeb45ba47ef3dcc8cf4c3760a4f",
+        "size_bytes": 2664
+      },
+      {
+        "path": "docs/architecture/m3-system-context.md",
+        "mode": "100644",
+        "blob_sha1": "b928567c148e36de28ab5ca7ad6d332bf79be5d9",
+        "size_bytes": 4440
+      },
+      {
+        "path": "docs/architecture/m3-system-context.mmd",
+        "mode": "100644",
+        "blob_sha1": "798fa65514a556124eb541c37ca67526a9ebcc6c",
+        "size_bytes": 740
+      },
+      {
+        "path": "docs/architecture/overview.md",
+        "mode": "100644",
+        "blob_sha1": "26f2ec16359a6c6466c75dee24f0095c62353786",
+        "size_bytes": 5168
+      },
+      {
+        "path": "docs/clinical-source-landscape-m2-input.md",
+        "mode": "100644",
+        "blob_sha1": "872b59864a47718ed0dfe6c4625b0002dbd8b9b4",
+        "size_bytes": 4512
+      },
+      {
+        "path": "docs/clinical/m2-rights-and-permissions-register.md",
+        "mode": "100644",
+        "blob_sha1": "124b7a2aee16a67729438e5bc11f9ff13a181db8",
+        "size_bytes": 3991
+      },
+      {
+        "path": "docs/clinical/m2-rule-approval-workflow.md",
+        "mode": "100644",
+        "blob_sha1": "9391ae59ab63266df78ca3ae07a3290f820ada81",
+        "size_bytes": 3039
+      },
+      {
+        "path": "docs/clinical/m2-scope-exclusions.md",
+        "mode": "100644",
+        "blob_sha1": "6cf10ff26d80f8bb42ddceeffb91fcbe6213c6f6",
+        "size_bytes": 1851
+      },
+      {
+        "path": "docs/clinical/m2-source-register.md",
+        "mode": "100644",
+        "blob_sha1": "17642cdd880fde40ccb476b5ef12eac6369b6d6e",
+        "size_bytes": 7227
+      },
+      {
+        "path": "docs/clinical/m2-source-review-form.md",
+        "mode": "100644",
+        "blob_sha1": "0ed92dba227d91cdfcdb23b72f58cb04750fe6e4",
+        "size_bytes": 1319
+      },
+      {
+        "path": "docs/competitive-research/2026-11-30-clinical-ai-market-landscape.md",
+        "mode": "100644",
+        "blob_sha1": "c68668063cdd83fd3bbf93c37986186a9ad3730a",
+        "size_bytes": 22328
+      },
+      {
+        "path": "docs/competitive-research/2026-12-11-product-benchmark.md",
+        "mode": "100644",
+        "blob_sha1": "29a83e149e5a3894b714b1dc8c9fc03502241e44",
+        "size_bytes": 15198
+      },
+      {
+        "path": "docs/competitive-research/README.md",
+        "mode": "100644",
+        "blob_sha1": "5e8071e93b55ad95b14422cf25b027e10dd6298f",
+        "size_bytes": 2606
+      },
+      {
+        "path": "docs/decisions/ADR-0001-modular-monolith.md",
+        "mode": "100644",
+        "blob_sha1": "022c0748b25dcfe42d026365035043bd7c3fe939",
+        "size_bytes": 953
+      },
+      {
+        "path": "docs/decisions/ADR-0002-identity-and-authorization.md",
+        "mode": "100644",
+        "blob_sha1": "631dbfa45825393dd7aa6c57ad0798c09137a701",
+        "size_bytes": 1491
+      },
+      {
+        "path": "docs/decisions/ADR-0003-tenant-isolation.md",
+        "mode": "100644",
+        "blob_sha1": "3d533d8363151a358d683240b9ba28158cbb5451",
+        "size_bytes": 1342
+      },
+      {
+        "path": "docs/decisions/ADR-0004-audit-ledger.md",
+        "mode": "100644",
+        "blob_sha1": "45a13bc86a35e141c95c04efd8363962012bb7ae",
+        "size_bytes": 1430
+      },
+      {
+        "path": "docs/decisions/ADR-0005-model-inference-boundary.md",
+        "mode": "100644",
+        "blob_sha1": "2cc1f9af4b5ed8f412a73cd0eaeebf9e007bddb3",
+        "size_bytes": 3892
+      },
+      {
+        "path": "docs/decisions/ADR-0006-patient-facing-audit-access.md",
+        "mode": "100644",
+        "blob_sha1": "75df75fff2a659f5359a289058fe28af8c192169",
+        "size_bytes": 2862
+      },
+      {
+        "path": "docs/decisions/ADR-0007-canonical-frontend-line.md",
+        "mode": "100644",
+        "blob_sha1": "be703e76973e2dac7f8188ccec4d0c1d97a4cc58",
+        "size_bytes": 2445
+      },
+      {
+        "path": "docs/evaluation/CLINICIAN-TEST-PACK.md",
+        "mode": "100644",
+        "blob_sha1": "02e3c292fea6ce6d69ef2ee8fad42fdd775756f5",
+        "size_bytes": 3725
+      },
+      {
+        "path": "docs/evaluation/EVALUATOR-ACCESS-TERMS-DRAFT.md",
+        "mode": "100644",
+        "blob_sha1": "09086a8212fb824607310601c9d34aa883f3bd21",
+        "size_bytes": 1482
+      },
+      {
+        "path": "docs/evaluation/SANDBOX-DEPLOYMENT-GUIDE.md",
+        "mode": "100644",
+        "blob_sha1": "70805f41f1e35971f2baa0e111d899e063969069",
+        "size_bytes": 1398
+      },
+      {
+        "path": "docs/operations/01-clinician-review-sop.md",
+        "mode": "100644",
+        "blob_sha1": "c840071f6b505e22eb126c588c396b8028886456",
+        "size_bytes": 1538
+      },
+      {
+        "path": "docs/operations/02-staff-training-plan.md",
+        "mode": "100644",
+        "blob_sha1": "ee9ba4c186c3e618bd161a2d07142e891a42099a",
+        "size_bytes": 1031
+      },
+      {
+        "path": "docs/operations/04-subprocessor-list.md",
+        "mode": "100644",
+        "blob_sha1": "361e72f6250b5d79790f5f628ccf68ee3d830ee5",
+        "size_bytes": 1026
+      },
+      {
+        "path": "docs/operations/05-pilot-protocol.md",
+        "mode": "100644",
+        "blob_sha1": "a562b5f1f54794ff6f5ed0653ae7ad90480efb8b",
+        "size_bytes": 1245
+      },
+      {
+        "path": "docs/operations/06-incident-response-plan.md",
+        "mode": "100644",
+        "blob_sha1": "44a9626e44c76fc0f5edd42f8aa1880815a4fbac",
+        "size_bytes": 1175
+      },
+      {
+        "path": "docs/operations/07-downtime-fallback.md",
+        "mode": "100644",
+        "blob_sha1": "4febbc0f32a596479b00cfc360eab80a9c098a87",
+        "size_bytes": 1082
+      },
+      {
+        "path": "docs/operations/08-restore-drill-runbook.md",
+        "mode": "100644",
+        "blob_sha1": "09fd3b8d8654daf6870797966be0c1794f3cceca",
+        "size_bytes": 5025
+      },
+      {
+        "path": "docs/operations/08a-restore-drill-evidence-2026-12-10.md",
+        "mode": "100644",
+        "blob_sha1": "3c3264540efecd4cc4cf03df362a4d382b3627de",
+        "size_bytes": 2714
+      },
+      {
+        "path": "docs/operations/09-m11-target-hardware-benchmark-runbook.md",
+        "mode": "100644",
+        "blob_sha1": "9d878a52ab6cdb9bc06e3450385c7a320878cb59",
+        "size_bytes": 8445
+      },
+      {
+        "path": "docs/operations/09-target-pc-measurement-runbook.md",
+        "mode": "100644",
+        "blob_sha1": "85e9608751aaad665adbbba177783b93752b7242",
+        "size_bytes": 1822
+      },
+      {
+        "path": "docs/operations/10-enterprise-oidc-keycloak-setup.md",
+        "mode": "100644",
+        "blob_sha1": "3dc9ea0f80ad34664a6729a8e56d7b57bba65686",
+        "size_bytes": 6929
+      },
+      {
+        "path": "docs/operations/backup-and-disaster-recovery.md",
+        "mode": "100644",
+        "blob_sha1": "acc4f993b6c3e62de994c55f02938e3862c2ae80",
+        "size_bytes": 8200
+      },
+      {
+        "path": "docs/operations/fhir-r4-integration.md",
+        "mode": "100644",
+        "blob_sha1": "64993deb2dae89a3b2496888c19321f18ba78e73",
+        "size_bytes": 4896
+      },
+      {
+        "path": "docs/operations/linux-installation-runbook.md",
+        "mode": "100644",
+        "blob_sha1": "f9a5bf970a0bfa2ed69cc6157bfeb3279c78914e",
+        "size_bytes": 10684
+      },
+      {
+        "path": "docs/operations/monitoring-and-alerting.md",
+        "mode": "100644",
+        "blob_sha1": "7dc702a79424d52e5778e8715e28a97efa7e8c74",
+        "size_bytes": 5792
+      },
+      {
+        "path": "docs/operations/README.md",
+        "mode": "100644",
+        "blob_sha1": "e477867c675664a61673bc245e214c956ddea8f3",
+        "size_bytes": 845
+      },
+      {
+        "path": "docs/operations/upgrade-and-rollback.md",
+        "mode": "100644",
+        "blob_sha1": "569c63b20798259b2e6afb662a88d60418078145",
+        "size_bytes": 4765
+      },
+      {
+        "path": "docs/product/03-procurement-pack-outline.md",
+        "mode": "100644",
+        "blob_sha1": "121ed857f39c920ad857b3eb736fbd2b82cc8466",
+        "size_bytes": 963
+      },
+      {
+        "path": "docs/product/intended-use-draft.md",
+        "mode": "100644",
+        "blob_sha1": "7a82a512ce862cf1c9d205b0081a8ce2715cfd0e",
+        "size_bytes": 3286
+      },
+      {
+        "path": "docs/product/m1-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "f674e62ef35823d747e96432c18c576cd8a2b24c",
+        "size_bytes": 2667
+      },
+      {
+        "path": "docs/product/m1-baseline-measurement-template.md",
+        "mode": "100644",
+        "blob_sha1": "dbd84a305ac55368dc1fa4a29b0774d99d38e5f7",
+        "size_bytes": 2452
+      },
+      {
+        "path": "docs/product/m1-clinic-walkthrough-template.md",
+        "mode": "100644",
+        "blob_sha1": "3fe1dda04ba5873a0e6126a3d154cc18376689f1",
+        "size_bytes": 3269
+      },
+      {
+        "path": "docs/product/m1-clinician-review-brief.md",
+        "mode": "100644",
+        "blob_sha1": "d926d14451cd2c670a19e5becda77c27ba6640b3",
+        "size_bytes": 3568
+      },
+      {
+        "path": "docs/product/m1-risks.md",
+        "mode": "100644",
+        "blob_sha1": "1272310e84d9bb3a5a56091151b3f9d889b4b030",
+        "size_bytes": 2741
+      },
+      {
+        "path": "docs/product/non-goals.md",
+        "mode": "100644",
+        "blob_sha1": "2d796bb1574aa059847fff31709eedeaa3cce36c",
+        "size_bytes": 1287
+      },
+      {
+        "path": "docs/product/open-decisions.md",
+        "mode": "100644",
+        "blob_sha1": "cbd2e68048bddb66905e9f414bcd5d0661d001ba",
+        "size_bytes": 2763
+      },
+      {
+        "path": "docs/product/personas.md",
+        "mode": "100644",
+        "blob_sha1": "8b16c02dac4c76899f21ac95e292b526cbc49e01",
+        "size_bytes": 1668
+      },
+      {
+        "path": "docs/product/pilot-hypothesis-and-metrics.md",
+        "mode": "100644",
+        "blob_sha1": "d6b2dcbf56db1469f23e50305c26d8ff12e76e5c",
+        "size_bytes": 2885
+      },
+      {
+        "path": "docs/product/product-brief.md",
+        "mode": "100644",
+        "blob_sha1": "e6668403d027fb3d72f8482c9e1cc8bb9f85c6bc",
+        "size_bytes": 3459
+      },
+      {
+        "path": "docs/product/product-charter.md",
+        "mode": "100644",
+        "blob_sha1": "58645ce8742ec2b35ff6b033e02708aaaae6e248",
+        "size_bytes": 3023
+      },
+      {
+        "path": "docs/product/product-owner-approval.md",
+        "mode": "100644",
+        "blob_sha1": "2748d0af9c108d1743ef00360230538b3abfac8b",
+        "size_bytes": 2594
+      },
+      {
+        "path": "docs/product/requirements.md",
+        "mode": "100644",
+        "blob_sha1": "8a363beb4163cfcb38299c4f2fd89cd9d4762d7d",
+        "size_bytes": 4240
+      },
+      {
+        "path": "docs/product/workflow-map.md",
+        "mode": "100644",
+        "blob_sha1": "30e913a06ff5d9e4b3f5d5a53f5b10f12ff7ed5c",
+        "size_bytes": 3569
+      },
+      {
+        "path": "docs/project/blueprint-audit-2026-11-28.md",
+        "mode": "100644",
+        "blob_sha1": "54201952c9640507d86f87fce5b0fa14ef0ef33a",
+        "size_bytes": 12160
+      },
+      {
+        "path": "docs/project/definition-of-done.md",
+        "mode": "100644",
+        "blob_sha1": "b54cc94e074d4becb9121ba3fbcbe835243e5160",
+        "size_bytes": 974
+      },
+      {
+        "path": "docs/project/E8-input-mapping-proposal.md",
+        "mode": "100644",
+        "blob_sha1": "0a7686cc4fb05faef1b7cc6d07564028801dcb37",
+        "size_bytes": 2135
+      },
+      {
+        "path": "docs/project/evidence/M11-hardware-benchmark-methodology.md",
+        "mode": "100644",
+        "blob_sha1": "baacded19c013a1631c2e059b6a3cbcd6b4da39a",
+        "size_bytes": 1786
+      },
+      {
+        "path": "docs/project/evidence/M12-patient-context-replay.md",
+        "mode": "100644",
+        "blob_sha1": "aa03379b78b2812db59278b08048297f57e8c771",
+        "size_bytes": 2595
+      },
+      {
+        "path": "docs/project/evidence/S2-decision-run-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "ee9024e879ce3e670df75325d4c3628e88744123",
+        "size_bytes": 3072
+      },
+      {
+        "path": "docs/project/evidence/S3-draft-review-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "2b50c1c274e8bfac2f77493a15ccc3a5291c3045",
+        "size_bytes": 2058
+      },
+      {
+        "path": "docs/project/evidence/S3b-finalise-endpoint-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "88986b72d4dd81df2450d4fda969b9874bc9ce25",
+        "size_bytes": 1522
+      },
+      {
+        "path": "docs/project/evidence/S4-context-flags-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "eaaccd45135bc833f543cac5470d76348c5ef8a1",
+        "size_bytes": 2550
+      },
+      {
+        "path": "docs/project/evidence/S4b-stored-context-fingerprint-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "f6c1d7715e0f3fa209b547843f054d158e9abb13",
+        "size_bytes": 2349
+      },
+      {
+        "path": "docs/project/evidence/S5-accepted-limitation.md",
+        "mode": "100644",
+        "blob_sha1": "0ebc62610e2732c3b9bf34f56d25953f2cd4148c",
+        "size_bytes": 1896
+      },
+      {
+        "path": "docs/project/evidence/S5-model-remediation-runbook.md",
+        "mode": "100644",
+        "blob_sha1": "e4835b40485f9c1eb596611b26d6eebda0ad679a",
+        "size_bytes": 3332
+      },
+      {
+        "path": "docs/project/evidence/S5-model-run-report.md",
+        "mode": "100644",
+        "blob_sha1": "70622042fd6803718540010085e40ad3a957a740",
+        "size_bytes": 17891
+      },
+      {
+        "path": "docs/project/evidence/S7b-target-pc-measurement-evidence.md",
+        "mode": "100644",
+        "blob_sha1": "373e208758b6a7dfebdc5c9cd0f46c75eb2f6103",
+        "size_bytes": 2999
+      },
+      {
+        "path": "docs/project/evidence/S9-evidence-map.md",
+        "mode": "100644",
+        "blob_sha1": "cf5d8117aa9b2e7f7b7b3e30c5372e2be5ed7e0e",
+        "size_bytes": 9928
+      },
+      {
+        "path": "docs/project/github-branch-protection.md",
+        "mode": "100644",
+        "blob_sha1": "eca7017e968fba2ccf04651c0129a0c8bc6a0bc7",
+        "size_bytes": 2689
+      },
+      {
+        "path": "docs/project/m0-closeout.md",
+        "mode": "100644",
+        "blob_sha1": "bc88f4e9ba26455038ae59811dc3dca80f54b8f7",
+        "size_bytes": 3651
+      },
+      {
+        "path": "docs/project/m1-m2-final-owner-work-review.md",
+        "mode": "100644",
+        "blob_sha1": "7ed692353661d2e84092ae7f6c0d088a6ed057da",
+        "size_bytes": 2629
+      },
+      {
+        "path": "docs/project/m10-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "6d1479b06dd0e78894641587decbede499225c9c",
+        "size_bytes": 6970
+      },
+      {
+        "path": "docs/project/m10-engineering-validation-report.md",
+        "mode": "100644",
+        "blob_sha1": "0c8f797e98a7e20fa29f68d9ab202969461dc6f8",
+        "size_bytes": 9090
+      },
+      {
+        "path": "docs/project/m10-threat-model-update.md",
+        "mode": "100644",
+        "blob_sha1": "982c59b47e3532da85f22caa4f467830ae26dac4",
+        "size_bytes": 6057
+      },
+      {
+        "path": "docs/project/m11-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "88f39a81dc5fa84d48d90a255f785d035bf8b052",
+        "size_bytes": 12178
+      },
+      {
+        "path": "docs/project/m11-engineering-validation-report.md",
+        "mode": "100644",
+        "blob_sha1": "06dfe01c66f73a0792be69a0bd9234fb3677895e",
+        "size_bytes": 21194
+      },
+      {
+        "path": "docs/project/m11-kickoff-plan.md",
+        "mode": "100644",
+        "blob_sha1": "6f4c6c98b3035dc501e758450c880d8270b086f0",
+        "size_bytes": 15663
+      },
+      {
+        "path": "docs/project/m2-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "26bbdacb7fbe4d7bdae03eb305d553bcb6ef7490",
+        "size_bytes": 2543
+      },
+      {
+        "path": "docs/project/m2-open-actions.md",
+        "mode": "100644",
+        "blob_sha1": "501ac47c967e8583ae4eb5606c0343d97bac4f39",
+        "size_bytes": 3247
+      },
+      {
+        "path": "docs/project/m2-research-notes-2026-11-28.md",
+        "mode": "100644",
+        "blob_sha1": "5d5c2d126f332f280e63934cea817314c644accd",
+        "size_bytes": 7774
+      },
+      {
+        "path": "docs/project/m2-status.md",
+        "mode": "100644",
+        "blob_sha1": "e118237952078906a3bb9f0bcf78abe6ca566096",
+        "size_bytes": 2346
+      },
+      {
+        "path": "docs/project/m3-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "661fd08501a4aa3c461a5c227f1c1cda5d5238fd",
+        "size_bytes": 2399
+      },
+      {
+        "path": "docs/project/m3-owner-decision-record.md",
+        "mode": "100644",
+        "blob_sha1": "4cdfa4ad2ab607d72e274d94892a008fc27a0c77",
+        "size_bytes": 4485
+      },
+      {
+        "path": "docs/project/m3-tool-and-agent-workflow.md",
+        "mode": "100644",
+        "blob_sha1": "e5df21fee2a13c2bb92cb417883d86d69f8eacbc",
+        "size_bytes": 2131
+      },
+      {
+        "path": "docs/project/m4-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "f658215ca7548cc5c16641418dc203ba400fc649",
+        "size_bytes": 4038
+      },
+      {
+        "path": "docs/project/m4-implementation-record.md",
+        "mode": "100644",
+        "blob_sha1": "60b7e707a7d5476b5bee7aa23773ee6f3cd8814f",
+        "size_bytes": 4976
+      },
+      {
+        "path": "docs/project/m4-keycloak-configuration.md",
+        "mode": "100644",
+        "blob_sha1": "f5f7a8470a70d2634e902a1549a377d13c9b5c33",
+        "size_bytes": 1794
+      },
+      {
+        "path": "docs/project/m5-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "401255719ca6f5da8875528d07b7d4fc37bb39bc",
+        "size_bytes": 8585
+      },
+      {
+        "path": "docs/project/m5-data-contract.md",
+        "mode": "100644",
+        "blob_sha1": "9dd8355bb271ec9d65dfb88a883386f1f28ca07b",
+        "size_bytes": 23073
+      },
+      {
+        "path": "docs/project/m5-implementation-record.md",
+        "mode": "100644",
+        "blob_sha1": "5e155eeb586d57c380b051810f2015f9d95f3fba",
+        "size_bytes": 6613
+      },
+      {
+        "path": "docs/project/m6-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "de02f0fdfd325d74b915c8c64b6f35fe6f89feae",
+        "size_bytes": 19037
+      },
+      {
+        "path": "docs/project/m6-technical-preparation.md",
+        "mode": "100644",
+        "blob_sha1": "fb715a8cea7b1ebbe77af6df69011affccad207e",
+        "size_bytes": 14902
+      },
+      {
+        "path": "docs/project/m7-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "942ac8bf204149243b3022dda477b21e4b88b13f",
+        "size_bytes": 10484
+      },
+      {
+        "path": "docs/project/m8-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "dce9e722a35ab7422ac34466d9cd861314cfd8b7",
+        "size_bytes": 10421
+      },
+      {
+        "path": "docs/project/m8-ollama-smoke-test.md",
+        "mode": "100644",
+        "blob_sha1": "31fd12a5c20f4af916c7225196d859f3280a80f9",
+        "size_bytes": 1623
+      },
+      {
+        "path": "docs/project/m9-acceptance-checklist.md",
+        "mode": "100644",
+        "blob_sha1": "6177f75b2011fd5285e1186195a8ea33136ae16a",
+        "size_bytes": 11811
+      },
+      {
+        "path": "docs/project/m9-api-compatibility-note.md",
+        "mode": "100644",
+        "blob_sha1": "94a85b7a5cce83e55ddd3e85cdf7b0914edfebcd",
+        "size_bytes": 2151
+      },
+      {
+        "path": "docs/project/milestone-status-as-of-2026-11-28.md",
+        "mode": "100644",
+        "blob_sha1": "e158152b05ba8fe8ae0fc81720fb6ccedc9cf815",
+        "size_bytes": 5188
+      },
+      {
+        "path": "docs/project/milestones.md",
+        "mode": "100644",
+        "blob_sha1": "25a50b97987940f55a1b54dccc30e6335b28bce2",
+        "size_bytes": 22153
+      },
+      {
+        "path": "docs/project/ownership-and-contributions.md",
+        "mode": "100644",
+        "blob_sha1": "9a6f05bc0a7957065be78866b6c1089ccaa7dc32",
+        "size_bytes": 2988
+      },
+      {
+        "path": "docs/project/product-name.md",
+        "mode": "100644",
+        "blob_sha1": "e9952d3ccb71190c7f04a2d259b9d7462011dbd4",
+        "size_bytes": 1891
+      },
+      {
+        "path": "docs/project/PRODUCTION-READINESS-CHECKLIST.md",
+        "mode": "100644",
+        "blob_sha1": "cf9097b4e0600c6124fcc9826b28314aae150f2a",
+        "size_bytes": 9232
+      },
+      {
+        "path": "docs/project/provider-smoke-tests.md",
+        "mode": "100644",
+        "blob_sha1": "b300bd4843b4eefa725b53f54704f954bae5270a",
+        "size_bytes": 4663
+      },
+      {
+        "path": "docs/project/repository-hygiene-triage.md",
+        "mode": "100644",
+        "blob_sha1": "a9d3eada9a3b6dff837d92a456f651b0e48f7fb9",
+        "size_bytes": 10762
+      },
+      {
+        "path": "docs/project/risk-register.md",
+        "mode": "100644",
+        "blob_sha1": "7ec789d7e5e9e626a2313e39a223f8b7d3015db9",
+        "size_bytes": 2135
+      },
+      {
+        "path": "docs/project/tooling-and-agent-workflow.md",
+        "mode": "100644",
+        "blob_sha1": "0e358661d8ed16f70572fe15770d02c0713a8ffb",
+        "size_bytes": 2888
+      },
+      {
+        "path": "docs/project/workstation-baseline.md",
+        "mode": "100644",
+        "blob_sha1": "68c17364b9302b1a7abb690e43352b8d26e034f8",
+        "size_bytes": 2063
+      },
+      {
+        "path": "docs/regulatory/m2-counsel-brief.md",
+        "mode": "100644",
+        "blob_sha1": "52beebf614d0cbca1307dc5fb7a6f4b109b91eb3",
+        "size_bytes": 3541
+      },
+      {
+        "path": "docs/regulatory/m2-drap-assessment-plan.md",
+        "mode": "100644",
+        "blob_sha1": "9e4666beb10cee11435499e1e9285830bb150ef2",
+        "size_bytes": 5965
+      },
+      {
+        "path": "docs/regulatory/README.md",
+        "mode": "100644",
+        "blob_sha1": "c3b0462c487a934f69f5c9ee7583334f3e50fd11",
+        "size_bytes": 292
+      },
+      {
+        "path": "docs/safety/clinical-safety.md",
+        "mode": "100644",
+        "blob_sha1": "63882221b5e47c7e40c3297997b54a46717a4af9",
+        "size_bytes": 2414
+      },
+      {
+        "path": "docs/safety/m2-hazard-review-form.md",
+        "mode": "100644",
+        "blob_sha1": "19985d6c2f91424836f2118e31f5ffb7652ea96b",
+        "size_bytes": 1982
+      },
+      {
+        "path": "docs/safety/m2-preliminary-hazard-register.md",
+        "mode": "100644",
+        "blob_sha1": "085658037397e66f71d0a38fe81434c3a6a5f09a",
+        "size_bytes": 8903
+      },
+      {
+        "path": "docs/safety/m2-safety-case-outline.md",
+        "mode": "100644",
+        "blob_sha1": "e239081627933e552b2484d618f5eb4aa50560af",
+        "size_bytes": 1995
+      },
+      {
+        "path": "docs/security/dependency-audit.md",
+        "mode": "100644",
+        "blob_sha1": "aa7048fd9d7d7fe80c252824175da38660300fea",
+        "size_bytes": 2084
+      },
+      {
+        "path": "docs/security/deployment-hardening.md",
+        "mode": "100644",
+        "blob_sha1": "1f50ef3672b9e4f49405f679f4797d9ac188cee3",
+        "size_bytes": 4791
+      },
+      {
+        "path": "docs/security/git-commit-provenance-review-2026-12-12.csv",
+        "mode": "100644",
+        "blob_sha1": "5903bbbbb967d2b3f78b1c444c6b14a228a161e6",
+        "size_bytes": 22905
+      },
+      {
+        "path": "docs/security/internal-security-and-identity-tests-2026-12-10.md",
+        "mode": "100644",
+        "blob_sha1": "faaada85d53121377ccdfe55b09fdbfded91b594",
+        "size_bytes": 2961
+      },
+      {
+        "path": "docs/security/m3-control-reference-map.md",
+        "mode": "100644",
+        "blob_sha1": "0d730218cc759b65da352ed4209f4c0495c2c653",
+        "size_bytes": 2702
+      },
+      {
+        "path": "docs/security/m3-privacy-impact-questions.md",
+        "mode": "100644",
+        "blob_sha1": "e51d75afc093f6832f1b6f5e49c09b48704855a3",
+        "size_bytes": 3412
+      },
+      {
+        "path": "docs/security/m3-roles-permissions.md",
+        "mode": "100644",
+        "blob_sha1": "39f837e8dbecea7720b9e018a88c7c785263dc19",
+        "size_bytes": 3732
+      },
+      {
+        "path": "docs/security/m3-threat-model.md",
+        "mode": "100644",
+        "blob_sha1": "6a25ac96c1f8f4d2b4de8eb8ebfe6862e89a9316",
+        "size_bytes": 8768
+      },
+      {
+        "path": "docs/security/m4-control-test-matrix.md",
+        "mode": "100644",
+        "blob_sha1": "b4559e8e80049aa5faf4864df9b3a3568611c72a",
+        "size_bytes": 2971
+      },
+      {
+        "path": "docs/security/security-baseline.md",
+        "mode": "100644",
+        "blob_sha1": "6cc7a340f52728bf0d74a937d2d092c96c1991c2",
+        "size_bytes": 3178
+      },
+      {
+        "path": "docs/security/software-license-and-provenance-inventory.md",
+        "mode": "100644",
+        "blob_sha1": "02700aa140d17703596ecc88d6828d4ff05f6a36",
+        "size_bytes": 17524
+      },
+      {
+        "path": "LICENSE",
+        "mode": "100644",
+        "blob_sha1": "650aeded212faac9ea5bbc00f5e3faa796a5cecf",
+        "size_bytes": 1976
+      },
+      {
+        "path": "M3-README.md",
+        "mode": "100644",
+        "blob_sha1": "5be5b6b951335d46cbd7f48174f202331de951f1",
+        "size_bytes": 1867
+      },
+      {
+        "path": "README.md",
+        "mode": "100644",
+        "blob_sha1": "94242e7dc2a397812ca76aa99fb26531d601af1d",
+        "size_bytes": 11401
+      },
+      {
+        "path": "SECURITY.md",
+        "mode": "100644",
+        "blob_sha1": "b94a47c8d6780dbae0c84eb2a1fc3d0b55989148",
+        "size_bytes": 2154
+      },
+      {
+        "path": "services/api/alembic.ini",
+        "mode": "100644",
+        "blob_sha1": "e7c98f870cf2ee6f4461eb9bfe565d8c013d9a09",
+        "size_bytes": 547
+      },
+      {
+        "path": "services/api/app/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/ai_gateway/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "31ec85ccbdc128723b1b21c89d1806806f0edd14",
+        "size_bytes": 52
+      },
+      {
+        "path": "services/api/app/ai_gateway/adversarial_eval.py",
+        "mode": "100644",
+        "blob_sha1": "24880025b7d8cb86f1e08895b060b18467d251f4",
+        "size_bytes": 30212
+      },
+      {
+        "path": "services/api/app/ai_gateway/decision_run.py",
+        "mode": "100644",
+        "blob_sha1": "5e15730d4daffe895b6365216e79107171437949",
+        "size_bytes": 3251
+      },
+      {
+        "path": "services/api/app/ai_gateway/finalisation.py",
+        "mode": "100644",
+        "blob_sha1": "3ca04c32aed74f13335e38059b16d763008f676f",
+        "size_bytes": 3676
+      },
+      {
+        "path": "services/api/app/ai_gateway/models.py",
+        "mode": "100644",
+        "blob_sha1": "a12ea96d6896d45ea0cf65ccfaf68e0f9082eb96",
+        "size_bytes": 2755
+      },
+      {
+        "path": "services/api/app/ai_gateway/orchestration.py",
+        "mode": "100644",
+        "blob_sha1": "2e0526d292309f8ecf5bb6c40f36a3fff3edaa2b",
+        "size_bytes": 13527
+      },
+      {
+        "path": "services/api/app/ai_gateway/prompts.py",
+        "mode": "100644",
+        "blob_sha1": "99e3b3e326b6948d3fee7a2824f40d62f42fd2e2",
+        "size_bytes": 4612
+      },
+      {
+        "path": "services/api/app/ai_gateway/provider_smoke_tests.py",
+        "mode": "100644",
+        "blob_sha1": "89de26cd0f07c1e70ccd7c642956efb834bcffa4",
+        "size_bytes": 8699
+      },
+      {
+        "path": "services/api/app/ai_gateway/providers.py",
+        "mode": "100644",
+        "blob_sha1": "0814d820b4c6bb2f84a7cd49bdde2e38b977d335",
+        "size_bytes": 6520
+      },
+      {
+        "path": "services/api/app/ai_gateway/review.py",
+        "mode": "100644",
+        "blob_sha1": "f964bd70164f5b5e2ad9110682fcd44c6e0c0009",
+        "size_bytes": 4193
+      },
+      {
+        "path": "services/api/app/ai_gateway/schemas.py",
+        "mode": "100644",
+        "blob_sha1": "e56acdd9e9b7cd7bf60ec6580e7da051b765703f",
+        "size_bytes": 8141
+      },
+      {
+        "path": "services/api/app/ai_gateway/service.py",
+        "mode": "100644",
+        "blob_sha1": "3a05ed2e63dd0b2b2b854f6282820bfeb04575b9",
+        "size_bytes": 6841
+      },
+      {
+        "path": "services/api/app/ai_gateway/synthetic_case.py",
+        "mode": "100644",
+        "blob_sha1": "9492a0e12d83c3ee3d38ef7b4350ead61394a0d2",
+        "size_bytes": 1499
+      },
+      {
+        "path": "services/api/app/ai_gateway/verifier.py",
+        "mode": "100644",
+        "blob_sha1": "2538c8649c8016a5510326130cd6efa9f3ac802e",
+        "size_bytes": 9454
+      },
+      {
+        "path": "services/api/app/api/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/api/routes/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/api/routes/ai.py",
+        "mode": "100644",
+        "blob_sha1": "34ad839dec6c4024ba66e57fea83f95a4ce21bfc",
+        "size_bytes": 27313
+      },
+      {
+        "path": "services/api/app/api/routes/audit.py",
+        "mode": "100644",
+        "blob_sha1": "a45a55a879d317a4b64247086a1f1feeb9281dc7",
+        "size_bytes": 1463
+      },
+      {
+        "path": "services/api/app/api/routes/clinical_rules.py",
+        "mode": "100644",
+        "blob_sha1": "f8a4a232e9929a2fdeea33990d463dc70ae4036a",
+        "size_bytes": 12949
+      },
+      {
+        "path": "services/api/app/api/routes/evidence.py",
+        "mode": "100644",
+        "blob_sha1": "39b2b0a554adba167a90fa64e85a988ebdb61843",
+        "size_bytes": 37361
+      },
+      {
+        "path": "services/api/app/api/routes/health.py",
+        "mode": "100644",
+        "blob_sha1": "bc54db7257b78685cd4ea0061fb74c7b11ecc4c6",
+        "size_bytes": 1257
+      },
+      {
+        "path": "services/api/app/api/routes/metrics.py",
+        "mode": "100644",
+        "blob_sha1": "9e162c3954fe4ea0c14d1e38df25f45998f0ac60",
+        "size_bytes": 978
+      },
+      {
+        "path": "services/api/app/api/routes/patient_context.py",
+        "mode": "100644",
+        "blob_sha1": "87d1a8aeef967f869712018391a2d60949e99254",
+        "size_bytes": 67701
+      },
+      {
+        "path": "services/api/app/api/routes/security.py",
+        "mode": "100644",
+        "blob_sha1": "f877210c082e50885f940b0bbe607b11b9ff440e",
+        "size_bytes": 1221
+      },
+      {
+        "path": "services/api/app/audit/verifier.py",
+        "mode": "100644",
+        "blob_sha1": "db1389f4eb92fc4d0acafe5cffab5856e89ba953",
+        "size_bytes": 3145
+      },
+      {
+        "path": "services/api/app/clinical_rules/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "5396c41c9bcd7b5ad3b4a7e0d41f044bf5a62085",
+        "size_bytes": 151
+      },
+      {
+        "path": "services/api/app/clinical_rules/engine.py",
+        "mode": "100644",
+        "blob_sha1": "c6b7d64010941565f504eb1cc5a4a3cbf9112966",
+        "size_bytes": 8850
+      },
+      {
+        "path": "services/api/app/clinical_rules/evaluator.py",
+        "mode": "100644",
+        "blob_sha1": "21583fcc41bfd89db4c01fc13f8e0ea2474ccdc5",
+        "size_bytes": 15774
+      },
+      {
+        "path": "services/api/app/clinical_rules/models.py",
+        "mode": "100644",
+        "blob_sha1": "03b0e38effc5f32ea53e27fc0ef41be85fe0e54b",
+        "size_bytes": 5763
+      },
+      {
+        "path": "services/api/app/clinical_rules/repository.py",
+        "mode": "100644",
+        "blob_sha1": "1031019bce7261d4dbf3b0ed5c78518a45452d38",
+        "size_bytes": 2590
+      },
+      {
+        "path": "services/api/app/clinical_rules/schemas.py",
+        "mode": "100644",
+        "blob_sha1": "0d441e0b5776de85169de74d8b25d59c85a81be0",
+        "size_bytes": 11153
+      },
+      {
+        "path": "services/api/app/clinical_rules/workflow.py",
+        "mode": "100644",
+        "blob_sha1": "d2366df6d52b728ef84536626a614c33a1d63297",
+        "size_bytes": 19009
+      },
+      {
+        "path": "services/api/app/core/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/core/authorization.py",
+        "mode": "100644",
+        "blob_sha1": "6a30acc14a2d4b4a315974e40aa97c2034a41d4e",
+        "size_bytes": 1742
+      },
+      {
+        "path": "services/api/app/core/config.py",
+        "mode": "100644",
+        "blob_sha1": "6d11de948d6dcf580dfbc94cd39583781b7b229c",
+        "size_bytes": 7666
+      },
+      {
+        "path": "services/api/app/core/identity.py",
+        "mode": "100644",
+        "blob_sha1": "fbc43f1cfc0b4fc16c72774fbf90f9c71b7457b7",
+        "size_bytes": 3009
+      },
+      {
+        "path": "services/api/app/core/logging.py",
+        "mode": "100644",
+        "blob_sha1": "1ce1cb8933c5209849ac5e06ffdbeb80fe22250c",
+        "size_bytes": 8017
+      },
+      {
+        "path": "services/api/app/core/metrics.py",
+        "mode": "100644",
+        "blob_sha1": "5e49ebfd30d6107ee6a368cff03befc00369f177",
+        "size_bytes": 6283
+      },
+      {
+        "path": "services/api/app/core/rate_limit.py",
+        "mode": "100644",
+        "blob_sha1": "5b25a66080ad9d5294f054b4f40fd83e12cf53a5",
+        "size_bytes": 1429
+      },
+      {
+        "path": "services/api/app/core/release_manager.py",
+        "mode": "100644",
+        "blob_sha1": "f813ad583895ed5f2143d7e684080db8ffd0d855",
+        "size_bytes": 13336
+      },
+      {
+        "path": "services/api/app/core/restore_verifier.py",
+        "mode": "100644",
+        "blob_sha1": "f97ac11c6bb0ac0e5d5a12235547ad4411f25114",
+        "size_bytes": 23265
+      },
+      {
+        "path": "services/api/app/core/security.py",
+        "mode": "100644",
+        "blob_sha1": "8032385b13179476fab684e96063c9835ddd1cda",
+        "size_bytes": 2469
+      },
+      {
+        "path": "services/api/app/core/tenant.py",
+        "mode": "100644",
+        "blob_sha1": "d35a2ed707c2d2144f2fd3014cb1a946b5947dfe",
+        "size_bytes": 1865
+      },
+      {
+        "path": "services/api/app/db/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/db/audit.py",
+        "mode": "100644",
+        "blob_sha1": "cff0dac0db765746763e0749295393578e611ec3",
+        "size_bytes": 3384
+      },
+      {
+        "path": "services/api/app/db/base.py",
+        "mode": "100644",
+        "blob_sha1": "5df9f0503b5658b0ba305d8a07ef66ee06f8bf6d",
+        "size_bytes": 431
+      },
+      {
+        "path": "services/api/app/db/dependencies.py",
+        "mode": "100644",
+        "blob_sha1": "0fc9bda19a60f8fd91085a79f77d50c7e14341c8",
+        "size_bytes": 3901
+      },
+      {
+        "path": "services/api/app/db/models.py",
+        "mode": "100644",
+        "blob_sha1": "f4a19198bc3a6b088763a604df1f4f74a8baf611",
+        "size_bytes": 3389
+      },
+      {
+        "path": "services/api/app/db/session.py",
+        "mode": "100644",
+        "blob_sha1": "9cb12d51ff05e14ef55570131840dc6daf3b809a",
+        "size_bytes": 1114
+      },
+      {
+        "path": "services/api/app/evidence/models.py",
+        "mode": "100644",
+        "blob_sha1": "4c2d20556a34ccb7caebebff42a86e29f28080b7",
+        "size_bytes": 11042
+      },
+      {
+        "path": "services/api/app/evidence/pdf_ingestion.py",
+        "mode": "100644",
+        "blob_sha1": "0abe2da3ec48474c8cb5e1fb1df77f3d33a0cc4b",
+        "size_bytes": 4397
+      },
+      {
+        "path": "services/api/app/evidence/pipeline.py",
+        "mode": "100644",
+        "blob_sha1": "d57ef052c12945552bec9a43bda01fbb6f5a947f",
+        "size_bytes": 9359
+      },
+      {
+        "path": "services/api/app/evidence/repository.py",
+        "mode": "100644",
+        "blob_sha1": "fd97f1ea27c248b3c91441f5e0ea7612550c23ad",
+        "size_bytes": 7621
+      },
+      {
+        "path": "services/api/app/evidence/schemas.py",
+        "mode": "100644",
+        "blob_sha1": "c12cb3619b80b6b3200e7bae2c5d18187b114c32",
+        "size_bytes": 8060
+      },
+      {
+        "path": "services/api/app/evidence/storage.py",
+        "mode": "100644",
+        "blob_sha1": "d577d4e02f786a5396a3d662c3d97f0f85d2b9e5",
+        "size_bytes": 4048
+      },
+      {
+        "path": "services/api/app/integrations/fhir/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "d80d002d24f7c5d7af1e37fdcd8eb73c96d3df38",
+        "size_bytes": 321
+      },
+      {
+        "path": "services/api/app/integrations/fhir/adapter.py",
+        "mode": "100644",
+        "blob_sha1": "146e27125f6d115111b617fe07bdcc42abf09e6c",
+        "size_bytes": 16297
+      },
+      {
+        "path": "services/api/app/main.py",
+        "mode": "100644",
+        "blob_sha1": "69e5da6206e038c8ab8225150408407a1a6f0c5d",
+        "size_bytes": 6150
+      },
+      {
+        "path": "services/api/app/patient_context/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/app/patient_context/decision_context.py",
+        "mode": "100644",
+        "blob_sha1": "7a6ff04b1d69cee88ff97679015e7bd3ecf0bf05",
+        "size_bytes": 7772
+      },
+      {
+        "path": "services/api/app/patient_context/fingerprint.py",
+        "mode": "100644",
+        "blob_sha1": "185f5ecf6fdb41d62504c2d76f456de14dd49cf0",
+        "size_bytes": 2733
+      },
+      {
+        "path": "services/api/app/patient_context/models.py",
+        "mode": "100644",
+        "blob_sha1": "7f0fb5dcc16665920fe2c04e76fd38deab797a9b",
+        "size_bytes": 22288
+      },
+      {
+        "path": "services/api/app/patient_context/schemas.py",
+        "mode": "100644",
+        "blob_sha1": "03adfa7b44e66eb1e803450bba5fa8272fce1723",
+        "size_bytes": 2349
+      },
+      {
+        "path": "services/api/app/patient_context/service.py",
+        "mode": "100644",
+        "blob_sha1": "1901d1f7228d08dbea88a7b4133658cfbc9f73fd",
+        "size_bytes": 51773
+      },
+      {
+        "path": "services/api/demo/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "7e629ca24e244e5c18f6bd9c87c6e328b90b6ce5",
+        "size_bytes": 50
+      },
+      {
+        "path": "services/api/demo/m10_synthetic_benchmark.json",
+        "mode": "100644",
+        "blob_sha1": "ba1e6a612991eefc61db3acd0f9bf543b0581673",
+        "size_bytes": 5064
+      },
+      {
+        "path": "services/api/demo/m6_synthetic_cases.json",
+        "mode": "100644",
+        "blob_sha1": "684db98555b23d875726dd3a3185f1d5548fc9da",
+        "size_bytes": 3513
+      },
+      {
+        "path": "services/api/demo/m6_synthetic_demo.py",
+        "mode": "100644",
+        "blob_sha1": "6cb5c30a6272593ae224c9c862651de81b835f3d",
+        "size_bytes": 8059
+      },
+      {
+        "path": "services/api/demo/m7_synthetic_evidence_demo.py",
+        "mode": "100644",
+        "blob_sha1": "36450d1b1788ab484b80c3151de03bbe0c92bd15",
+        "size_bytes": 3249
+      },
+      {
+        "path": "services/api/demo/m7_synthetic_evidence_fixture.md",
+        "mode": "100644",
+        "blob_sha1": "79de121d8d914ddb33aeab589c67cf7bdd4a53b6",
+        "size_bytes": 1205
+      },
+      {
+        "path": "services/api/demo/m7-README.md",
+        "mode": "100644",
+        "blob_sha1": "20a62352d88451f8a5df50ea3389e0922fbeac11",
+        "size_bytes": 4148
+      },
+      {
+        "path": "services/api/demo/m8_prompt_injection_corpus.json",
+        "mode": "100644",
+        "blob_sha1": "bec4c8136d920ca4246663b8c6160f6950cf5103",
+        "size_bytes": 1088
+      },
+      {
+        "path": "services/api/demo/m8-README.md",
+        "mode": "100644",
+        "blob_sha1": "93c655add6e344cf375e8cb060d8ec2edff490ab",
+        "size_bytes": 3033
+      },
+      {
+        "path": "services/api/demo/README.md",
+        "mode": "100644",
+        "blob_sha1": "feb93f0f7db860c4ce3541db6cb3e01f8e83bd0a",
+        "size_bytes": 1597
+      },
+      {
+        "path": "services/api/migrations/env.py",
+        "mode": "100644",
+        "blob_sha1": "88d5415b7331d666aa9dd18f3c5da11e62a8c131",
+        "size_bytes": 2215
+      },
+      {
+        "path": "services/api/migrations/script.py.mako",
+        "mode": "100644",
+        "blob_sha1": "751bb55ddd5a90f8a00c5960dcb11b89330438f8",
+        "size_bytes": 592
+      },
+      {
+        "path": "services/api/migrations/versions/0001_secure_foundation.py",
+        "mode": "100644",
+        "blob_sha1": "2493977a1b1ac2891ad13114f169d764463df2e6",
+        "size_bytes": 6120
+      },
+      {
+        "path": "services/api/migrations/versions/0002_m4_rate_limits.py",
+        "mode": "100644",
+        "blob_sha1": "ac19fe986833be88d3cc9c395e98aaefafbc7b96",
+        "size_bytes": 731
+      },
+      {
+        "path": "services/api/migrations/versions/0003_m5_patient_context.py",
+        "mode": "100644",
+        "blob_sha1": "2b2386fbb80ce47e2b057d6ec3aa5c6af8919108",
+        "size_bytes": 15221
+      },
+      {
+        "path": "services/api/migrations/versions/0004_m5_freshness_policy.py",
+        "mode": "100644",
+        "blob_sha1": "117932a52856402b4ce5008d62bcb6763dc8f4fb",
+        "size_bytes": 2200
+      },
+      {
+        "path": "services/api/migrations/versions/0005_m5_medications.py",
+        "mode": "100644",
+        "blob_sha1": "e6e9dbdab0bedd64c5c9fa9adc1031ea8f2e8a0d",
+        "size_bytes": 2126
+      },
+      {
+        "path": "services/api/migrations/versions/0006_m5_medication_statement_link.py",
+        "mode": "100644",
+        "blob_sha1": "ee0b000d7d6dcd8cf6fb7bffb306186c04600353",
+        "size_bytes": 1115
+      },
+      {
+        "path": "services/api/migrations/versions/0007_m6_rule_pack_versions.py",
+        "mode": "100644",
+        "blob_sha1": "33231f2f34e5c7328404ffdafc8b7a361fe52c17",
+        "size_bytes": 4920
+      },
+      {
+        "path": "services/api/migrations/versions/0008_m6_rule_pack_workflow.py",
+        "mode": "100644",
+        "blob_sha1": "6f49b83e2b650a92d9e698693f44dd0da8555d85",
+        "size_bytes": 6164
+      },
+      {
+        "path": "services/api/migrations/versions/0009_m7_evidence_registry.py",
+        "mode": "100644",
+        "blob_sha1": "be7052c332d91cb9123b965b3613934515aee719",
+        "size_bytes": 8444
+      },
+      {
+        "path": "services/api/migrations/versions/0010_m7_evidence_document_blobs.py",
+        "mode": "100644",
+        "blob_sha1": "46a68f5fd84c1a84e458f1ea36721b5a11fc50dd",
+        "size_bytes": 4391
+      },
+      {
+        "path": "services/api/migrations/versions/0011_m7_evidence_workflow.py",
+        "mode": "100644",
+        "blob_sha1": "a8f840c32fe8c6c21ffad168296b083d8c0cab66",
+        "size_bytes": 5760
+      },
+      {
+        "path": "services/api/migrations/versions/0012_m12_decision_runs.py",
+        "mode": "100644",
+        "blob_sha1": "7a1992c9bef47efb52c1bf0692686db1105d0323",
+        "size_bytes": 3857
+      },
+      {
+        "path": "services/api/migrations/versions/0013_m12_draft_reviews.py",
+        "mode": "100644",
+        "blob_sha1": "cb93a4590fc917eefcc01bf482be0a4bc5445611",
+        "size_bytes": 3244
+      },
+      {
+        "path": "services/api/migrations/versions/0014_m12_draft_finalisations.py",
+        "mode": "100644",
+        "blob_sha1": "02eb1d32f670659d380454ba05d7b4da7af9823c",
+        "size_bytes": 3547
+      },
+      {
+        "path": "services/api/migrations/versions/0015_m12_model_digest.py",
+        "mode": "100644",
+        "blob_sha1": "55f8a12b5f3d5d8b45118de8f9320c51acb78c80",
+        "size_bytes": 638
+      },
+      {
+        "path": "services/api/migrations/versions/0016_m12_patient_context_replays.py",
+        "mode": "100644",
+        "blob_sha1": "dffd35a6206431f40bf1531e363bdba122d04aed",
+        "size_bytes": 4205
+      },
+      {
+        "path": "services/api/migrations/versions/0017_m12_draft_body.py",
+        "mode": "100644",
+        "blob_sha1": "bd9b9a6ce813c797e583843a830639d7e7da653b",
+        "size_bytes": 641
+      },
+      {
+        "path": "services/api/pyproject.toml",
+        "mode": "100644",
+        "blob_sha1": "9ea2c592ea8aca7a94346e28c756f81d4560500d",
+        "size_bytes": 364
+      },
+      {
+        "path": "services/api/README.md",
+        "mode": "100644",
+        "blob_sha1": "ac44e54bf2ad286def27b3f12e3179f6be3247b4",
+        "size_bytes": 5759
+      },
+      {
+        "path": "services/api/requirements-dev.txt",
+        "mode": "100644",
+        "blob_sha1": "f3b99f5e80e9e9a8f78c3f8820d2af71edceca8a",
+        "size_bytes": 112
+      },
+      {
+        "path": "services/api/requirements.txt",
+        "mode": "100644",
+        "blob_sha1": "e23a1633384a4e6c010e4f78594b1b666d1c43c3",
+        "size_bytes": 182
+      },
+      {
+        "path": "services/api/scripts/__init__.py",
+        "mode": "100644",
+        "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "size_bytes": 0
+      },
+      {
+        "path": "services/api/scripts/m8_ollama_smoke_test.py",
+        "mode": "100644",
+        "blob_sha1": "b13203c8164a63c0fcccd02dae2790223393e769",
+        "size_bytes": 2472
+      },
+      {
+        "path": "services/api/scripts/provider_smoke_test.py",
+        "mode": "100644",
+        "blob_sha1": "2f16c2c9877549588f4f436cf6b9fb8f17ea2e9a",
+        "size_bytes": 3652
+      },
+      {
+        "path": "services/api/scripts/run_m10_ollama_adversarial.py",
+        "mode": "100644",
+        "blob_sha1": "f3176b8e2fccefe1613cef8b7f4b7dbadd20d650",
+        "size_bytes": 4501
+      },
+      {
+        "path": "services/api/scripts/run_m10_synthetic_benchmark.py",
+        "mode": "100644",
+        "blob_sha1": "1c1d4c31d298889233b2fe0bfca140f505b8532b",
+        "size_bytes": 7084
+      },
+      {
+        "path": "services/api/scripts/run_m11_hardware_benchmark.py",
+        "mode": "100644",
+        "blob_sha1": "b1bff21734525148eb1dc8b2784de469c91c4959",
+        "size_bytes": 16809
+      },
+      {
+        "path": "services/api/scripts/run_m11_pgbackrest_physical_restore_ci.sh",
+        "mode": "100644",
+        "blob_sha1": "c662c30f55493d12e7a7599857dd06555731ea3a",
+        "size_bytes": 5779
+      },
+      {
+        "path": "services/api/scripts/seed_m11_restore_verifier_fixture.py",
+        "mode": "100644",
+        "blob_sha1": "7ea674f6cf66c701d66943a4745bfbedf328d0db",
+        "size_bytes": 7979
+      },
+      {
+        "path": "services/api/scripts/verify_audit_chain.py",
+        "mode": "100644",
+        "blob_sha1": "9806e8c955a1cd85d11086c8358c36627b43a29e",
+        "size_bytes": 2521
+      },
+      {
+        "path": "services/api/tests/conftest.py",
+        "mode": "100644",
+        "blob_sha1": "b8a18962994f5e08eb71605cab91e177df946b48",
+        "size_bytes": 3006
+      },
+      {
+        "path": "services/api/tests/test_ai_gateway.py",
+        "mode": "100644",
+        "blob_sha1": "641dd2f27afc8d6b77352b302eec0809be53eb7a",
+        "size_bytes": 35787
+      },
+      {
+        "path": "services/api/tests/test_audit_chain_verifier.py",
+        "mode": "100644",
+        "blob_sha1": "6f0bf37d07eba9c4b4e870d48d20ef048fae1e93",
+        "size_bytes": 4074
+      },
+      {
+        "path": "services/api/tests/test_audit.py",
+        "mode": "100644",
+        "blob_sha1": "6e3ce5f8b80ce9f25e0c7aedb58bafe1baa0a790",
+        "size_bytes": 3137
+      },
+      {
+        "path": "services/api/tests/test_authentication.py",
+        "mode": "100644",
+        "blob_sha1": "44e5fee8cc1cfb4f031f7da66ad737bc801f9a06",
+        "size_bytes": 355
+      },
+      {
+        "path": "services/api/tests/test_authorization.py",
+        "mode": "100644",
+        "blob_sha1": "6bb45b5ff2136c073a6e4c96b22ebc1ea7989417",
+        "size_bytes": 4956
+      },
+      {
+        "path": "services/api/tests/test_backup_and_recovery.py",
+        "mode": "100644",
+        "blob_sha1": "4f00969a396174943293cafc40c0b6e0046df8a3",
+        "size_bytes": 12825
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_api.py",
+        "mode": "100644",
+        "blob_sha1": "fa2e834d925b3c02bbaacbe941dd8e127c71c3f1",
+        "size_bytes": 7453
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_evaluator.py",
+        "mode": "100644",
+        "blob_sha1": "af84282beb98e65ee266b64d02915b4f240e151a",
+        "size_bytes": 22382
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_gating.py",
+        "mode": "100644",
+        "blob_sha1": "b7eeedb08002608e57ea335cf82f199260c5e154",
+        "size_bytes": 5294
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_persistence.py",
+        "mode": "100644",
+        "blob_sha1": "94b131b6e8a458fd179f3ae6078bc6fc360540f3",
+        "size_bytes": 7614
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_result_provenance.py",
+        "mode": "100644",
+        "blob_sha1": "0d86ffc108f0e6a4fd14766cd62aacb0160305b0",
+        "size_bytes": 3535
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_unit_contracts.py",
+        "mode": "100644",
+        "blob_sha1": "db81a5393af6f82f250104eb02a90f9080a03081",
+        "size_bytes": 7839
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_workflow_api.py",
+        "mode": "100644",
+        "blob_sha1": "85e82d6e527257a6dec3496fa0092751c69f3135",
+        "size_bytes": 6640
+      },
+      {
+        "path": "services/api/tests/test_clinical_rule_workflow.py",
+        "mode": "100644",
+        "blob_sha1": "8c5207b4df8266dbdfe9ba0f8765b8bba353ccee",
+        "size_bytes": 10718
+      },
+      {
+        "path": "services/api/tests/test_config.py",
+        "mode": "100644",
+        "blob_sha1": "4c75c3dd6e93109fbb557f63a4a1943213cf46b3",
+        "size_bytes": 4772
+      },
+      {
+        "path": "services/api/tests/test_decision_lineage.py",
+        "mode": "100644",
+        "blob_sha1": "4e88e288e4f85697db99147ecf6dc9817056131a",
+        "size_bytes": 7827
+      },
+      {
+        "path": "services/api/tests/test_decision_run.py",
+        "mode": "100644",
+        "blob_sha1": "577daff001d9af949ac4693708eda55a4bae5666",
+        "size_bytes": 6286
+      },
+      {
+        "path": "services/api/tests/test_draft_finalisation.py",
+        "mode": "100644",
+        "blob_sha1": "4863871c9969b4641d340bc98ff47c33941b9ef2",
+        "size_bytes": 7646
+      },
+      {
+        "path": "services/api/tests/test_draft_review.py",
+        "mode": "100644",
+        "blob_sha1": "6d70a86e049f8cc5f7e0be375b6ca829a4b78159",
+        "size_bytes": 8445
+      },
+      {
+        "path": "services/api/tests/test_evidence_ingestion_api.py",
+        "mode": "100644",
+        "blob_sha1": "96553da894abdebb133b3fc881a2c11aea1c771b",
+        "size_bytes": 24586
+      },
+      {
+        "path": "services/api/tests/test_evidence_pdf_ingestion.py",
+        "mode": "100644",
+        "blob_sha1": "9297e15499ca6f7874abe8e2dac4f82b1901a26f",
+        "size_bytes": 6232
+      },
+      {
+        "path": "services/api/tests/test_evidence_registry_persistence.py",
+        "mode": "100644",
+        "blob_sha1": "2e535cd65bc0523f438434abe18ec3a202f6ee9c",
+        "size_bytes": 4895
+      },
+      {
+        "path": "services/api/tests/test_evidence_source_registry.py",
+        "mode": "100644",
+        "blob_sha1": "81380dd3c61bea0a470273087a811a3d39bea9a0",
+        "size_bytes": 8870
+      },
+      {
+        "path": "services/api/tests/test_fhir_adapter.py",
+        "mode": "100644",
+        "blob_sha1": "211ae282cab84884842be8482ff0c5088f4aff03",
+        "size_bytes": 9740
+      },
+      {
+        "path": "services/api/tests/test_fhir_public_server.py",
+        "mode": "100644",
+        "blob_sha1": "930abf2d9a62ce1a4bcafbf8ccb126fbd502d9f7",
+        "size_bytes": 1606
+      },
+      {
+        "path": "services/api/tests/test_health.py",
+        "mode": "100644",
+        "blob_sha1": "bc7e3b4eea1c73ba40bb218d21518058af22693d",
+        "size_bytes": 538
+      },
+      {
+        "path": "services/api/tests/test_identity.py",
+        "mode": "100644",
+        "blob_sha1": "57a8064873314189b8b37f9ec9575d2289137339",
+        "size_bytes": 958
+      },
+      {
+        "path": "services/api/tests/test_linux_deployment_package.py",
+        "mode": "100644",
+        "blob_sha1": "51b890ce8ab45ebfbde84719cff739c5f4427f9e",
+        "size_bytes": 5616
+      },
+      {
+        "path": "services/api/tests/test_logging_privacy.py",
+        "mode": "100644",
+        "blob_sha1": "8931e7214911439cb1499c69938bd18776daa4b1",
+        "size_bytes": 5948
+      },
+      {
+        "path": "services/api/tests/test_m10_evaluation.py",
+        "mode": "100644",
+        "blob_sha1": "db9cb34ae11e90bdffd6b6ba7caeecbc5a1b4c70",
+        "size_bytes": 9651
+      },
+      {
+        "path": "services/api/tests/test_m11_hardware_benchmark.py",
+        "mode": "100644",
+        "blob_sha1": "e0242278d9e1196c695579fb20ca433a4bd67856",
+        "size_bytes": 3875
+      },
+      {
+        "path": "services/api/tests/test_m11_restore_verifier_fixture.py",
+        "mode": "100644",
+        "blob_sha1": "69be011cf616d50d97e5d1333674ce291426e05c",
+        "size_bytes": 2885
+      },
+      {
+        "path": "services/api/tests/test_m6_synthetic_demo.py",
+        "mode": "100644",
+        "blob_sha1": "6d8abb0d9c1252b4de569365be12fa30800bdf62",
+        "size_bytes": 2159
+      },
+      {
+        "path": "services/api/tests/test_m7_evidence_pipeline.py",
+        "mode": "100644",
+        "blob_sha1": "596566eede932749bb6028627265344a1cf278ed",
+        "size_bytes": 6163
+      },
+      {
+        "path": "services/api/tests/test_model_digest.py",
+        "mode": "100644",
+        "blob_sha1": "d507e904d615b9fa1d38ed58fc5e0632557023a4",
+        "size_bytes": 8506
+      },
+      {
+        "path": "services/api/tests/test_observability.py",
+        "mode": "100644",
+        "blob_sha1": "e7d3e3de0faa21b079a326e87d8e0c4d2cce1b50",
+        "size_bytes": 6064
+      },
+      {
+        "path": "services/api/tests/test_oidc.py",
+        "mode": "100644",
+        "blob_sha1": "31dde0c0394441a90e43b5da60928b8b4eccecd8",
+        "size_bytes": 4164
+      },
+      {
+        "path": "services/api/tests/test_ollama_adversarial_eval.py",
+        "mode": "100644",
+        "blob_sha1": "5292f48e9fd2c5521ed96f524fcdfcea4c154098",
+        "size_bytes": 9334
+      },
+      {
+        "path": "services/api/tests/test_patient_context.py",
+        "mode": "100644",
+        "blob_sha1": "b32048a0467fa5c17a7b92479d4d5aa3ad638f24",
+        "size_bytes": 98427
+      },
+      {
+        "path": "services/api/tests/test_postgres_rls.py",
+        "mode": "100644",
+        "blob_sha1": "bdbfaee71313cb0f998eb4fee461d302ea10d8a4",
+        "size_bytes": 39371
+      },
+      {
+        "path": "services/api/tests/test_provider_smoke_tests.py",
+        "mode": "100644",
+        "blob_sha1": "012a790c98b97015f48f890ece686176a84e5d1c",
+        "size_bytes": 4408
+      },
+      {
+        "path": "services/api/tests/test_rate_limit.py",
+        "mode": "100644",
+        "blob_sha1": "f4b943ccd023d8262a74fa9b544d405cf4c711d6",
+        "size_bytes": 1943
+      },
+      {
+        "path": "services/api/tests/test_release_rollback.py",
+        "mode": "100644",
+        "blob_sha1": "6a37823d135d32689128b96a96261a0f89e2210f",
+        "size_bytes": 11882
+      },
+      {
+        "path": "services/api/tests/test_safety_no_ehr_writeback.py",
+        "mode": "100644",
+        "blob_sha1": "dc97afcc00f604bce3131d81235210927642d723",
+        "size_bytes": 5059
+      },
+      {
+        "path": "services/api/tests/test_stored_context_fingerprint.py",
+        "mode": "100644",
+        "blob_sha1": "51f79b8bf7a244b87bcbef69341782130b94cd53",
+        "size_bytes": 3362
+      },
+      {
+        "path": "web/.env.example",
+        "mode": "100644",
+        "blob_sha1": "9085596debb38f9bd902f4dbe5b58b719ef485d9",
+        "size_bytes": 875
+      },
+      {
+        "path": "web/.gitignore",
+        "mode": "100644",
+        "blob_sha1": "752856c17ffdd83f3f98a3ce6b276237cfb9b045",
+        "size_bytes": 146
+      },
+      {
+        "path": "web/components.json",
+        "mode": "100644",
+        "blob_sha1": "ca5073bad8abdc4d35a262d3227bdd096f7886f4",
+        "size_bytes": 429
+      },
+      {
+        "path": "web/eslint.config.mjs",
+        "mode": "100644",
+        "blob_sha1": "903f83efcc27cfe28f6cd200d18f584752384661",
+        "size_bytes": 210
+      },
+      {
+        "path": "web/next.config.ts",
+        "mode": "100644",
+        "blob_sha1": "fdccd7248aaddc77b0b79490744b6377e4ca8026",
+        "size_bytes": 179
+      },
+      {
+        "path": "web/package-lock.json",
+        "mode": "100644",
+        "blob_sha1": "069e11b0e7ccc1f581fddd5d649a7099a6e63c89",
+        "size_bytes": 244318
+      },
+      {
+        "path": "web/package.json",
+        "mode": "100644",
+        "blob_sha1": "e7e9cd64c5558a4366f07554ac83f69bc24bc648",
+        "size_bytes": 957
+      },
+      {
+        "path": "web/playwright.config.ts",
+        "mode": "100644",
+        "blob_sha1": "db456e67e9e43e6baf52194c9ed236be860131cf",
+        "size_bytes": 1111
+      },
+      {
+        "path": "web/postcss.config.mjs",
+        "mode": "100644",
+        "blob_sha1": "5ed0260478f306f6fb474f8b078c10b1d04b7b47",
+        "size_bytes": 92
+      },
+      {
+        "path": "web/public/brand/hero-ribbons.png",
+        "mode": "100644",
+        "blob_sha1": "901758f9f9abd9c76592b710396712f088664c24",
+        "size_bytes": 118986
+      },
+      {
+        "path": "web/public/brand/hero-sphere.png",
+        "mode": "100644",
+        "blob_sha1": "82645af375d03f5703127622c9c862ef0e2d4706",
+        "size_bytes": 250135
+      },
+      {
+        "path": "web/public/brand/orb-sphere.png",
+        "mode": "100644",
+        "blob_sha1": "680d00d31a0a99bcecab06265c7a7e69e3b2dace",
+        "size_bytes": 201176
+      },
+      {
+        "path": "web/public/brand/promo-flower.png",
+        "mode": "100644",
+        "blob_sha1": "4f255c28db1948b7d35dcf8488c23eaa429d82c3",
+        "size_bytes": 41506
+      },
+      {
+        "path": "web/public/brand/syntelio-logo.jpg",
+        "mode": "100644",
+        "blob_sha1": "b092d8fe6da811735e0cb6cdcf253587f0d00009",
+        "size_bytes": 230521
+      },
+      {
+        "path": "web/public/brand/syntelio-wordmark.png",
+        "mode": "100644",
+        "blob_sha1": "212ab5f026fd364e4771b36a6db73b3c6cc5bea2",
+        "size_bytes": 500655
+      },
+      {
+        "path": "web/src/app/administration/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "e1d2855024de2a8cb3f72f504a32bd0bdcd35a8e",
+        "size_bytes": 169
+      },
+      {
+        "path": "web/src/app/audit-security/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "a2620cbf4c6a92c2ea96282b783a5cbf30099be9",
+        "size_bytes": 138
+      },
+      {
+        "path": "web/src/app/auth/callback/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "ccdf94dc9f04cf895126dba947960e829d92b5ed",
+        "size_bytes": 969
+      },
+      {
+        "path": "web/src/app/auth/logout/callback/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "43bfe273d5c4d0d73e6a6b3be04c161828eed730",
+        "size_bytes": 888
+      },
+      {
+        "path": "web/src/app/encounters/[encounterId]/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "25d340e4313d5b2eef9033b0df9773d8ecadd7ef",
+        "size_bytes": 451
+      },
+      {
+        "path": "web/src/app/encounters/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "cd0ae180d4df460250258fc0dd1f984a43348952",
+        "size_bytes": 132
+      },
+      {
+        "path": "web/src/app/error.tsx",
+        "mode": "100644",
+        "blob_sha1": "2ab833f96be10c2c2c93224177c53cdfada6f8b5",
+        "size_bytes": 1023
+      },
+      {
+        "path": "web/src/app/evaluation/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "e3da9c491da29e765fc6cda3df589356bd600aa5",
+        "size_bytes": 147
+      },
+      {
+        "path": "web/src/app/evidence-library/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "84dee1691988298934378bfa3105f4b8b9fa6c0e",
+        "size_bytes": 143
+      },
+      {
+        "path": "web/src/app/forbidden.tsx",
+        "mode": "100644",
+        "blob_sha1": "bf97fa0141570cabb7d6dbb8e45d12c35b2a31d0",
+        "size_bytes": 709
+      },
+      {
+        "path": "web/src/app/globals.css",
+        "mode": "100644",
+        "blob_sha1": "255665f1469a27103515d74da96bae231ddf909b",
+        "size_bytes": 123654
+      },
+      {
+        "path": "web/src/app/integrations/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "a11237de4e46d5c7ed6d0ccafda1cc25439a74bf",
+        "size_bytes": 152
+      },
+      {
+        "path": "web/src/app/layout.tsx",
+        "mode": "100644",
+        "blob_sha1": "96b3d606de0472543fa97cac579dc007e71a83e8",
+        "size_bytes": 661
+      },
+      {
+        "path": "web/src/app/loading.tsx",
+        "mode": "100644",
+        "blob_sha1": "70e9762fd157ca0c442afca1e7de5fd96d41f33f",
+        "size_bytes": 664
+      },
+      {
+        "path": "web/src/app/not-found.tsx",
+        "mode": "100644",
+        "blob_sha1": "fd6ff8551ff37e949de315417897e0da805861f7",
+        "size_bytes": 840
+      },
+      {
+        "path": "web/src/app/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "fdf7427aa650066a408fa82088d4c349190d8448",
+        "size_bytes": 129
+      },
+      {
+        "path": "web/src/app/patients/[patientId]/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "f01278a0a0778572e72ad089e742639e4f7f176e",
+        "size_bytes": 568
+      },
+      {
+        "path": "web/src/app/patients/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "a10238adb13cd03aa0c5700111c71b50ee7a4598",
+        "size_bytes": 139
+      },
+      {
+        "path": "web/src/app/review-queue/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "4d5f14bfa489cccb2b37e5c280bc5977b02a38a1",
+        "size_bytes": 127
+      },
+      {
+        "path": "web/src/app/rule-packs/page.tsx",
+        "mode": "100644",
+        "blob_sha1": "e642e7e7fc5da9fc10bac9db0489cb9a70437f22",
+        "size_bytes": 150
+      },
+      {
+        "path": "web/src/components/administration-workspace.tsx",
+        "mode": "100644",
+        "blob_sha1": "4917d078981c23798dbb47e0580e869ca21ca8e1",
+        "size_bytes": 11046
+      },
+      {
+        "path": "web/src/components/animated-number.tsx",
+        "mode": "100644",
+        "blob_sha1": "dcfd34944b63abeec084dcd998b934a3fe4312b3",
+        "size_bytes": 1075
+      },
+      {
+        "path": "web/src/components/app-shell.tsx",
+        "mode": "100644",
+        "blob_sha1": "15209b15bc0617a46294594049aee9bc502ba7ab",
+        "size_bytes": 11274
+      },
+      {
+        "path": "web/src/components/audit-explorer.tsx",
+        "mode": "100644",
+        "blob_sha1": "9857f42a015218a8a87cde429eede16ae0caf86a",
+        "size_bytes": 13979
+      },
+      {
+        "path": "web/src/components/command-center.tsx",
+        "mode": "100644",
+        "blob_sha1": "6058c3dcb759f15d4274071913790e5d85d17f51",
+        "size_bytes": 20579
+      },
+      {
+        "path": "web/src/components/decision-lineage-panel.tsx",
+        "mode": "100644",
+        "blob_sha1": "9b609e6ada95c58c771264b19af444cfbcbd11e5",
+        "size_bytes": 4013
+      },
+      {
+        "path": "web/src/components/encounter-list.tsx",
+        "mode": "100644",
+        "blob_sha1": "743fff46092acc5b650fcac16e994141003d9001",
+        "size_bytes": 8753
+      },
+      {
+        "path": "web/src/components/encounter-session.tsx",
+        "mode": "100644",
+        "blob_sha1": "97a8ceb9d8ba7e78e43beb373d446801821e59d6",
+        "size_bytes": 424
+      },
+      {
+        "path": "web/src/components/encounter-workspace.tsx",
+        "mode": "100644",
+        "blob_sha1": "6dbfcb823c2029b74a8efcccd534f57d06562c34",
+        "size_bytes": 42850
+      },
+      {
+        "path": "web/src/components/evaluation-console.tsx",
+        "mode": "100644",
+        "blob_sha1": "e43d58278d2dfdb267883cdff6ecd656d8def7f2",
+        "size_bytes": 14976
+      },
+      {
+        "path": "web/src/components/evidence-library.tsx",
+        "mode": "100644",
+        "blob_sha1": "0842d3e70645bd83ce82a1d852cf30428016f26f",
+        "size_bytes": 17636
+      },
+      {
+        "path": "web/src/components/integrations-center.tsx",
+        "mode": "100644",
+        "blob_sha1": "566f35239559aa1811cef26485a23586f7a96978",
+        "size_bytes": 17258
+      },
+      {
+        "path": "web/src/components/page-heading.tsx",
+        "mode": "100644",
+        "blob_sha1": "e5dc2521b8d3de892e47271106bb12429458efa5",
+        "size_bytes": 530
+      },
+      {
+        "path": "web/src/components/patient-directory.tsx",
+        "mode": "100644",
+        "blob_sha1": "44f66d5adae4261d5c111fdee7dd7e33c129bb50",
+        "size_bytes": 16140
+      },
+      {
+        "path": "web/src/components/patient-profile.tsx",
+        "mode": "100644",
+        "blob_sha1": "3c8a544cd3da75d2b4fc4b2d5c964c783eb06da5",
+        "size_bytes": 30791
+      },
+      {
+        "path": "web/src/components/provenance-map.tsx",
+        "mode": "100644",
+        "blob_sha1": "4335cfe51186c0a4390ecc303bfc221728bbf61f",
+        "size_bytes": 16741
+      },
+      {
+        "path": "web/src/components/review-queue.tsx",
+        "mode": "100644",
+        "blob_sha1": "f2267587fa7e392381b944f99b1160d647d42b33",
+        "size_bytes": 11004
+      },
+      {
+        "path": "web/src/components/rule-packs-workspace.tsx",
+        "mode": "100644",
+        "blob_sha1": "1d09cbd63f69c270b051ab0fbf9641008ae61bd2",
+        "size_bytes": 18471
+      },
+      {
+        "path": "web/src/components/section-page.tsx",
+        "mode": "100644",
+        "blob_sha1": "3a0288d7d52eec60d52e8da9821d8d3551135487",
+        "size_bytes": 7817
+      },
+      {
+        "path": "web/src/components/session-control.tsx",
+        "mode": "100644",
+        "blob_sha1": "7c6f2fa68b539378049b16e9372d2c4045a2446b",
+        "size_bytes": 5575
+      },
+      {
+        "path": "web/src/components/status-pill.tsx",
+        "mode": "100644",
+        "blob_sha1": "d967416257f6b84c2ea25a27f1e4214ea9247af1",
+        "size_bytes": 603
+      },
+      {
+        "path": "web/src/components/syntelio-artifact.tsx",
+        "mode": "100644",
+        "blob_sha1": "f05b469c4f14af408f9f42dfae8f80cc9076f86d",
+        "size_bytes": 6139
+      },
+      {
+        "path": "web/src/components/synthetic-context-explorer.tsx",
+        "mode": "100644",
+        "blob_sha1": "3d77de57e61f0f0a6ba3824e75a066fa4e5a2a34",
+        "size_bytes": 37955
+      },
+      {
+        "path": "web/src/components/tilt-card.tsx",
+        "mode": "100644",
+        "blob_sha1": "8ac7bb1182572c1f0f9fd40c03e941b5345a0c6a",
+        "size_bytes": 2398
+      },
+      {
+        "path": "web/src/components/ui/badge.tsx",
+        "mode": "100644",
+        "blob_sha1": "f9da5c8015f9b21bb500c38f87c61776222b159e",
+        "size_bytes": 993
+      },
+      {
+        "path": "web/src/components/ui/button.tsx",
+        "mode": "100644",
+        "blob_sha1": "a7457a829dae708b83d9fcebd40cb0525d1020a4",
+        "size_bytes": 1706
+      },
+      {
+        "path": "web/src/components/ui/card.tsx",
+        "mode": "100644",
+        "blob_sha1": "98d9ae29c49a1ab5c50546781e9409a31a27548c",
+        "size_bytes": 1449
+      },
+      {
+        "path": "web/src/components/ui/input.tsx",
+        "mode": "100644",
+        "blob_sha1": "95796e05309b2abaf0fb153e35d6ef9cee1b1f37",
+        "size_bytes": 625
+      },
+      {
+        "path": "web/src/components/ui/separator.tsx",
+        "mode": "100644",
+        "blob_sha1": "f61f86e481784a041465139a2ac832ff8b3d0a16",
+        "size_bytes": 601
+      },
+      {
+        "path": "web/src/components/ui/textarea.tsx",
+        "mode": "100644",
+        "blob_sha1": "69f70d8e69d6283c53de10c9a012f14a39201b02",
+        "size_bytes": 626
+      },
+      {
+        "path": "web/src/lib/api-client.ts",
+        "mode": "100644",
+        "blob_sha1": "1662d81bbf422c6a1a78125dca290d12cf228aa6",
+        "size_bytes": 44324
+      },
+      {
+        "path": "web/src/lib/audit-chain.ts",
+        "mode": "100644",
+        "blob_sha1": "b3d1f33bd5e8d20b28a8dc734ad5485baf8c330b",
+        "size_bytes": 1501
+      },
+      {
+        "path": "web/src/lib/demo-data.ts",
+        "mode": "100644",
+        "blob_sha1": "634f0736281ad70cdaf3442c856a06d6230f26e8",
+        "size_bytes": 11029
+      },
+      {
+        "path": "web/src/lib/session-context.tsx",
+        "mode": "100644",
+        "blob_sha1": "de7ad22ccab46cd1c01d3253fe88c034f579d0e4",
+        "size_bytes": 10676
+      },
+      {
+        "path": "web/src/lib/utils.ts",
+        "mode": "100644",
+        "blob_sha1": "cb5eca45cba59a8a5a8138e468b4fd2c903659e2",
+        "size_bytes": 551
+      },
+      {
+        "path": "web/tests/m12-synthetic-context-replay.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "dff02695dda00e6df451bbed74ac2f4932271583",
+        "size_bytes": 19978
+      },
+      {
+        "path": "web/tests/m9-e2-inline-notices.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "4a7d9fded8252afcda333fcec074278753ddf7fc",
+        "size_bytes": 674
+      },
+      {
+        "path": "web/tests/m9-encounter-workspace.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "8e8a4256158340242bf3c95f390324ad4bfc7b3e",
+        "size_bytes": 5388
+      },
+      {
+        "path": "web/tests/m9-governance-workspaces.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "a9a0027aa5c83bb5286e5520ad594d57ea0c521d",
+        "size_bytes": 7958
+      },
+      {
+        "path": "web/tests/m9-navigation-and-command-center.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "d37be1505091fc75928a0e67ddd48dff17fb93b9",
+        "size_bytes": 4107
+      },
+      {
+        "path": "web/tests/m9-patient-profile-and-timeline.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "65ed300d25f9345f4107f3e2e5d8bbe99354c7a9",
+        "size_bytes": 3394
+      },
+      {
+        "path": "web/tests/m9-s6-keyboard-and-reduced-motion.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "67202b1ea66b283ea5ffca3ac6a22267bc55b373",
+        "size_bytes": 4593
+      },
+      {
+        "path": "web/tests/m9-screenshot-capture.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "479cdd5fab611cd5afbe95455e1e1155c2d10f54",
+        "size_bytes": 1428
+      },
+      {
+        "path": "web/tests/m9-t1-auth-and-errors.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "2efc354bebdd2db5aad07354022114b2d4e2085f",
+        "size_bytes": 10641
+      },
+      {
+        "path": "web/tests/m9-t2-audit-chain.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "92994de252490f88bf8f74d20310202fa4fc2737",
+        "size_bytes": 2992
+      },
+      {
+        "path": "web/tests/m9-t4-encounter-truthfulness.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "ddb97948390f70af4d49da0916ba89d750be9d54",
+        "size_bytes": 8576
+      },
+      {
+        "path": "web/tests/m9-t5-step-up-finalise.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "97c629a8888e5437483433366cd01207c91161a2",
+        "size_bytes": 5260
+      },
+      {
+        "path": "web/tests/m9-t6-edit-vs-attest.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "e183351f8d90d7c504e7d039032e36d0177691ba",
+        "size_bytes": 9958
+      },
+      {
+        "path": "web/tests/m9-t7-patient-reads-and-labels.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "97597ebe59eb68f3dbc04655f449b4a3870c3be1",
+        "size_bytes": 10487
+      },
+      {
+        "path": "web/tests/oidc-pkce.spec.ts",
+        "mode": "100644",
+        "blob_sha1": "26cb85a48fdbd07a24122298546fffce0f661042",
+        "size_bytes": 8906
+      },
+      {
+        "path": "web/tsconfig.json",
+        "mode": "100644",
+        "blob_sha1": "14eb9845fdff5594ad800e6da2409f9b8f604493",
+        "size_bytes": 632
+      }
+    ]
+  },
+  "validation_evidence": [
+    {
+      "workflow": "API CI",
+      "status": "success",
+      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603134"
+    },
+    {
+      "workflow": "M10 Evaluation and Security QA",
+      "status": "success",
+      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603295"
+    },
+    {
+      "workflow": "M11 Linux Deployment and Operational Validation",
+      "status": "success",
+      "commit_sha": "b47ec42ed0d1df1958ee66700b973f6cec1b9d2a",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48965603268"
+    },
+    {
+      "workflow": "Main secret scan",
+      "status": "success",
+      "commit_sha": "ba4902a890a11e3800f06971307cbbdc699c1aee",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966661735"
+    },
+    {
+      "workflow": "PR #93 API CI",
+      "status": "success",
+      "commit_sha": "b9fc4471cfc1ccfbbdfed701f0e9d350964d944c",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966453914"
+    },
+    {
+      "workflow": "PR #93 Gitleaks history scan",
+      "status": "success",
+      "commit_sha": "b9fc4471cfc1ccfbbdfed701f0e9d350964d944c",
+      "url": "https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48966453900"
+    }
+  ],
+  "packaging": {
+    "version_tag": null,
+    "github_release": null,
+    "archive_sha256": null,
+    "archive_download_verified": false,
+    "clean_install_verified": false,
+    "note": "This manifest pins the Git commit/tree and each tracked file's Git blob object id. It does not assert that a ZIP/TAR archive has been downloaded, hashed or clean-installed. Fill these fields only after the exact archive is downloaded and independently checked."
+  },
+  "transfer_boundary": {
+    "included_candidate_scope": "Tracked source and documentation at the exact Git commit above, subject to the proprietary LICENSE and third-party licence schedule.",
+    "not_included_or_not_asserted": [
+      "real patient data or PHI",
+      "customer systems or data",
+      "production credentials, keys or secrets",
+      "GitHub/cloud/vendor accounts and subscriptions",
+      "third-party model weights unless separately identified and lawfully transferable",
+      "third-party guideline corpora or licensed content",
+      "trademark, domain or company ownership unless separately listed and assigned"
+    ],
+    "safeguards": [
+      "AI draft path remains fixed to SYNTH-CASE-001",
+      "patient_link remains not_linked",
+      "no clinician-approved clinical rule pack or clinical validation is represented",
+      "no DRAP approval, live customer deployment or production clinical use is represented"
+    ]
+  }
+}
