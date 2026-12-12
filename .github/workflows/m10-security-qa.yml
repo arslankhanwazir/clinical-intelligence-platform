@@ -143,6 +143,76 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  python-transitive-license-inventory:
+    name: Python transitive dependency licence inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.txt
+      - name: Install the complete pinned API development/test environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+      - name: Install a pinned licence-reporting tool outside the scanned environment
+        run: |
+          python -m venv "$RUNNER_TEMP/pip-licenses"
+          "$RUNNER_TEMP/pip-licenses/bin/python" -m pip install pip-licenses==5.5.5
+      - name: Generate full Python environment and licence reports
+        run: |
+          mkdir -p artifacts
+          .venv/bin/python -m pip freeze --all > artifacts/python-transitive-environment-freeze.txt
+          "$RUNNER_TEMP/pip-licenses/bin/pip-licenses" \
+            --python "$GITHUB_WORKSPACE/services/api/.venv/bin/python" \
+            --from=all \
+            --order=license \
+            --format=json \
+            --with-urls \
+            --with-authors \
+            --with-license-file \
+            --with-notice-file \
+            --output-file artifacts/python-transitive-licenses.json
+          "$RUNNER_TEMP/pip-licenses/bin/pip-licenses" \
+            --python "$GITHUB_WORKSPACE/services/api/.venv/bin/python" \
+            --from=all \
+            --order=license \
+            --format=markdown \
+            --output-file artifacts/python-transitive-licenses.md
+          python -m json.tool artifacts/python-transitive-licenses.json > /dev/null
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          records = json.loads(Path("artifacts/python-transitive-licenses.json").read_text(encoding="utf-8"))
+          unknown = [
+              row for row in records
+              if not str(row.get("License", "")).strip()
+              or str(row.get("License", "")).strip().lower() in {"unknown", "unknown license", "n/a", "none"}
+          ]
+          print(f"Installed API dev/test distributions reported: {len(records)}")
+          print(f"Distributions with no usable licence string: {len(unknown)}")
+          for row in unknown:
+              print(f"UNKNOWN: {row.get('Name')}=={row.get('Version')}")
+          PY
+      - name: Upload Python transitive licence evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: northstar-m10-python-transitive-licences
+          path: |
+            artifacts/python-transitive-environment-freeze.txt
+            artifacts/python-transitive-licenses.json
+            artifacts/python-transitive-licenses.md
+          if-no-files-found: warn
+          retention-days: 90
+
   frontend-regression:
     name: M9 frontend responsive and accessibility regression
     runs-on: ubuntu-latest
