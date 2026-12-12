@@ -36,7 +36,7 @@ class Settings(BaseSettings):
         validate_default=True,
     )
 
-    app_name: str = "NORTHSTAR Secure API"
+    app_name: str = "SYNTELIO Clinical Intelligence API"
     app_env: Literal["development", "test", "staging", "production"] = "development"
     database_url: SecretStr = SecretStr("sqlite:///./data/northstar_dev.sqlite3")
 
