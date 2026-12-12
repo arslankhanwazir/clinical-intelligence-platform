@@ -1,26 +1,40 @@
 # SYNTELIO — Strategic Buyer Target Pipeline
 
-**Research snapshot:** 12 December 2026  
-**Status:** Public-source qualification only · no outreach sent · no buyer interest established  
+**Research snapshot:** 12 December 2026 — expanded to 20 organisations  
+**Status:** 20 organisations researched from public sources · no outreach sent · no buyer interest established  
 **Asset:** Preclinical, synthetic-only clinical-intelligence engineering foundation  
 **Seller:** Arslan Khan
 
 > This is a prioritisation document, not a statement that any organisation is interested in acquiring SYNTELIO. Public product adjacency, acquisition history and public contact routes are evidence of a possible route to a conversation—not evidence of appetite for this specific asset.
 
-## 1. Executive priority order
+## 1. Executive priority order — 20 researched organisations
 
-| Priority | Potential buyer | Strategic adjacency | Acquisition evidence | Main barrier | Proposed first route |
-|---|---|---|---|---|---|
-| A1 | InterSystems | Very high — EHR, interoperability, FHIR and healthcare data platform | No recent acquisition signal identified in this scan | Need to prove why an internal software asset is better than internal build/partnership | Healthcare Solutions / product strategy via official sales route |
-| A2 | Wolters Kluwer Health | Very high — clinical decision support and embedded clinical workflows | Strong — signed AgileMD acquisition 13 Nov 2026 | AgileMD deal is still subject to closing; SYNTELIO is much earlier/preclinical and lacks approved clinical content | Strategy & Business Development / Clinical Solutions |
-| A3 | Systems Limited | High — Pakistan-based systems integrator, enterprise AI and healthcare AI | Strategic investment/technology-partner evidence via Hami; no software acquisition evidence identified | Likely stronger partnership/integration fit than outright asset purchase | Healthcare/AI business leadership; corporate route |
-| A4 | Harris Computer / Altera Digital Health | Very high — EHR, interoperability, clinical software and a proven acquisition platform | Very strong — Harris publicly describes an established acquisition framework and healthcare acquisitions | Harris prefers established mission-critical software businesses with customers, retention and growth; SYNTELIO currently has no revenue/customers | Harris acquisition submission route / Altera portfolio leadership |
-| B1 | Dedalus | High — global EHR, hospital systems and clinical decision support | Historical strategic acquisitions including Dosing medication-safety software and ExpertDoc CDS | Old acquisition examples; no current target-specific appetite or Pakistan route confirmed | Regional business/contact route and Group strategy |
-| B2 | CureMD | High — AI-enabled EHR, clinical workflow and practice platform | No acquisition appetite verified in this scan | Product overlap; already markets AI EHR, scribe and predictive functionality | Alliances channel: alliances@curemd.com |
-| B3 | Nabla | High — clinical intelligence layer, EHR-embedded AI, agentic workflow tools | No acquisition evidence identified; recent expansion/leadership activity instead | Direct strategic overlap; likely build/partner/compete rather than acquire | Executive/product strategy via company channel |
-| C1 | Veridix AI | Moderate — EHR and clinician-reviewed AI workflow, with engineering in Lahore | No acquisition appetite or acquisition history identified | Smaller company and similar product direction; funding/capacity unverified | Founder/company contact only after other targets |
+The tiers below describe strategic fit, not purchase probability or acquisition interest. Tier 1 means product adjacency and organisational capacity appear credible; it does not prove an M&A mandate or willingness to buy pre-revenue IP.
 
-**Interpretation:** A1–A4 are first research priorities, not predicted buyers. The practical strongest acquisition process belongs to Harris, but its published acquisition criteria expose a major current fit problem: SYNTELIO has no customers, recurring revenue or retention evidence. InterSystems has the strongest technical adjacency but no acquisition appetite has been verified. Wolters Kluwer has the clearest recent clinical-AI acquisition precedent, but its AgileMD transaction is recent and not yet reported as closed in the reviewed announcement.
+| Tier | Potential buyer | Strategic adjacency | Acquisition / investment evidence | Barrier / first route |
+|---|---|---|---|---|
+| A1 | InterSystems | Very high — EHR, FHIR, healthcare data interoperability | No current acquisition mandate identified | Internal build-vs-buy; Healthcare Solutions strategy |
+| A2 | Wolters Kluwer Health | Very high — clinical decision support and embedded workflows | AgileMD agreement announced 13 Nov 2026; not assumed closed | SYNTELIO is preclinical; Strategy & Business Development |
+| A3 | Systems Limited | High — Pakistan enterprise integrator and healthcare AI | Strategic investor/technology partner in Hami; not an acquisition precedent | Partnership/investment route first; healthcare/AI leadership |
+| A4 | Harris Computer / Altera | Very high — EHR and clinical software portfolio | Explicit acquisition programme and healthcare acquisitions | No SYNTELIO customers/revenue/retention; formal route only after release |
+| A5 | Oracle Health | Very high — enterprise EHR, clinical data exchange, interoperability and AI | Oracle's Cerner acquisition established scale; no current mandate for this asset identified | Broad internal portfolio; Oracle Health product/strategy route |
+| A6 | Commure | Very high — clinical intelligence, ambient AI and EHR-connected workflows | Completed Augmedix acquisition in 2024 | Direct product overlap; partnerships/corporate route |
+| A7 | Innovaccer | Very high — healthcare data/AI platform and agentic workflows | CaduceusHealth asset acquisition announced May 2026; fifth acquisition | Strong build/partner overlap; corporate strategy route |
+| A8 | Philips Healthcare | High — enterprise informatics, medical record and imaging workflow platforms | Healthcare technology acquisitions historically; current appetite unverified | Large medtech group; Healthcare Informatics strategy |
+| A9 | NextGen Healthcare | High — EHR, interoperability, analytics and behavioural health | Multiple historical product acquisitions; acquired by Thoma Bravo in 2023 | Privately controlled; corporate strategy/technology partners |
+| A10 | Dedalus | High — hospital EHR, Dosing medication-safety and ExpertDoc CDS history | Historical Dosing and ExpertDoc acquisitions | No current 2026 target appetite found; Group strategy |
+| B11 | MEDITECH | High — Expanse EHR, embedded CDS, registries and surveillance | No acquisition appetite verified | Established incumbent with embedded content; product strategy |
+| B12 | eClinicalWorks | High — cloud EHR, PRISMA longitudinal search, AI Workbench and interoperability | No acquisition evidence identified | Strong internal build capacity; corporate/product route |
+| B13 | athenahealth | High — athenaOne EHR and AI-native encounters | No acquisition mandate identified | Integrated AI roadmap; product strategy |
+| B14 | GE HealthCare | Moderate-high — command-centre software, patient data aggregation and interoperability | No relevant current acquisition signal identified | More device/informatics oriented; digital products route |
+| B15 | Abridge | High — enterprise clinical intelligence, linked evidence and EHR-native notes | No acquisition signal identified | Direct AI overlap; likely partnership/build first |
+| B16 | Suki | High — agentic clinical AI, EHR integration and CDS | $90M Series E announced Oct 2026; funding is not acquisition evidence | Direct competitor; strategic product/channel route |
+| B17 | CureMD | High — integrated EHR and AI workflows | No acquisition pattern verified | Direct product overlap; alliances@curemd.com |
+| B18 | Health Catalyst | Moderate-high — healthcare data platform and analytics applications | No current software acquisition appetite verified | More data/analytics oriented; partnership route |
+| C19 | Nabla | High technical adjacency — clinical-intelligence and agentic workflow | No acquisition evidence identified | Competitor/build/partner; use product strategy route |
+| C20 | Veridix AI | Moderate — EHR and clinician-reviewed AI workflow, Lahore engineering | No acquisition budget or history verified | Smaller-company capacity unverified; founder route |
+
+**Tier-1 interpretation:** A1–A10 are the first strategic-fit group, not ten qualified acquisition buyers. Harris's own criteria expose a serious no-customer/no-revenue fit gap. Wolters Kluwer's AgileMD agreement is recent but subject to closing conditions. Innovaccer's 2026 acquisition proves activity, not appetite for this preclinical asset. For several targets, the public evidence proves portfolio adjacency rather than an M&A mandate.
 
 ## 2. Target qualification details
 
@@ -167,6 +181,57 @@ Sources:
 Source:
 - [Veridix AI — Vitae EHR, Lahore engineering operations and contact](https://veridix.io/)
 
+## 2B. Additional 12 targets — second-wave public-source research
+
+### A5 — Oracle Health
+Oracle Health offers an EHR, Health AI Application Suite, Clinical Data Exchange, Connection Hub, HIE and a healthcare interoperability marketplace. Its interoperability material describes provider clinical exchange and FHIR integration via the Oracle Health Millennium Platform. Oracle acquired Cerner in 2022, establishing its health portfolio, but no current mandate to acquire preclinical clinical-intelligence IP was identified. Route through [Oracle Health Contact](https://www.oracle.com/health/contact/) or [Oracle corporate sales](https://www.oracle.com/corporate/contact/), asking for Clinical Applications strategy or corporate development; this is not an M&A-specific channel.  
+Sources: [Oracle Health products](https://www.oracle.com/health/products/), [Interoperability](https://www.oracle.com/health/interoperability/), [Contact](https://www.oracle.com/health/contact/).
+
+### A6 — Commure
+Commure describes a platform spanning patient access, clinical intelligence (Clinical CoPilots, ambient AI, care cues), revenue-cycle automation and connections with 60+ EHRs. It advertises an AI/data/intelligence partner ecosystem. Commure completed its acquisition of Augmedix in October 2024; that is a real workflow/AI acquisition precedent, not proof of a new acquisition mandate. Route via [Commure Partnerships](https://www.commure.com/partners) or [Contact](https://www.commure.com/contact/) and ask whether an IP acquisition path is in scope.  
+Sources: [Platform](https://www.commure.com/), [Company](https://www.commure.com/company), [Augmedix acquisition completion, 2 Oct 2024](https://www.augmedix.com/resources/commure-completes-merger-with-augmedix), [Partners](https://www.commure.com/partners).
+
+### A7 — Innovaccer
+Innovaccer describes an AI healthcare platform connecting data, insights and agents across clinical and administrative workflows. On 21 May 2026 it announced an asset acquisition of CaduceusHealth, calling it its fifth acquisition; it also acquired Story Health in September 2025. This demonstrates recent acquisition activity but not appetite for SYNTELIO or pre-revenue software. Route via [Innovaccer Contact](https://innovaccer.com/contact-us) / team@innovaccer.com and request Corporate Strategy or Healthcare Platform Product.  
+Sources: [Platform](https://innovaccer.com/), [About](https://innovaccer.com/about), [CaduceusHealth acquisition](https://innovaccer.com/blogs/innovaccer-acquires-caduceushealth-to-make-revenue-cycle-autonomous), [Story Health acquisition](https://innovaccer.com/news/innovaccer-acquires-story-health-to-pioneer-ai-agents-that-augment-specialty-care-teams), [Contact](https://innovaccer.com/contact-us).
+
+### A8 — Philips Healthcare
+Philips Healthcare Informatics has vendor-neutral clinical informatics, integrated medical-record and cloud-imaging products. Enterprise Imaging is designed to integrate with EHR systems and unify imaging data across departments. Philips has made healthcare technology acquisitions historically, but no current appetite for preclinical clinical-intelligence IP was established. Route via [Philips Pakistan healthcare support/sales inquiry](https://www.philips.com.pk/healthcare/support) or [global healthcare support/sales inquiry](https://www.usa.philips.com/healthcare/support); ask to be referred to Healthcare Informatics strategy/corporate development. These are sales routes, not confirmed M&A channels.  
+Sources: [Healthcare Informatics](https://www.usa.philips.com/healthcare/specialty/health-informatics), [Pakistan Enterprise Imaging](https://www.philips.com.pk/healthcare/enterprise-solutions/medical-imaging), [Pakistan support](https://www.philips.com.pk/healthcare/support).
+
+### A9 — NextGen Healthcare
+NextGen has ambulatory EHR/PM, behavioural-health, interoperability, Mirth and population-health capabilities. Its public history records acquisitions including Mirth, EagleDream Health, Topaz, Medfusion, OTTO Health and TSI Healthcare. NextGen itself was acquired by Thoma Bravo in 2023 and became private; this is portfolio-expansion evidence, not a current mandate. Route via [NextGen Contact](https://www.nextgen.com/contact-us) or info@nextgen.com and request corporate strategy/technology partnerships; do not treat an RFI as an acquisition submission.  
+Sources: [Company history](https://www.nextgen.com/company/history), [Contact](https://www.nextgen.com/contact-us), [Partners](https://www.nextgen.com/company/partners).
+
+### A10 — MEDITECH
+MEDITECH Expanse is a broad EHR across acute and ambulatory settings. Its CDS product includes active/passive interventions, embedded evidence-based content, registries, surveillance and preloaded rules/algorithms. No public software-acquisition mandate or recent acquisition programme was identified. Use its [product list](https://ehr.meditech.com/meditech-product-list) and [Expanse product page](https://ehr.meditech.com/meditech-ehr-solutions) to request Expanse product strategy or interoperability leadership; a direct M&A contact was not verified.  
+Sources: [Product list](https://ehr.meditech.com/meditech-product-list), [Clinical decision support](https://ehr.meditech.com/ehr-solutions/clinical-decision-support), [Expanse EHR](https://ehr.meditech.com/meditech-ehr-solutions).
+
+### B12 — eClinicalWorks
+eClinicalWorks describes a cloud EHR and PRISMA Health Information Search Engine aggregating longitudinal records from providers, hospitals, payers and wearable sources. It also offers population-health, patient-engagement, revenue-cycle and AI products. No public acquisition pattern or current appetite for external clinical-intelligence IP was established. Its in-house cloud platform suggests a high internal-build hurdle. Route through the [official contact/sales page](https://www.eclinicalworks.com/about-us/contact-us/) and request corporate/product strategy or technology partnerships.  
+Sources: [Company](https://www.eclinicalworks.com/about-us/), [EHR and PRISMA](https://www.eclinicalworks.com/products-services/ehr/), [Contact](https://www.eclinicalworks.com/about-us/contact-us/).
+
+### B13 — athenahealth
+athenaOne combines EHR, billing, practice management and patient engagement. In August 2026 athenahealth announced AI-native clinical encounter functionality, and in September 2026 it announced further AI capabilities for value-based care. No acquisition appetite for preclinical clinical-intelligence assets was identified. Use [athenahealth Contact](https://www.athenahealth.com/about/contact-us) and request strategic product/technology partnerships or corporate development, not patient support.  
+Sources: [athenaOne](https://www.athenahealth.com/solutions/athenaone), [AI-native athenaOne](https://www.athenahealth.com/about/press-releases/ai-native-ehr-capabilities-athenaone), [VBC AI](https://www.athenahealth.com/about/press-releases/ai-native-athenaone-capabilities-value-based-care), [Contact](https://www.athenahealth.com/about/contact-us).
+
+### B14 — GE HealthCare
+GE HealthCare's Command Center integrates source systems, aggregates patient information, supports care coordination and provides modular hospital-operations software. Its interoperability products describe standards-based integration across devices and clinical information systems. No current acquisition signal for this asset was identified; its core portfolio is more device/imaging/care-orchestration oriented than a general EHR. Use the [GE HealthCare contact route](https://www.gehealthcare.com/en-us/about/contact-us); the [India contact page](https://www.gehealthcare.com/en-in/about/contact-us) publishes TeamGEHealthcare@gehealthcare.com for product enquiries. Ask for digital/enterprise software strategy.  
+Sources: [Command Center](https://www.gehealthcare.com/en/products/software/command-center), [Interoperability](https://www.gehealthcare.com/en-us/products/interoperability), [Contact](https://www.gehealthcare.com/en-us/about/contact-us), [India contact](https://www.gehealthcare.com/en-in/about/contact-us).
+
+### B15 — Abridge
+Abridge positions itself as an enterprise clinical-intelligence platform; product information describes clinically useful notes integrated into EHR workflows with linked evidence. No acquisition programme or appetite for external software/IP was identified; public evidence points to enterprise product development and health-system integration. Use [Abridge Contact](https://www.abridge.com/contact) and request business development/product strategy, not support or press.  
+Sources: [About](https://www.abridge.com/about), [Product](https://www.abridge.com/product), [Contact](https://www.abridge.com/contact).
+
+### B16 — Suki
+Suki has expanded from ambient documentation to an agentic operating system with clinical reasoning, Q&A and deep EHR integrations. Its official site lists integrations with Epic, Oracle Health, athenahealth and MEDITECH. It announced a $90M Series E on 13 October 2026; financing is not acquisition evidence, and no relevant acquisition was identified. Use [Suki Contact](https://www.suki.ai/contact-us/) and request strategic partnerships/product strategy.  
+Sources: [Suki platform](https://www.suki.ai/), [EHR integrations](https://www.suki.ai/ehr-integrations/), [$90M Series E](https://origin-www.suki.ai/press-releases/suki-secures-90-million-to-build-and-scale-ai-agents-for-health-systems-and-health-tech-companies/), [Contact](https://www.suki.ai/contact-us/).
+
+### B18 — Health Catalyst
+Health Catalyst sells a cloud healthcare data platform, analytics applications and professional services to provider organisations. Its contact page has separate Sales & Business Inquiries and Partnership Opportunities routes. No current appetite for preclinical clinical-intelligence IP was identified; it may be a partner rather than an outright buyer. Use the [official contact/partnership page](https://www.healthcatalyst.com/contact) and request product leadership or corporate strategy.  
+Sources: [Corporate profile/IR](https://ir.healthcatalyst.com/), [Contact and partnerships](https://www.healthcatalyst.com/contact).
+
+
 ## 3. Targets not prioritised
 
 - **Healthwire (Pakistan):** public materials emphasise online pharmacy, lab-test booking and consumer healthcare services, not ownership of a hospital EHR/clinical-intelligence platform. Keep as a possible distribution/channel contact, not a first-wave IP buyer. [Official site](https://healthwire.pk/).
@@ -175,12 +240,11 @@ Source:
 
 ## 4. Recommended contact sequence
 
-1. **InterSystems:** first strategic product-fit approach due to direct EHR/interoperability fit. Ask for Healthcare Solutions product strategy / business development.
-2. **Systems Limited:** Pakistan-based strategic approach given Hami investment/technology-partner precedent. Ask for healthcare/AI product leadership and corporate strategy.
-3. **Wolters Kluwer Health:** strategic fit and clear M&A precedent; route to Strategy & Business Development, while acknowledging the AgileMD transaction was only announced as an agreement on 13 Nov 2026.
-4. **Harris / Altera:** submit only after the asset pack and release are complete; the public acquisition criteria expose a meaningful no-revenue/no-customer mismatch.
-5. **CureMD and Dedalus:** secondary product-portfolio routes; use alliances/product strategy rather than customer sales.
-6. **Nabla and Veridix:** lower priority due to product overlap and no public acquisition evidence.
+1. **InterSystems, Wolters Kluwer Health, Systems Limited and Harris/Altera:** first strategic-fit routes; select the actual first-wave order after seller approval. Harris's no-customer/no-revenue mismatch must be disclosed.
+2. **Oracle Health, Commure, Innovaccer, Philips, NextGen and Dedalus:** Tier-1 product/portfolio fit. Acquisition evidence varies; most first routes are corporate/product strategy rather than published M&A channels.
+3. **MEDITECH, eClinicalWorks, athenahealth, GE HealthCare, Abridge, Suki, CureMD and Health Catalyst:** second-wave platform/technology fit; product overlap and internal-build preference may reduce appetite.
+4. **Nabla and Veridix AI:** watchlist only until buyer scale, budget and acquisition authority are better established.
+5. No messages have been sent. Prioritisation is a seller-side research judgement, not a buyer signal.
 
 ## 5. Qualification questions to answer before NDA/source disclosure
 
