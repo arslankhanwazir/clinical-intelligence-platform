@@ -90,6 +90,10 @@ Dependency review is not complete:
 - LGPL, MPL, CC-BY and other non-MIT obligations require item-specific legal review. PyPI/npm metadata are declarations from package publishers, not legal advice.
 - Do not represent the source code as free of third-party obligations or transfer rights that the seller does not own.
 
+### Buyer demonstration status
+
+A buyer walkthrough is prepared in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It specifies local synthetic-only mode, a two-minute introduction, a five-to-seven-minute technical walkthrough, explicit non-claims and an eight-image recording plan. The script is prepared, but the actual clean local run, screenshots, recordings and independent replay are not yet evidenced. Do not claim a hosted demo or recorded walkthrough exists.
+
 ## 6. Buyer diligence and transfer conditions
 
 A strategic buyer should receive a bounded, synthetic-only demonstration and the relevant source/test/architecture/licence evidence through an agreed diligence process. Before transfer, establish the exact asset schedule and legal title; identify exclusions and non-transferable third-party accounts; agree the treatment of repositories, domains and credentials; and use counsel-reviewed confidentiality, transaction, IP-assignment and payment documents.
