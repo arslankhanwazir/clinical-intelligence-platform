@@ -346,7 +346,7 @@ export const demoEvidence = [
   {
     id: "SYNTH-SRC-014",
     title: "Synthetic Adult Primary-Care Hypertension Follow-up Protocol",
-    publisher: "NORTHSTAR Project Synthetic Guidelines",
+    publisher: "SYNTELIO Synthetic Guidelines",
     version: "1.0",
     jurisdiction: "ZZ",
     page: "2",
@@ -358,7 +358,7 @@ export const demoEvidence = [
   {
     id: "SYNTH-SRC-018",
     title: "Synthetic Documentation & Data Quality Standards",
-    publisher: "NORTHSTAR Project Synthetic Guidelines",
+    publisher: "SYNTELIO Synthetic Guidelines",
     version: "1.1",
     jurisdiction: "ZZ",
     page: "4",
