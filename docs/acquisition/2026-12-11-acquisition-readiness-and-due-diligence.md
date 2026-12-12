@@ -94,6 +94,10 @@ Dependency review is not complete:
 
 A buyer walkthrough is prepared in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It specifies local synthetic-only mode, a two-minute introduction, a five-to-seven-minute technical walkthrough, explicit non-claims and an eight-image recording plan. The script is prepared, but the actual clean local run, screenshots, recordings and independent replay are not yet evidenced. Do not claim a hosted demo or recorded walkthrough exists.
 
+### Buyer demonstration status
+
+The buyer walkthrough is documented in [SYNTELIO-buyer-demo-runbook-2026-12-12.md](SYNTELIO-buyer-demo-runbook-2026-12-12.md). It specifies the local synthetic-only mode, two-minute introduction, seven-minute technical walkthrough, non-claims, buyer Q&A and screenshot/recording plan. The actual clean local run, screenshots, recordings and independent replay are not yet evidenced. Do not claim a hosted demo or recorded walkthrough exists.
+
 ## 6. Buyer diligence and transfer conditions
 
 A strategic buyer should receive a bounded, synthetic-only demonstration and the relevant source/test/architecture/licence evidence through an agreed diligence process. Before transfer, establish the exact asset schedule and legal title; identify exclusions and non-transferable third-party accounts; agree the treatment of repositories, domains and credentials; and use counsel-reviewed confidentiality, transaction, IP-assignment and payment documents.
