@@ -979,3 +979,22 @@ def test_real_m6_m7_m8_route_succeeds_with_test_only_synthetic_fixtures(
     from test_decision_run import assert_decision_run_matches_response
 
     assert_decision_run_matches_response(tenant_id, payload)
+
+    # WP1: prove the created draft can be read back from immutable lineage with
+    # its original body intact and the persisted digest independently verifiable.
+    from app.ai_gateway.decision_run import draft_body_sha256
+
+    lineage_response = client.get(
+        f"/api/v1/ai/drafts/{payload['decision_run_id']}/lineage",
+        headers={"X-Tenant-ID": tenant_id},
+    )
+    assert lineage_response.status_code == 200, lineage_response.text
+    lineage = lineage_response.json()
+    expected_body = {key: value for key, value in payload.items() if key != "decision_run_id"}
+
+    assert lineage["run"]["draft_body_stored"] is True
+    assert lineage["run"]["draft_body"] == expected_body
+    assert lineage["run"]["draft_sha256"] == draft_body_sha256(expected_body)
+    assert lineage["integrity"]["checks"]["draft_sha256_recomputes_from_body"] is True
+    assert lineage["integrity"]["status"] == "verified"
+    assert lineage["patient_link"]["status"] == "not_linked"
