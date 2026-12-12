@@ -23,6 +23,7 @@ import {
   ObservationRecord
 } from "@/lib/demo-data";
 import { formatDate, initials } from "@/lib/utils";
+import { DecisionLineagePanel } from "@/components/decision-lineage-panel";
 import { submitDraftFinalisation, submitDraftReview, ApiClientError, type AuthContext, type DraftFinalisationRecord, type DraftReviewRecord } from "@/lib/api-client";
 
 async function sha256Hex(text: string): Promise<string> {
@@ -611,6 +612,9 @@ export function EncounterWorkspace({ encounterId, auth }: { encounterId: string;
 
               {reviewError ? (
                 <div role="alert" className="rounded-lg bg-red-50 p-2.5 text-[11px] text-red-800">{reviewError}</div>
+              ) : null}
+              {liveRunId && auth ? (
+                <DecisionLineagePanel key={`${liveRunId}-${reviewRecord?.id ?? "none"}-${finalisation?.id ?? "none"}`} runId={liveRunId} auth={auth} />
               ) : null}
               {liveRunId ? (
                 <div className="rounded-lg bg-slate-50 p-2.5 text-[10px] text-muted leading-relaxed">
