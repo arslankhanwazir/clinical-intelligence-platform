@@ -179,27 +179,51 @@ jobs:
             --with-license-file \
             --with-notice-file \
             --output-file artifacts/python-transitive-licenses.json
-          "$RUNNER_TEMP/pip-licenses/bin/pip-licenses" \
-            --python "$GITHUB_WORKSPACE/services/api/.venv/bin/python" \
-            --from=all \
-            --order=license \
-            --format=markdown \
-            --output-file artifacts/python-transitive-licenses.md
           python -m json.tool artifacts/python-transitive-licenses.json > /dev/null
           python - <<'PY'
           import json
           from pathlib import Path
 
           records = json.loads(Path("artifacts/python-transitive-licenses.json").read_text(encoding="utf-8"))
+
+          def value(row, *wanted):
+              normalized = {str(key).lower().replace(" ", "").replace("_", ""): item for key, item in row.items()}
+              for key in wanted:
+                  found = normalized.get(key.lower().replace(" ", "").replace("_", ""))
+                  if found is not None:
+                      return str(found).replace("|", "\\|").replace("\\n", " ")
+              return ""
+
+          columns = [
+              ("Name", ("Name",)),
+              ("Version", ("Version",)),
+              ("License", ("License", "SPDX")),
+              ("URL", ("URL", "URL(s)", "URL(s)")),
+              ("Author", ("Author",)),
+              ("License file", ("License File", "LicenseFile")),
+              ("Notice file", ("Notice File", "NoticeFile")),
+          ]
+          lines = [
+              "# Installed Python dependency licence inventory",
+              "",
+              f"Installed API dev/test distributions reported: **{len(records)}**",
+              "",
+              "| " + " | ".join(name for name, _ in columns) + " |",
+              "| " + " | ".join("---" for _ in columns) + " |",
+          ]
+          for row in records:
+              lines.append("| " + " | ".join(value(row, *keys) for _, keys in columns) + " |")
+          Path("artifacts/python-transitive-licenses.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+
           unknown = [
               row for row in records
-              if not str(row.get("License", "")).strip()
-              or str(row.get("License", "")).strip().lower() in {"unknown", "unknown license", "n/a", "none"}
+              if not value(row, "License").strip()
+              or value(row, "License").strip().lower() in {"unknown", "unknown license", "n/a", "none"}
           ]
           print(f"Installed API dev/test distributions reported: {len(records)}")
           print(f"Distributions with no usable licence string: {len(unknown)}")
           for row in unknown:
-              print(f"UNKNOWN: {row.get('Name')}=={row.get('Version')}")
+              print(f"UNKNOWN: {value(row, 'Name')}=={value(row, 'Version')}")
           PY
       - name: Upload Python transitive licence evidence
         if: always()
