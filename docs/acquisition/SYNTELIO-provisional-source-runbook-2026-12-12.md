@@ -1,6 +1,7 @@
 # SYNTELIO provisional acquisition-source snapshot runbook
 
-**Status:** provisional internal snapshot; **not a published release**  
+**Status:** provisional internal snapshot; owner-side archive download, checksum, extraction inventory and clean API/web verification **passed**; **not a published release**  
+**Current GitHub `main` (documentation-only after the candidate snapshot):** `525a1db1e217c091cb6a8753b1d2e9f525e6680f`  
 **Snapshot commit:** `4867ca64ef67782cb96bd6c037ab092cba7a116a`  
 **Application-code validation baseline:** `6856f7d245339901d207d561c6bfd2f9d05c724d`  
 **Git tree:** `a311ca40716f277d61647c24cc41b562e48fb036`  
@@ -8,20 +9,23 @@
 
 ## Current verification baseline — 12 December 2026
 
-The provisional manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. PR #100 subsequently updated only acquisition documentation; its merge commit is `7f250bb9e5fbc6c0bcc85324b7ac116179c40207`. Application-code verification is based on merged PR #95 and the latest documentation-only PR #99:
+The provisional manifest pins immutable source snapshot commit `4867ca64ef67782cb96bd6c037ab092cba7a116a` and its complete Git tree. PRs #100 and #101 subsequently updated acquisition documentation only; their merge commits are `7f250bb9e5fbc6c0bcc85324b7ac116179c40207` and `525a1db1e217c091cb6a8753b1d2e9f525e6680f`. The latest application-code baseline remains PR #95 at `6856f7d245339901d207d561c6bfd2f9d05c724d`. The PR #101 API and Gitleaks jobs passed, and the latest main secret scan passed:
 - [API CI on PR #95 final head](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48971277213) — SQLite, PostgreSQL restricted-role/RLS and quality passed.
 - [M10 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233196) — SBOM, npm audit, Semgrep, Trivy, ZAP, synthetic safety and responsive/axe Playwright passed.
 - [M11 on post-merge application baseline `6856f7d`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48972233205) — backend, Linux packaging, Next build/lint, PostgreSQL RLS/audit and disposable pgBackRest restore passed.
 - [Main secret scan after the PR #100 documentation-only merge `7f250bb`](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977147998) — passed.
 - PR #99 documentation-only reconciliation passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136988) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48973136977).
+- PR #101 documentation-only correction passed [API CI](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977463108) and [Gitleaks](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977463117); latest main secret scan [passed](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48977676666).
 
-The final source ZIP download, SHA-256 calculation and clean extraction/install remain **not verified**. In this working runtime, the GitHub archive host could not be resolved; Git tree and Git blob identifiers are not a substitute for an archive digest. Complete those checks from the owner's Windows environment before tagging or circulating a transfer package.
+**Owner-side archive verification — passed 12 Dec 2026:** the immutable commit archive was downloaded on Windows, SHA-256 calculated as `9afdca3f16762fcb672899e7ae622e2953caffc1fd8706ff66a889568e2458ab`, extracted inventory matched all 423 manifest file records and the aggregate 4,417,372 bytes, and a clean API/web environment passed. The local API suite reported 335 passed / 24 skipped; the 22 PostgreSQL integration tests were skipped because no local PostgreSQL service was configured, and the two public FHIR tests were skipped because no external test URL was configured. PostgreSQL restricted-role/RLS is covered by the separate passing protected GitHub CI. See [local archive verification evidence](evidence/SYNTELIO-local-archive-verification-2026-12-12.md).
+
+This is still **not a published acquisition release**: no version tag or GitHub Release exists, and the final release-SHA workflow rerun is still required. The local verification report is retained at `F:\SYNTELIO-acquisition-verification-20261212\verification-report.json` on the owner's workstation.
 
 ## Purpose and release status
 
 This runbook supports repeatable preparation of the source snapshot used for buyer technical diligence. The current manifest binds the snapshot to an immutable Git commit and records each tracked file's Git blob SHA-1 and size.
 
-This is **not yet an acquisition release**. No version tag or GitHub Release has been created, no source archive SHA-256 has been computed, and a clean install from the downloaded archive has not been independently verified. Do not send this snapshot as a final transfer package or imply that it is a production-ready clinical application.
+This is **not yet a published acquisition release**. The owner has verified the downloaded source archive SHA-256 and performed a clean extraction/install/build/test on Windows for the immutable snapshot. However, no version tag or GitHub Release has been created, and the complete workflow set has not yet been rerun on one final release SHA. Do not send this snapshot as a final transfer package or imply that it is a production-ready clinical application.
 
 The GitHub repository remains public pending the owner's inspection/access decision. A source archive can be copied by a recipient; it cannot be made copy-proof by later changing visibility.
 
@@ -42,7 +46,7 @@ Invoke-WebRequest -Uri $Url -OutFile $Archive
 Get-FileHash -Path $Archive -Algorithm SHA256
 ```
 
-Record the archive byte length and SHA-256 in the release manifest. Preserve the archive unchanged. Extract it into a new clean directory and compare its paths/files against the manifest. A Git blob SHA-1 in the manifest is a Git object identifier; it is **not** the SHA-256 of the downloaded ZIP archive.
+**Verified archive SHA-256:** `9afdca3f16762fcb672899e7ae622e2953caffc1fd8706ff66a889568e2458ab`. The owner-side download, SHA-256 calculation and extraction inventory comparison passed on 12 Dec 2026. Preserve the archive unchanged and retain the verification report. The SHA-256 above is the archive digest; Git blob SHA-1 values in the manifest are Git object identifiers and are **not** substitutes for the ZIP digest.
 
 ## 2. Verify the clean environment before building
 
@@ -93,8 +97,8 @@ Run the Playwright test scripts declared in `web/package.json` with the required
 
 ## 6. Required release artefacts before the acquisition tag
 
-- [ ] downloaded source archive and SHA-256 checksum, tied to the exact commit above;
-- [ ] clean extraction and clean install/build/test report, with operating system and tool versions;
+- [x] downloaded source archive and SHA-256 checksum, tied to the exact commit above (owner-side verification record linked above);
+- [x] clean extraction and clean install/build/test report, with operating system and tool versions;
 - [ ] fresh API, PostgreSQL restricted-role/RLS, frontend, M10, M11 and secret-scan reports on the final release commit;
 - [ ] updated CycloneDX SBOM and third-party licence/notice bundle for the exact release commit;
 - [ ] final asset schedule and exclusions, including all model, font, image, icon and document provenance;

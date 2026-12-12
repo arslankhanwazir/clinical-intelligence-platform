@@ -5,7 +5,7 @@
 
 ## Strategic acquisition presentation
 
-- [SYNTELIO — Strategic Acquisition Overview (Gamma)](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt) — 10-slide executive acquisition deck. Draft presentation; check every slide and replace any generated ambiguity before sharing. [PowerPoint export (.pptx)](https://assets.api.gamma.app/export/pptx/hzo0ujwuv6mwshm/683b02aa0be421b324ab188c42bb82be/SYNTELIO-Strategic-Acquisition-Overview.pptx) — export complete; seller must still review the rendered slides, factual details and contact placeholder before external circulation.
+- [SYNTELIO — Strategic Acquisition Overview (Gamma)](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt) — 10-slide executive acquisition deck. Draft presentation; check every slide and replace any generated ambiguity before sharing. [PowerPoint export (.pptx)](https://assets.api.gamma.app/export/pptx/hzo0ujwuv6mwshm/f5ee0e78fdf8d5bd4cdd2060897da99e/SYNTELIO-Strategic-Acquisition-Overview.pptx) — export complete; seller must still review the rendered slides, factual details and contact placeholder before external circulation.
 
 ## Buyer-facing documents
 
@@ -34,7 +34,7 @@
 - [ ] Seller reviews and approves teaser, deck, diligence brief and all risk disclosures.
 - [ ] Replace the contact placeholder with a verified business contact route.
 - [ ] Verify and freeze the final source release SHA/tag; regenerate the manifest if code changes after the current provisional snapshot.
-- [ ] Verify source archive SHA-256 and clean installation.
+- [x] Verify source archive SHA-256 and clean installation for immutable snapshot `4867ca6` (see `../evidence/SYNTELIO-local-archive-verification-2026-12-12.md`); final release tag/SHA and final-release workflow reruns remain open.
 - [ ] Re-run and attach all required workflows on the final release commit.
 - [ ] Counsel reviews chain of title, AI-assisted contribution records, third-party notices, asset schedule, NDA, transaction and IP assignment.
 - [ ] Confirm repository access/visibility decision and controlled disclosure process.
