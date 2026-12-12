@@ -1,4 +1,4 @@
-# NORTHSTAR Milestone 11 Engineering Validation Report
+# SYNTELIO Milestone 11 Engineering Validation Report
 ## Deployment Hardening, Recovery, Monitoring, FHIR R4 Integration and Operational Readiness
 
 **Milestone:** M11  
@@ -13,9 +13,9 @@
 
 ## 1. Executive Summary
 
-Milestone 11 implements the repository-level deployment hardening package, disaster-recovery tooling, Zero-PHI observability, controlled FHIR R4 read-only adapter, and automated release/rollback lifecycle for NORTHSTAR.
+Milestone 11 implements the repository-level deployment hardening package, disaster-recovery tooling, Zero-PHI observability, controlled FHIR R4 read-only adapter, and automated release/rollback lifecycle for SYNTELIO.
 
-The latest branch-head GitHub Actions suites pass for the code and test paths listed below. This verifies repository automation and synthetic test environments only. It does **not** establish production readiness: no target-hospital host, real pgBackRest repository, physical restore, independent evidence-store restore, institutional TLS/DNS, or live EHR gateway has been validated. Accordingly, the M11 site acceptance gates remain open. 
+The branch-head GitHub Actions suites pass for the code and test paths listed below. This verifies repository automation and synthetic test environments only. PR #77 subsequently added an encrypted pgBackRest full physical backup and an actual isolated PostgreSQL 16 restore on a disposable GitHub CI host. That CI drill is proven; it is not a target-hospital restore. No target-customer host, institution-managed backup repository, live evidence-store recovery, institutional TLS/DNS or live EHR gateway has been validated. Accordingly, M11 site acceptance gates remain open.
 
 ### Core Architectural Invariants Maintained:
 - **Zero EHR Write-Back:** The platform remains strictly a Clinical Decision Support and intelligence layer. Ingestion is read-only; no automated prescriptions, diagnostic orders, or chart sign-offs are permitted.
@@ -218,3 +218,16 @@ ZAP was an isolated OpenAPI/API scan, not an independent penetration test. The G
 ## 5. Conclusion
 
 Milestone 11 is engineering-complete, verified, and hardened. The platform provides a production-grade, secure, local-first deployment foundation with automated disaster recovery, Zero-PHI observability, controlled FHIR R4 interoperability, and safe release life-cycling.
+
+
+## Current reconciliation addendum — 12 December 2026
+
+This addendum updates the historical 30 November implementation snapshot; the original working-branch and commit fields above describe the M11 implementation period and are intentionally retained as historical metadata.
+
+- Product-facing identity is **SYNTELIO**. Legacy `northstar*` systemd unit names, paths, metric names, OIDC identifiers and database/service identifiers remain technical compatibility identifiers; they have not been globally renamed.
+- PR #77 added an encrypted pgBackRest full physical backup and an actual restore into a separate PostgreSQL 16 data directory on a disposable GitHub runner. The restored-data verifier reported 47 foreign-key constraints, two tenants, two valid audit chains, zero cross-tenant rows and matching evidence digests. This proves the scripted CI drill only; it does not establish target-site RTO/RPO, target-host readiness or a customer SLA.
+- The M11 workflow passed on the 12 December main snapshot `494db2d` (run [48963306292](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48963306292)). Re-run the workflow on the final acquisition release SHA.
+- One owner-run target-PC synthetic benchmark is recorded at `artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json`: 20/20 requests at concurrency 2; p50 6.17 s; p95 7.01 s; 0.33 requests/s; mean CPU 92.1%; minimum available RAM 511 MB. This is one run, not repeatability or production capacity evidence.
+- Still open: repeat target-PC benchmark, clean target-host physical restore and measured RTO/RPO, live institutional identity, live customer FHIR/HIS integration, independent penetration testing and all clinical/regulatory gates.
+
+Use this addendum together with the current production-readiness checklist and evidence map. Do not cite the original 30 November test counts or branch snapshot as the latest repository baseline.

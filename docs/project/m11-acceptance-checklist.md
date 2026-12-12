@@ -123,3 +123,13 @@ The following items are site-specific operational gates that require deployment 
 All fixtures, configurations, and test data remain synthetic (`SYNTH-*`, Jurisdiction `ZZ`). No live patient records (PHI), customer secrets, unvetted clinical rules, autonomous prescribing, or live EHR write-backs have been introduced in M11.
 
 **Engineering Status:** Complete and verified by automated test suites. Site-specific operational gates remain pending live institutional deployment.
+
+
+## Post-merge evidence reconciliation — 12 December 2026
+
+The implementation checklist above records the M11 workstream build-out and keeps its historical branch identifiers. The current merged evidence is:
+
+- **Encrypted physical restore:** PR #77's M11 CI performs an encrypted pgBackRest full backup and an actual restore into a separate PostgreSQL 16 data directory on a disposable GitHub runner. The verifier confirms 47 foreign-key constraints, two tenants, two valid tenant audit chains, zero cross-tenant rows and matching evidence digests. This is disposable CI evidence, not a target-customer restore or measured site RTO/RPO.
+- **M11 workflow:** passed on the 12 December `494db2d` main snapshot; [run 48963306292](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48963306292). Re-run it on the final acquisition release commit.
+- **Target-PC benchmark:** one owner-run v2 report exists at `artifacts/m11-hardware-benchmark-v2-target-pc-2026-12-12.json`: 20/20 synthetic requests at concurrency 2, p50 6.17 s, p95 7.01 s, 0.33 requests/s, mean CPU 92.1%, minimum available RAM 511 MB. Repeat same-configuration runs and capacity assessment remain open.
+- **Still open:** target-host restore/RTO/RPO, live identity-provider verification, real customer FHIR/HIS integration, independent security testing and clinical/regulatory acceptance. No M11 code package or CI run authorises use with patient data.

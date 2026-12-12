@@ -1,6 +1,6 @@
 # SYNTELIO: Clinical Intelligence Platform
 
-The product is named SYNTELIO. The API package and some internal identifiers still use the older internal name "northstar" (for example `northstar-api`, environment variables beginning `NORTHSTAR_`, and database names). These are technical identifiers, not product names, and are scheduled for a separate, planned rename.
+The product is named SYNTELIO. Some package, OIDC, environment, database and operational identifiers still use the legacy internal name `northstar`; these are technical identifiers, not product names. Keep them stable until a separately approved, compatibility-aware migration is justified.
 
 An independent, clinician-first clinical decision-support platform under development.
 It organises patient context, flags missing or conflicting data, applies clinician-approved
@@ -11,6 +11,8 @@ clinical use.
 > **Safety status: synthetic data only.** No clinical rule pack is approved, no guideline source is
 > clinician-approved, and no pilot is authorised. The product must not be used with real patient
 > data or for patient care. Clinical, legal, security and regulatory validation are required first.
+
+> **Verified repository snapshot — 12 Dec 2026:** `main` was verified at `7dfe19eae480afe050a9ddfccfe6d5cb2b042718` after PRs #88–#90 merged. PR #90 adds an end-to-end assertion for successful synthetic draft creation followed by lineage readback, exact stored-body comparison and verified SHA-256 integrity. The required SQLite, PostgreSQL restricted-role/RLS and quality checks passed on the PR commit; [API CI evidence](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48964681386). This remains a synthetic-only, preclinical engineering demonstrator.
 
 ## What it is designed to do
 
@@ -26,7 +28,7 @@ clinical use.
 Not in version 1: autonomous diagnosis, prescribing or ordering, silent chart write-back, image
 interpretation, triage, patient messaging, billing, or a patient portal.
 
-## Current status (11 Dec 2026)
+## Current status (12 Dec 2026)
 
 Engineering is implemented and tested on synthetic data. Clinical approval, external reviews and
 pilot gates are **not** met.
@@ -38,11 +40,11 @@ pilot gates are **not** met.
 | Rule-pack engine (typed, versioned, hash-chained approval history, abstention) | Implemented. **No clinician-approved rule pack exists.** |
 | Evidence library (PDF ingestion, page citations, rights and freshness gates, two-person approval) | Implemented with synthetic fixtures only |
 | AI gateway, verifier, and model digest (`E4`) | Implemented. `model_digest` is recorded on valid, schema-invalid, and verifier-rejected decision runs (`D4` fixed). Current local model `llama3.2:3b`: `8 of 9` adversarial scenarios pass; `POS-CTRL-001` (valid case should draft) fails. All safety scenarios pass. Earlier `llama3.2:1b`: `7 of 9`. Accepted limitation, deferred (see `docs/project/evidence/S5-accepted-limitation.md`). |
-| One linked decision-run record per AI draft | Implemented (append-only) |
+| One linked decision-run record per AI draft | Implemented (append-only); PR #88 exposes the stored draft body in read-only lineage and PR #90 verifies successful create-to-lineage body/hash readback with integrity marked `verified` while retaining `patient_link: not_linked`. |
 | Clinician review and finalise gate (`E1`, `E2`, `T5`, `T6`) | Implemented in API and UI. Finalise requires an accepted or edited review and step-up ACR (`403 step_up_required` handled inline). `Accept & Attest` finalises immediately; `Edit draft` records the review until explicit `Attest & Finalise` (`T6` Option B). Inline notices replace browser pop-ups (`E2`). Live `/api/v1/ai/drafts` evaluates fixed synthetic case `SYNTH-CASE-001` (`D5`, disclosed in UI). |
 | Frontend workspace (12 routes, evidence lineage, command search, motion system) | Implemented (`T1` auth wiring & error states, `T2` newest-first audit window linkage, `T4` verifier truthfulness). Automated keyboard, reduced-motion, and axe checks pass. Seven fixture-only screens carry explicit `Synthetic fixture` labels (`D9` / T7, PR #42). |
-| Security automation (Semgrep, Trivy, ZAP, SBOM, Gitleaks, npm and pip audit) | Implemented as CI gates; latest PR #64 workflows passed |
-| M11 deployment, benchmarking and restore verification | Linux deployment, package and PostgreSQL RLS checks pass. PR #77 adds an encrypted pgBackRest physical backup/restore CI drill into an isolated PostgreSQL data directory; restored-data verification passes with 2 tenants, 2 valid audit chains, 0 cross-tenant rows and verified evidence digests. The disposable runner completed in 19s. Benchmark v2 target-PC report and the real target-host restore/RTO/RPO remain outstanding. |
+| Security automation (Semgrep, Trivy, ZAP, SBOM, Gitleaks, npm and pip audit) | Implemented as CI workflows and run within their documented scope; automated scans are not an independent penetration test or certification. |
+| M11 deployment, benchmarking and restore verification | Linux deployment, package and PostgreSQL RLS checks pass. PR #77 adds an encrypted pgBackRest physical backup/restore CI drill into an isolated PostgreSQL data directory; restored-data verification passes with 2 tenants, 2 valid audit chains, 0 cross-tenant rows and verified evidence digests. The disposable runner completed in 19s. One owner-run target-PC benchmark v2 report is captured (20/20 requests, concurrency 2, p50 6.17 s, p95 7.01 s, 0.33 req/s, mean CPU 92.1%, minimum available RAM 511 MB); repeat runs/capacity assessment and target-host restore/RTO/RPO remain open. |
 
 ### Known defects & open engineering gaps (`D1`–`D9` tracking)
 
@@ -59,7 +61,7 @@ SOC 2 or ISO 27001. See `docs/` for the plan and the evidence behind each claim.
 
 A dated, source-linked comparison of Ambience, Abridge, Suki and Nabla—plus independent 2026 clinical AI implementation evidence—is recorded in docs/competitive-research/2026-12-11-product-benchmark.md. Vendor descriptions are separated from independently verified evidence. Do not use it to claim clinical validation or competitive superiority.
 
-The acquisition asset inventory, buyer diligence gaps and transfer checklist are in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md).
+The current repository asset and technical-diligence summary is in [docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md](docs/acquisition/2026-12-11-acquisition-readiness-and-due-diligence.md). Product naming and legacy technical-identifier policy is in [docs/project/product-name.md](docs/project/product-name.md).
 
 ## Repository layout
 
