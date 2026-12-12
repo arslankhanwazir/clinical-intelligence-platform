@@ -31,14 +31,14 @@
 - [Verified main `b7c20ac` source-package evidence](../evidence/SYNTELIO-main-b7c20ac-source-package-verification-2026-12-12.md) — same-SHA workflow results, artifact ID, tracked-file count, archive size and SHA-256.
 - [Acquisition release procedure (draft)](../RELEASE-PROCEDURE.md) — exact-SHA freeze, four-workflow verification, Windows archive/checksum commands and tag/release steps.
 - [Counsel brief: licence, title and transfer questions (draft)](../counsel/COUNSEL-BRIEF-LICENCE-AND-TITLE.md) — questions for qualified counsel; not a legal opinion or title clearance.
-- [Post-PR #106 workflow and browser regression evidence](../evidence/SYNTELIO-main-9ca84e1-workflow-and-browser-reconciliation-2026-12-12.md) — current M10/Gitleaks results and cross-SHA limitations.
+- [Historical post-PR #106 workflow/browser reconciliation](../evidence/SYNTELIO-main-9ca84e1-workflow-and-browser-reconciliation-2026-12-12.md) — retained as historical context; the current verified package evidence is the `b7c20ac` record above.
 
 ## Required before first external circulation
 
 - [ ] Seller reviews and approves teaser, deck, diligence brief and all risk disclosures.
 - [ ] Replace the contact placeholder with a verified business contact route.
 - [x] Generate and independently verify the exact-SHA `b7c20ac` archive, manifest and checksum, with all four release workflows passing on the same SHA (see `../evidence/SYNTELIO-main-b7c20ac-source-package-verification-2026-12-12.md`). The package remains untagged and must not be circulated before owner/counsel privacy and title gates.
-- [x] Verify source archive SHA-256 and clean installation for immutable snapshot `4867ca6` (see `../evidence/SYNTELIO-local-archive-verification-2026-12-12.md`); final release tag/SHA and final-release workflow reruns remain open.
+- [x] Verify source archive SHA-256 and clean installation for immutable historical snapshot `4867ca6` (see `../evidence/SYNTELIO-local-archive-verification-2026-12-12.md`). The later `b7c20ac` candidate has its own exact-SHA archive, manifest and four successful workflow runs recorded above; no final acquisition tag/GitHub Release exists yet.
 - [x] Correct Gamma slides 7, 9 and 10 to reconcile verified source archive evidence and current release limitations; revised PowerPoint export generated. Visual review remains with seller.
 - [x] Attach the four successful exact-SHA workflow runs for source candidate `b7c20ac` (see the verification record). Re-run on any later selected release SHA.
 - [ ] Counsel reviews chain of title, AI-assisted contribution records, third-party notices, asset schedule, NDA, transaction and IP assignment.
