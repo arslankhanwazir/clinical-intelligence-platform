@@ -37,7 +37,7 @@ All results below are tied to evaluated code commit `f16a2f6b96736101dadc0d16627
 | Frontend TypeScript | **Pass** | `npm run typecheck`. |
 | Frontend ESLint | **Pass** | `npm run lint`. |
 | Next.js production build | **Pass** | Production build completed. |
-| Playwright responsive suite (M10 CI scope: tests/m9) | **84 passed** | Four responsive viewport projects: desktop 1440, laptop 1024, tablet 768 and mobile 390. The full browser suite is 236 tests; this row is the M10 subset only. |
+| Historical M10 Playwright baseline (30 November 2026) | **84 passed** | Original M10 branch-snapshot run across desktop 1440, laptop 1024, tablet 768 and mobile 390. Retained as historical evidence; it is not the result of the later 12 December workflow. |
 | Synthetic M10 benchmark | **8/8 categories; 13/13 tests passed** | Registry report status `passed`; pytest exit code 0. |
 | Semgrep | **0 findings; 0 scan errors** | JSON report inspected. |
 | Trivy filesystem/dependency scan | **No vulnerability or misconfiguration entries** | The scanned API requirements and web package-lock targets returned zero vulnerability/misconfiguration entries. This is not a full host or penetration test. |
@@ -103,5 +103,20 @@ These items are not represented as passed:
 ## 6. Release boundary
 
 M10 work remains synthetic-only. No PHI, real patient data, licensed clinical guideline content, active hypertension rule execution, prescribing, medication ordering, EHR write-back, production deployment or patient-facing clinical use is enabled by this change. M11 Linux packaging, target-hardware inference testing, backup/restore, production monitoring and customer FHIR integration remain out of scope.
+
+## 7. Later main-branch regression observation — 12 December 2026
+
+The later M10 workflow on merged `main` commit `9ca84e13418ca2df44e0b03eacdd18b4ee0d71cf` ([run 48989624812](https://github.com/arslankhanwazir/clinical-intelligence-platform/actions/runs/48989624812)) completed all eight jobs successfully. The Playwright job executed `npx playwright test tests/m9 tests/m12 tests/oidc-pkce.spec.ts` and reported **248 passed** in 4.1 minutes:
+
+| Selected file pattern | Passed executions |
+|---|---:|
+| `tests/m9-*` | 236 |
+| `tests/m12-synthetic-context-replay.spec.ts` | 4 |
+| `tests/oidc-pkce.spec.ts` | 8 |
+| **Total** | **248** |
+
+The Playwright configuration defines four Chromium projects (desktop 1440, laptop 1024, tablet 768 and mobile 390). The figures above are reporter executions across the selected projects; they must not be described as 248 unique test definitions or as a clinical validation. This later result is separate from the historical 84-pass M10 baseline in section 2 and from the original feature-branch code commit assessed in this report.
+
+The 12 December observation is subsequent regression evidence on a documentation-only main commit. It does not retroactively change the exact code-commit scope in sections 1–6, and it does not satisfy clinician adjudication, manual accessibility review, independent penetration testing or pilot authorisation.
 
 **Final engineering disposition:** M10 synthetic evaluation/security QA implementation is passing on the evaluated feature-branch commit. Clinical acceptance and pilot authorization remain pending the qualified clinical, regulatory, institutional and independent security gates above.
