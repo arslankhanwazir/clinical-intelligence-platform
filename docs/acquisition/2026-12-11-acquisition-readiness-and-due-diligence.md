@@ -90,6 +90,12 @@ Dependency review is not complete:
 - LGPL, MPL, CC-BY and other non-MIT obligations require item-specific legal review. PyPI/npm metadata are declarations from package publishers, not legal advice.
 - Do not represent the source code as free of third-party obligations or transfer rights that the seller does not own.
 
+## Buyer-package status — 12 December 2026
+
+The confidential seller-review package is indexed at [buyer-package/README.md](buyer-package/README.md). It contains a one-page teaser, technical diligence brief, proposed asset schedule, known-limitations/risk register, buyer FAQ and non-binding transaction outline. The strategic acquisition deck is a 10-slide Gamma draft: [SYNTELIO — Strategic Acquisition Overview](https://gamma.app/docs/hzo0ujwuv6mwshm?source=mcp&client=chatgpt).
+
+**External circulation is not yet authorised.** Seller review, verified contact details, final release SHA/manifest, clean archive/install evidence, repository access decision and counsel review remain required. The transaction outline is non-binding and not a legal agreement. No buyer pipeline or outreach is represented by these materials.
+
 ## 6. Buyer diligence and transfer conditions
 
 A strategic buyer should receive a bounded, synthetic-only demonstration and the relevant source/test/architecture/licence evidence through an agreed diligence process. Before transfer, establish the exact asset schedule and legal title; identify exclusions and non-transferable third-party accounts; agree the treatment of repositories, domains and credentials; and use counsel-reviewed confidentiality, transaction, IP-assignment and payment documents.
